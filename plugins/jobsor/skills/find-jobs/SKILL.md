@@ -55,11 +55,16 @@ For an Intern or Entry user, add "entry level" (Intern: "internship") to the Api
 4. **Companies the user named** (target companies in the profile). Look the company up in `references/boards.json` (company name to
    careers board address, India openings count). If it is there, read that board with Firecrawl; if not, search "<company> careers" once
    and read the careers page. Never read the whole boards list in a round: it is a lookup for named companies only.
-5. **LinkedIn jobs through Apify**, only if the user connected Apify (optional; it runs on the user's own Apify account and credits).
+5. **LinkedIn jobs through Apify**, only if Apify is **ready** (optional; it runs on the user's own Apify account and credits). Ready means a
+   `call-actor` tool from an Apify server (with `get-dataset-items`) or a tool ending `curious_coder--linkedin-jobs-scraper` is present.
+   Claude's own Apify connector alone is NOT ready: write in the debug log and the Log row "Apify: Claude's own connector, no LinkedIn jobs
+   tool; add the custom connector" and go on.
    Once a day, when the round's plan lists "apify" (the morning window). **Never skip it to save credits**: its cost is capped by maxTotalChargeUsd. If it fails, write why in the debug log. For each search word (above, at most 4 a day), `call-actor` with actor
    `curious_coder/linkedin-jobs-scraper`, input `{"keywords": "<words>", "location": "<first city>, India", "datePosted": "past24Hours",
    "limitPerSource": 25, "scrapeCompany": true}` and, in `callOptions`, `maxTotalChargeUsd: 0.07`; then read the run's items
-   (`get-dataset-items`). The actor has no experience filter, so the level words go in the keywords, and jobs above the user's level are
+   (`get-dataset-items`). If only the dedicated tool `curious_coder--linkedin-jobs-scraper` exists, call it with the same input plus
+   `"limitPerSource": 25` and `"waitSecs": 45` (it has no charge cap of its own; 25 jobs cost about $0.05); it returns the items or a
+   run to read with `get-actor-run` / `get-dataset-items`. The actor has no experience filter, so the level words go in the keywords, and jobs above the user's level are
    still hidden by `references/job-rules.md`. About $0.002 a job, so at most about $0.20 a day. No LinkedIn login. Each job gives the title, company, place, posted time, description and, when LinkedIn shows one, the
    person who posted it: that person is the first one for find-people (proof: "Posted this job on LinkedIn"). Reduce the link to
    `linkedin.com/jobs/view/<id>` so it matches the same job from an alert email. Run this source **after** the alert emails (source 2),
@@ -80,8 +85,9 @@ For an Intern or Entry user, add "entry level" (Intern: "internship") to the Api
    2. **Exa**: fetch the same address, then one Exa search for the job (title, company, city), on the hiring systems first.
    3. **The company's own page:** one search "<title> <company> careers" (Firecrawl search), and read the company or hiring-system
       page it finds (Workday, Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Keka, Darwinbox) with Firecrawl.
-   4. **Apify**, if the user connected it: for a LinkedIn job, `curious_coder/linkedin-jobs-scraper` with the job's address
-      (`maxTotalChargeUsd: 0.02`); for another site, Apify's web fetch of the job's link.
+   4. **Apify**, if ready (as in source 5): for a LinkedIn job, the LinkedIn jobs tool with the job's address (`call-actor` with
+      `maxTotalChargeUsd: 0.02`, or the dedicated tool); for another site, Apify's web fetch (`apify--web-fetch`, present in Claude's
+      own connector and the custom one) of the job's link.
    5. **Indeed**, if connected: its job details for the same title and company.
    6. **Other job sites:** a search for the same title and company on Naukri, Instahyre, Cutshort, Wellfound or Foundit, read with
       Firecrawl.

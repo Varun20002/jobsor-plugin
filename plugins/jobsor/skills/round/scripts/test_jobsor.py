@@ -102,6 +102,12 @@ check(stop(transcript("a.jsonl", [ROUND]))[0] == 2, "stop missing")
 full = [ROUND, use("mcp__plugin_jobsor_apify__call-actor"), use("mcp__plugin_jobsor_indeed__search_jobs"),
         use("mcp__plugin_jobsor_firecrawl__firecrawl_search")]
 check(stop(transcript("b.jsonl", full))[0] == 0, "stop all present")
+rest = [use("mcp__plugin_jobsor_indeed__search_jobs"), use("mcp__plugin_jobsor_firecrawl__firecrawl_search")]
+CUST = "mcp__4ff60727-f76e-49ee-8ec5-b0ece9154552__"
+check(stop(transcript("b2.jsonl", [ROUND, use(CUST + "call-actor")] + rest))[0] == 0, "custom connector call-actor")
+check(stop(transcript("b3.jsonl", [ROUND, use(CUST + "curious_coder--linkedin-jobs-scraper")] + rest))[0] == 0, "custom connector jobs tool")
+check(stop(transcript("b4.jsonl", [ROUND, use("mcp__5cb59e25-ae87-4680-b09e-8d5886634605__apify--web-fetch")] + rest))[0] == 2,
+      "web fetch only, apify due")
 check(stop(transcript("c.jsonl", [use("mcp__x__other")]))[0] == 0, "not a round")
 check(stop(transcript("d.jsonl", [{"type": "user", "message": {"content": "/jobsor:round"}}]))[0] == 2, "round by user text")
 U = lambda t: {"type": "user", "message": {"content": t}}

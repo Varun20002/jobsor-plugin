@@ -10,7 +10,7 @@
     },
     "apify": {
       "type": "http",
-      "url": "https://mcp.apify.com"
+      "url": "https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper"
     },
     "indeed": {
       "type": "http",

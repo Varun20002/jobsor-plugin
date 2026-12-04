@@ -38,7 +38,23 @@ Setup is quick and leads straight into autopilot. Ask nothing that can be read f
    ```
    Any line the user removes is removed from the Resume source too. "ok" means everything as shown. **Sending is "send for me" unless
    the user said "drafts".** Guessed emails are checked first and then sent; replies stay drafts.
-4. **Then do everything without asking again:** write the files, create the schedule, run the first round now.
+4. **Apify for LinkedIn jobs** (optional, asked once, never blocks setup). After "ok" and before the schedule, look at the tools
+   in this session. Apify is **ready** if a tool named `call-actor` from an Apify server is present (with `get-dataset-items`), or a tool
+   whose name ends `curious_coder--linkedin-jobs-scraper` is present.
+   - Ready: say only "Apify: ready (LinkedIn jobs)".
+   - An Apify connector is connected but not ready (tools like `apify--rag-web-browser` or `apify--web-fetch`, but no `call-actor` and no
+     LinkedIn jobs tool): that is Claude's own Apify connector. Say: "Optional, for LinkedIn jobs: Claude's own Apify connector can't
+     run the LinkedIn jobs search. Add Apify as a custom connector instead: on claude.ai open Settings > Connectors > Add custom
+     connector. Name: Apify JOBSOR. URL:
+     https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper
+     Leave the OAuth fields empty, click Add, then Connect and sign in to your Apify account (free; about $0.20 a day at most). Then
+     turn it on for this chat (the + menu > Connectors), or say skip."
+   - No Apify at all: the same message without its first sentence (start from "Optional, for LinkedIn jobs: add Apify as a custom
+     connector ...").
+   - "skip" is fine: JOBSOR works without Apify (LinkedIn jobs then come only from alert mails and hiring posts). Never ask again in setup
+     after a skip. Do not wait for the answer: go on with the schedule and the first round. Never ask for an Apify token and never put
+     a token in the address.
+5. **Then do everything without asking again:** write the files, create the schedule, run the first round now.
 
 Never ask for sample messages, a writing voice, template changes, reply facts (CTC, notice period; ask only later, when a reply needs
 them) or anything already shown. Every user gets the same templates and voice from `references/profile-template.md`.

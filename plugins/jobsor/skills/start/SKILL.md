@@ -39,7 +39,7 @@ sends it from the user's Gmail or leaves a draft, tracks everything, and follows
 - `/jobsor:find-people`: the hiring manager, founder, recruiter or referrer for a job, each with proof they work there now.
 - `/jobsor:resume`: a one-page resume tailored to one job, from your own resume lines only; the round makes one for every job it writes for.
 - `/jobsor:write` and `/jobsor:send`: a short message from your confirmed facts, as a Gmail draft or sent for you, with that job's resume.
-- Optional connectors that help: Apify (LinkedIn jobs, about $0.15 a day on your own Apify account), Hunter (find and check emails), Vibe Prospecting (a
+- Optional connectors that help: Apify (LinkedIn jobs, about $0.20 a day at most on your own Apify account; added as a custom connector, not from Claude's own Apify connector, which cannot run the LinkedIn jobs search. Setup shows the address: https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper), Hunter (find and check emails), Vibe Prospecting (a
   backup for people and emails when Hunter runs out, from Claude's own Connectors), Indeed
   (more jobs), Google Calendar (interviews).
 

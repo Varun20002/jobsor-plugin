@@ -200,3 +200,8 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
   add the ones found to the profile's "Job alerts I get" line (keep what is there). Tell the user in one line which of the three they could
   turn on (one alert per target role and city, sent to that address). Never show mail text.
 - Note: RoleIQ mail is not read (its jobs are old and it needs a login).
+
+## 0.2.52
+- Step **apify-custom**: follow the setup skill's step 4 (Apify for LinkedIn jobs): check whether Apify is ready, is only Claude's own
+  connector, or is missing. If ready, say "Apify: ready" and stop. Else show that step's message once; the user may say skip.
+- Note: the end-of-round check now also accepts Apify tools from a custom connector.

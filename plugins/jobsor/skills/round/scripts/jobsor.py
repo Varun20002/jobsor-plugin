@@ -222,7 +222,7 @@ def cmd_stop_hook(a):
         if plan.get("quiet"):
             sys.exit(0)
         later = [n for n, t in calls if t is None or t >= made]
-        checks = {"apify": lambda n: "apify" in n and "call-actor" in n, "indeed": lambda n: n.endswith("search_jobs"),
+        checks = {"apify": lambda n: n.endswith("call-actor") or "linkedin-jobs-scraper" in n, "indeed": lambda n: n.endswith("search_jobs"),
                   "post-search": lambda n: "firecrawl" in n}
         missing = [i for i in plan.get("due", []) if i in checks and not any(checks[i](n) for n in later)]
         if missing:
