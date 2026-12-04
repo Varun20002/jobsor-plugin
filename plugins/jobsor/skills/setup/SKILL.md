@@ -27,7 +27,7 @@ Setup is quick and leads straight into autopilot. Ask nothing that can be read f
      used for the same work in the user's field (any field: engineering, design, data, sales, finance, operations...), level and years from the dates, cities = the city on
      the resume (plus "Remote"), company kinds = startup, product MNC, GCC, never contact = current employer.
    - Find the connected Gmail address and check which alert senders reached it in the last 30 days (Naukri, LinkedIn, Wellfound,
-     Instahyre, Cutshort, Hirist, Foundit, Internshala, Jack & Jill). Never show mail text.
+     Instahyre, Cutshort, Hirist, Foundit, Internshala, Jack & Jill, Indeed, Glassdoor, Jobsora). Never show mail text.
 3. **One confirm message** (the only real question), short, in this shape:
    ```
    Facts I'll use (only these, ever):

@@ -57,7 +57,7 @@ Same sections and order as the resume. Example shape:
 - Current city / open to relocate:
 
 ## Job alerts I get
-Naukri, LinkedIn, Wellfound, Instahyre, Cutshort, Hirist, Foundit, Internshala, Jack & Jill (keep only the ones that apply)
+Naukri, LinkedIn, Wellfound, Instahyre, Cutshort, Hirist, Foundit, Internshala, Jack & Jill, Indeed, Glassdoor, Jobsora (keep only the ones that apply)
 
 ## Sending
 - Mode: send for me (default) | drafts

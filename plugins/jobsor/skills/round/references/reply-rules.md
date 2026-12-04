@@ -6,7 +6,7 @@ with ">"), so the user's own words are never read as theirs.
 
 | # | It is | When | Do |
 |---|---|---|---|
-| 1 | Not a person | From a no-reply, alerts, notifications, digest, newsletter address, or a job site's bulk mail (naukri.com, instahyre.com, cutshort.io, wellfound.com, hirist, foundit.in, internshala.com); an unsubscribe link with a "view in browser" or "manage preferences" footer; "You applied to ..." receipts; LinkedIn "accepted your invitation" | Ignore. Follow-ups go on |
+| 1 | Not a person | From a no-reply, alerts, notifications, digest, newsletter address, or a job site's bulk mail (naukri.com, instahyre.com, cutshort.io, wellfound.com, hirist, foundit.in, internshala.com, indeed.com, glassdoor.com (glassdoor.co.in), jobsora.com); an unsubscribe link with a "view in browser" or "manage preferences" footer; "You applied to ..." receipts; LinkedIn "accepted your invitation" | Ignore. Follow-ups go on |
 | 2 | Auto-reply | "Out of office", "automatic reply", "thank you for your interest", "thank you for applying", "application has been received" | Ignore; never answer it. Follow-ups go on. If an out-of-office gives a return date, move the next follow-up to the day after it |
 | 3 | Bounce | From mailer-daemon or postmaster, naming one of the user's sent addresses | Bounced: clear the address, try the next format or person |
 | 4 | Do not contact | "stop messaging", "do not contact", "don't email me", "remove me", "not interested in this role", "not hiring" | Person: Do not contact on every job. Job: Rejected if it is about this job |

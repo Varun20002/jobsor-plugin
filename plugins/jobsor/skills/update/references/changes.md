@@ -194,3 +194,9 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
 ## 0.2.50
 - No step to run. The daily send limit is now 100 (was 50): new profiles start at 100 and the send guard allows up to 100 a day. An
   existing profile keeps its own cap; say "set my daily cap to 100" to raise it.
+
+## 0.2.51
+- Step **alerts-more**: check which of the Indeed, Glassdoor and Jobsora alert senders reached the connected Gmail address in the last 30 days;
+  add the ones found to the profile's "Job alerts I get" line (keep what is there). Tell the user in one line which of the three they could
+  turn on (one alert per target role and city, sent to that address). Never show mail text.
+- Note: RoleIQ mail is not read (its jobs are old and it needs a login).

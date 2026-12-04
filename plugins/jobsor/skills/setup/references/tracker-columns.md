@@ -9,7 +9,7 @@ the sheet changed, read again and retry once.
 |---|---|
 | Job ID | J001 |
 | Found | Date and time found (India time) |
-| Source | Pasted link, Naukri alert, LinkedIn alert, Wellfound alert, ..., LinkedIn post by <name>, X post by @<handle>, Company board, Indeed |
+| Source | Pasted link, Naukri alert, LinkedIn alert, Wellfound alert, ..., Indeed alert, Glassdoor alert, Jobsora alert, LinkedIn post by <name>, X post by @<handle>, Company board, Indeed |
 | Company | |
 | Role | |
 | Location | |
