@@ -45,7 +45,7 @@ never left with a duplicate to send by mistake.
 ## Check every message before it goes out (code, not judgement)
 - Before each send or draft, write `message.json` (type, subject, body, facts = the profile's Confirmed facts and Resume source, job_text =
   the job's row (role, must-haves, notes) plus the description read this round and the person's post if the message uses it, name,
-  linkedin, first_name) and run `python3 -I <this skill's folder>/scripts/check_message.py message.json`.
+  linkedin, first_name, job_link = the job's link, phone = the profile's phone if it has one) and run `python3 -I <this skill's folder>/scripts/check_message.py message.json`.
 - Pass: send. Fail: fix exactly the problems it prints (the write skill's rules), run it again; at most 3 tries, then leave the message as
   a draft with the problems in Notes. Never send a message that failed, and never edit the script's output.
 - Every run writes a debug row (Step "Check", Item the message id, Result Pass/Fail, Why the problems).

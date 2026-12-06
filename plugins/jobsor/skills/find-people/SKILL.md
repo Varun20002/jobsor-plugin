@@ -70,8 +70,8 @@ Proof column.
    pitched only when confirmed. If no peer in the same team can be found (a very small company), ask a founder the same question
    instead of pitching them. Peers include everyone in the same function at the company, junior or senior (a head or lead of the function too: they get the same peer ask, never a pitch). Never leave out a person because enough peers were already found; only the target number stops the search.
    **Ask peers (startups only).** Find up to 10 people in the same team (same function, with proof they work there
-   now) and add them with Contact as "Peer (to ask)". The write skill gives them the peer ask: "Do you know who the hiring manager for this
-   role is?" It is never a pitch and never asks for a referral. When a peer replies with a name, the round adds that person with the proof
+   now) and add them with Contact as "Peer (to ask)". The write skill gives them the peer ask: "Are you the right person to contact about this
+   role, or could you share the name of the person I should contact?" It is never a pitch and never asks for a referral. When a peer replies with a name, the round adds that person with the proof
    "Named by <peer> in a reply" and drafts the pitch to them. At an MNC the peer step is not used.
 5. **Then pitch.** Only once the right person is found does the write skill write to them.
 
@@ -89,7 +89,7 @@ manager. At an MNC, never a director for an analyst job.
 ## How many
 - **Startup, confirmed hiring manager:** the hiring manager (pitch) + one recruiter (the poster if a recruiter posted it) + 2 peers in
   the same team (Contact as "Referrer"; they get the referral ask: refer me, or share this with the hiring team): up to 4 people.
-- **Startup, no confirmed hiring manager:** up to 10 peers in the same team (the peer ask: who is the hiring manager?) + the recruiter
+- **Startup, no confirmed hiring manager:** up to 10 peers in the same team (the peer ask: are you the right person, or who should I contact?) + the recruiter
   who posted, if any: up to 11 people. When a peer names the hiring manager, that person is added and pitched, and the remaining peers
   are not followed up.
 - **MNC:** up to 3 recruiters (the poster first if a recruiter posted it; then recruiters whose title or posts cover this kind of role,

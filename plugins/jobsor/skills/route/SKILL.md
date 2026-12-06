@@ -41,7 +41,7 @@ Ported from the JOBSOR website: MASTER decisions 9 and 38, Journeys 5 and 6, and
 **Startup** (reach the person who decides):
 - Hiring manager confirmed (own post, named in the post or job page, LinkedIn's hiring team box, or named by someone at the company; a
   title alone is never enough): the hiring manager (pitch) + one recruiter + 2 peers asked to refer or share with the hiring team.
-- No confirmed hiring manager: up to 10 peers in the same team, asked only who the hiring manager is (a founder gets that question only
+- No confirmed hiring manager: up to 10 peers in the same team, asked only who to contact for the role (a founder gets that question only
   when no peer can be found) + the recruiter who posted, if any.
 
 **MNC** (referral and recruiter first; never hunt the hiring manager): up to 3 recruiters for this kind of role (the poster first) +

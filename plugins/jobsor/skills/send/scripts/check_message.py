@@ -9,7 +9,11 @@ Prints {"pass": true|false, "problems": ["..."]}. Exit 0 = pass, 3 = fail, 2 = b
 
 message.json: type (pitch | recruiter | peer | referral | followup | thankyou | reply), subject, body,
 facts (confirmed facts and resume source), job_text (job row, description, the person's post if used),
-name (the user's name), linkedin (may be empty), first_name (the recipient's first name).
+name (the user's name), linkedin (may be empty), first_name (the recipient's first name),
+job_link (the job's link: required for pitch, recruiter, peer and referral, and it must be in the body),
+phone (the user's phone, optional: if given and in the signature, the LinkedIn link must be on the next line).
+Both modes refuse a redirect link (google.com/url?, safelinks.protection.outlook.com, urldefense): use the real link.
+Hook mode also refuses a new email that mentions the resume and has no job link (an http(s) link that is not a LinkedIn link).
 The quoted earlier thread (from the line "On ... wrote:", and lines starting with ">") is dropped before checking.
 """
 import json
@@ -34,6 +38,8 @@ DATE_RES = [
     r"\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b",
     r"\bon\s+(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\b",
 ]
+REDIRECT_RE = r"google\.com/url\?|safelinks\.protection\.outlook\.com|urldefense"
+JOB_LINK_TYPES = ("pitch", "recruiter", "peer", "referral")
 CLOSINGS = ("regards", "warm regards", "best regards", "thanks", "thank you", "best", "sincerely", "cheers", "with thanks")
 
 
@@ -59,6 +65,14 @@ def lines_of(text):
 
 def norm_link(s):
     return re.sub(r"^https?://", "", s.strip().lower()).replace("www.", "").rstrip("/")
+
+
+def squash(text):
+    return re.sub(r"https?://", "", text.lower()).replace("www.", "")
+
+
+def digits_of(text):
+    return re.sub(r"\D", "", text)
 
 
 def numbers_in(text):
@@ -96,6 +110,8 @@ def common_checks(subject, body, problems):
     for phrase in BANNED:
         if re.search(r"(?<![\w'-])" + re.escape(phrase) + r"(?![\w-])", plain):
             problems.append(f"banned phrase: {phrase}")
+    if re.search(REDIRECT_RE, both, re.I):
+        problems.append("redirect link in the message: use the real link")
     if "JOBSOR-HOOK-TEST" in subject:
         problems.append("hook test: send refused by the JOBSOR check")
 
@@ -105,6 +121,8 @@ def full_checks(m, subject, body, problems):
     name = m.get("name", "").strip()
     linkedin = m.get("linkedin", "").strip()
     first = m.get("first_name", "").strip()
+    job_link = str(m.get("job_link") or "").strip()
+    phone = str(m.get("phone") or "").strip()
     lines = lines_of(body)
     content, sig = split_signature(lines, name)
     if typ == "followup":
@@ -132,6 +150,21 @@ def full_checks(m, subject, body, problems):
         problems.append("signature is missing the name")
     if linkedin and norm_link(linkedin) not in norm_link(last):
         problems.append("signature is missing the LinkedIn link")
+    if linkedin and (re.search(REDIRECT_RE, linkedin, re.I) or "linkedin.com/in/" not in linkedin.lower()):
+        problems.append("LinkedIn link in the profile is not a linkedin.com/in/ link: ask the user for their real profile link")
+    if linkedin and phone and len(digits_of(phone)) >= 6:
+        pd = digits_of(phone)
+        for i, l in enumerate(sig):
+            if pd in digits_of(l):
+                if i + 1 >= len(sig) or norm_link(linkedin) not in norm_link(sig[i + 1]):
+                    problems.append("LinkedIn link must be on the line right after the phone number")
+                break
+    # job link
+    if typ in JOB_LINK_TYPES:
+        if not job_link:
+            problems.append("no job link given: every first message carries the job link")
+        elif squash(job_link).rstrip("/") not in squash(body):
+            problems.append("job link missing from the message")
     # 8 length
     words = len(" ".join(content).split())
     if typ in MAX_WORDS and words > MAX_WORDS[typ]:
@@ -269,6 +302,24 @@ def invalid_addresses(data, subject, addrs):
         return []
 
 
+def hook_job_link(data, subject, body):
+    """A new email that mentions the resume must carry a job link (an http(s) link that is not LinkedIn). Any failure means no problem."""
+    try:
+        name = str(data.get("tool_name", "")).lower()
+        if not (name.endswith("send_message") or name.endswith("send_email")):
+            return []
+        if subject.strip().lower().startswith("re:") or not body.strip():
+            return []
+        if not re.search(r"\bresume\b", body, re.I):
+            return []
+        links = [u for u in re.findall(r"https?://[^\s<>\"')]+", body) if "linkedin.com" not in u.lower()]
+        if not links:
+            return ["no job link in a new email: every first message carries the job link"]
+        return []
+    except Exception:
+        return []
+
+
 def main():
     args = sys.argv[1:]
     try:
@@ -295,6 +346,7 @@ def main():
     if m is None:
         for a in invalid_addresses(data, subject, addrs):
             problems.append(f"address {a} was checked and is invalid: do not send it; try the next email format")
+        problems.extend(hook_job_link(data, subject, body))
     if m is not None:
         full_checks(m, subject, body, problems)
     print(json.dumps({"pass": not problems, "problems": problems}, ensure_ascii=False))

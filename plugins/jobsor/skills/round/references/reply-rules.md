@@ -15,15 +15,19 @@ with ">"), so the user's own words are never read as theirs.
 | 7 | Asks CTC | "current/expected CTC or salary", "salary expectation" | Job: Replied. Reply draft with the reply facts |
 | 8 | Asks notice | "notice period", "when can you start/join" | Job: Replied. Reply draft with the reply facts |
 | 9 | Referral done | "submitted/made the referral", "referred you" | Job: Replied. Thank-you draft; tell the user to apply only through the referral link |
-| 10 | Hiring manager named | A clear sentence: "<Name> is the hiring manager", "the hiring manager is <Name>", "<Name>, our hiring manager"; "reach out to <Name>" counts only if the same reply speaks of the hiring manager or who leads the role | Add <Name> with proof "Named by <sender> in a reply" (and the email if written right after the name). Pitch them; thank the sender |
+| 10 | Redirected | The sender points to another person or address for this role: "<Name> is the hiring manager", "reach out to <Name>", "I'm not the right person, contact <Name>", "please write to hr@...", "<Name> handles hiring" | Add the named person or address to People for this job with proof "Named by <sender> in a reply" (the email if written in the reply; else find-email). Contact as by who they are (route): a company inbox (hr@, careers@, jobs@, talent@, recruitment@) or a recruiter or HR person -> Recruiter; a hiring manager or founder -> researched pitch; anyone else -> peer ask at a startup, referral ask at an MNC. Write and send (or draft, per the user's mode) one new email to them, not in the old thread; draft a thank-you to the sender |
 | 11 | Wants a call | "schedule/book an interview or call", "your availability", "time slot" | Job: Interview. Reply draft in the same thread, saying yes to the call; times only if the user gave them, otherwise a clear blank "[your free times, IST]". Tell the user to fill the blank and send |
 | 12 | Anything else from a person | A real reply that fits none of the above | Job: Replied. Stop follow-ups. Tell the user to read it; no guessing what it means |
 
 Any real reply (4 to 12) from **anyone at the company**, not only the person written to, stops **all** outreach to that company, on every
 job at it: no new messages, no drafts, no follow-ups. In the same round every Messages row for that company with Status "Draft ready"
-becomes "Stopped (company replied)" and its Gmail draft is deleted, every People row there with Status "To contact" or "Draft made"
+becomes "Stopped (company replied)" and its Gmail draft is deleted, every People row there with Status "To contact" or "Draft made" (except the contact named in a row 10 reply)
 becomes "Stopped (company replied)", and every job there gets Status Replied (or Interview, Rejected). The reply draft for the user is
 still made.
+
+**Redirect exception (row 10):** the person or address named in that reply is still written to: one first message and its
+follow-ups, even if the job is older than 3 days. Everyone else at the company stays stopped. A reply from the named contact is read
+with these same rules.
 
 Reply drafts use only the profile's reply facts (current and expected CTC, notice period, city, relocation) and confirmed facts. If the
 reply asks for something the profile does not have, the draft leaves a clear blank ("[your expected CTC]") and the report tells the user.

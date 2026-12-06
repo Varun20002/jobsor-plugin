@@ -22,6 +22,8 @@ Setup is quick and leads straight into autopilot. Ask nothing that can be read f
    - Split it into numbered **fact lines** (each role, project, result, skill, degree), in the user's own words, numbers exactly as written.
    - Take every link out of it yourself, including links hidden behind words (PDF: `pypdf` `/Annots` `/URI` or `pdfplumber`
      `page.hyperlinks`; DOCX: its relationships file). Never ask for links; never guess one.
+     The one exception: if the LinkedIn link starts with google.com/url or is not a linkedin.com/in/ link, ask for the real one
+     (LinkedIn app: your profile, Share, Copy link) and save it exactly as pasted.
    - Save the resume line for line (summary included) as the profile's **Resume source**; tailored resumes use only it.
    - Fill the rest from the resume with defaults: roles = the 2 or 3 titles it fits, related titles = 4 to 8 other titles
      used for the same work in the user's field (any field: engineering, design, data, sales, finance, operations...), level and years from the dates, cities = the city on

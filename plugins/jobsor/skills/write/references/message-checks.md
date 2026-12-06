@@ -35,7 +35,10 @@ Every message passes all of these. Ported from the JOBSOR website (`lib/compose.
 8. **Reads as a person wrote it:** plain sentences, no headings, no bullet walls (at most 4 bullets in a pitch or recruiter note), no emoji, no
    "In today's fast-paced world".
 9. **Right person, right type:** a peer gets only the peer ask; a recruiter is not pitched as if they were the hiring manager; an MNC
-   person is never asked "who is the hiring manager".
+   person is never asked who the hiring manager is or who to contact.
 10. **Names:** the person's first name is spelled as in their own profile or post.
 11. **No JOBSOR ids:** none of J001, P002, M003 (the tracker's ids) anywhere in a message or subject.
-12. **Signature:** it has the user's name and LinkedIn link (and phone if the profile has one).
+12. **Signature:** the user's name, then the phone if the profile has one, then the LinkedIn link on the next line; never a redirect link
+    (google.com/url and the like).
+13. **Job link:** every pitch, recruiter note, peer ask and referral ask has the job's link (the company's apply link, else where it was
+    found).

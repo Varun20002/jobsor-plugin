@@ -230,3 +230,16 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
   gets Next step "Retry <today>". Say in one line how many of each.
 - Note: a job is only contacted in its first 3 days. A job with no email yet is retried every day in those 3 days (not weekly), then
   skipped. Follow-ups and pasted or chosen jobs are not affected.
+
+## 0.2.58
+- Step **templates-058**: in the profile, replace the Employee ask question line with "Are you the right person to contact about this
+  role, or could you share the name of the person I should contact? My resume is attached in case it helps.", the Referral ask first
+  line with "I'd like to apply for the {role} role at {company} ({company_job_id}): {job_link}", and the Sign-off line and the
+  {job_link} rule with the plugin's profile template. Say in one line what changed.
+- Step **linkedin-link**: if the profile's LinkedIn link has google.com/url (or any redirect) or is not a linkedin.com/in/ link, ask
+  the user to paste their LinkedIn profile link (LinkedIn app: your profile, Share, Copy link) and save it exactly as pasted. If it is
+  already a linkedin.com/in/ link, say "LinkedIn link: fine".
+- Step **redirects**: in Gmail, read the new part of each reply from the last 14 days at companies whose job Status is Replied. For each
+  reply that points to another person or address (reply-rules row 10) who has not been written to, add them to People and make the
+  first message as a Gmail draft (never sent by this step). Say in one line how many drafts were made.
+- Note: every first message now carries the job link, checked by code before it is kept and again before Gmail sends it.

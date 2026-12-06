@@ -10,14 +10,19 @@ SCRIPT = os.path.join(HERE, "check_message.py")
 FACTS = "Built a billing dashboard at Lumo Labs that cut report time from 14 hours to 3 hours. Handled 200-300 tickets a week."
 JOB = "Associate Product Manager at Zesty. Owns the onboarding funnel. 1 to 2 years."
 SIG = "\nRegards,\nAsha Rao\nlinkedin.com/in/asharao"
-GOOD = ("Hi Ravi,\nI am writing about the Associate Product Manager role at Zesty.\n"
+JL = "https://zesty.example/jobs/123"
+GOOD = ("Hi Ravi,\nI am writing about the Associate Product Manager role at Zesty: " + JL + "\n"
         "At Lumo Labs I built a billing dashboard that cut report time from 14 hours to 3 hours.\n"
         "Can we have a quick chat?" + SIG)
 
 
-def msg(body, typ="pitch", subject="Associate Product Manager at Zesty", linkedin="https://www.linkedin.com/in/asharao"):
-    return {"type": typ, "subject": subject, "body": body, "facts": FACTS, "job_text": JOB,
-            "name": "Asha Rao", "linkedin": linkedin, "first_name": "Ravi"}
+def msg(body, typ="pitch", subject="Associate Product Manager at Zesty", linkedin="https://www.linkedin.com/in/asharao",
+        job_link=JL, phone=None):
+    d = {"type": typ, "subject": subject, "body": body, "facts": FACTS, "job_text": JOB,
+         "name": "Asha Rao", "linkedin": linkedin, "first_name": "Ravi", "job_link": job_link}
+    if phone:
+        d["phone"] = phone
+    return d
 
 
 def run(args, stdin=None):
@@ -50,7 +55,7 @@ def ok(m, expect_pass, needle=None):
 
 ok(msg(GOOD), True)
 ok(msg(GOOD.replace("Hi Ravi,", "Hi Ravi,\nRe J003.")), False, "J003")
-ok(msg(GOOD.replace("Zesty.\n", "Zesty.\nYour post on 12 Nov caught my eye.\n", 1)), False, "12 Nov")
+ok(msg(GOOD.replace("Zesty: " + JL + "\n", "Zesty: " + JL + "\nYour post on 12 Nov caught my eye.\n", 1)), False, "12 Nov")
 ok(msg(GOOD.replace("Can we", "I cut costs by 45%. Can we")), False, "number 45")
 ok(msg(GOOD.replace("I am writing", "Congrats on the launch. I am writing")), False, "congrats")
 ok(msg(GOOD.replace("I am writing", 'Your post said "this is amazing work". I am writing')), True)
@@ -62,6 +67,32 @@ ok(msg("Hi Ravi,\n" + " ".join(["word"] * 120) + SIG, "peer"), False, "too long"
 ok(msg(GOOD.replace("linkedin.com/in/asharao", "")), False, "LinkedIn")
 ok(msg(GOOD.replace("Can we have a quick chat?", "- a\n- b\n- c\n- d\n- e\nCan we chat?")), False, "5 bullets")
 ok(msg(GOOD.replace("quick chat?", "quick chat? Or a call?")), False, "question")
+ok(msg(GOOD, job_link=""), False, "no job link")
+ok(msg(GOOD.replace(JL, "https://other.example/x")), False, "job link missing")
+ok(msg(GOOD, "recruiter"), True)
+ok(msg(FU, "followup", job_link=""), True)
+ok(msg(GOOD.replace(JL, "https://www.google.com/url?q=" + JL)), False, "redirect link")
+ok(msg(GOOD, linkedin="https://www.google.com/url?q=http://linkedin.com/in/asharao&source=gmail"), False, "not a linkedin.com/in/")
+SHARE = "https://www.linkedin.com/in/asharao?utm_source=share_via&utm_medium=member_ios"
+ok(msg(GOOD.replace("linkedin.com/in/asharao", SHARE), linkedin=SHARE), True)
+PH = "+91 98765 43210"
+ok(msg(GOOD.replace("Asha Rao\n", "Asha Rao\n" + PH + "\n"), phone=PH), True)
+ok(msg(GOOD.replace("Asha Rao\nlinkedin.com/in/asharao", "Asha Rao\nlinkedin.com/in/asharao\n" + PH), phone=PH), False, "right after the phone")
+code, out = run(["--hook"], json.dumps({"tool_name": "mcp__Gmail__send_message", "tool_input": {"to": "r@zesty.com", "subject": "Role at Zesty", "body": "Hi Ravi,\nMy resume is attached. https://www.linkedin.com/in/asharao"}}))
+assert code == 3 and "no job link" in out["problems"][0], out
+n += 1
+code, out = run(["--hook"], json.dumps({"tool_name": "mcp__Gmail__send_message", "tool_input": {"to": "r@zesty.com", "subject": "Role at Zesty", "body": "Hi Ravi,\nMy resume is attached. " + JL}}))
+assert code == 0, out
+n += 1
+code, out = run(["--hook"], json.dumps({"tool_name": "mcp__Gmail__send_message", "tool_input": {"to": "r@zesty.com", "subject": "Re: Role at Zesty", "body": "Hi Ravi,\nMy resume is attached."}}))
+assert code == 0, out
+n += 1
+code, out = run(["--hook"], json.dumps({"tool_name": "mcp__Gmail__send_message", "tool_input": {"to": "r@zesty.com", "subject": "Thank you", "body": "Hi Ravi,\nThank you for the pointer."}}))
+assert code == 0, out
+n += 1
+code, out = run(["--hook"], json.dumps({"tool_name": "mcp__Gmail__send_message", "tool_input": {"to": "r@zesty.com", "subject": "Role", "body": "Hi Ravi,\nSee https://www.google.com/url?q=http://x.example&source=gmail"}}))
+assert code == 3 and "redirect" in out["problems"][0], out
+n += 1
 code, out = run(["--hook"], json.dumps({"tool_input": {"to": "r@zesty.com", "subject": "JOBSOR-HOOK-TEST", "body": "Hi Ravi,\nHello."}}))
 assert code == 3 and not out["pass"] and "hook test" in out["problems"][0], out
 n += 1

@@ -12,10 +12,11 @@ them. Pick the type from the person's Contact as and the history:
 |---|---|---|
 | Hiring manager, Founder | **Researched pitch** (`references/pitch-framework.md`) | Research first; purpose, relevant opening only if found, 2 to 4 proof bullets |
 | Recruiter | Recruiter template from the profile | 2 to 4 proof bullets matched to the job's needs; company's job id |
-| Peer (to ask) | Peer ask: who is the hiring manager | Peer ask with one line about the user; never a pitch, never a referral ask |
+| Peer (to ask) | Peer ask: are you the right person, or who should I contact | Peer ask with one line about the user; never a pitch, never a referral ask |
 | Referrer (MNC, or a startup peer once the hiring manager is confirmed) | Referral ask template: refer me, or share this with the hiring team | Company job id and link; one line about the user |
 | Anyone, no reply after 1 day | Follow-up (`references/followups.md`) | Fixed follow-up template, no AI writing; same thread |
-| Peer who named the hiring manager, or a referrer who referred | Thank-you | One or two lines, no new ask |
+| Person who named who to contact, or a referrer who referred | Thank-you | One or two lines, no new ask |
+| Person or address named in a reply (Redirect, reply-rules row 10) | First message by who they are: company inbox or recruiter/HR -> recruiter note; hiring manager or founder -> researched pitch; anyone else -> peer ask at a startup, referral ask at an MNC | New email, not in the old thread; may open with "{sender first name} pointed me to you about this role." only because that reply says so |
 | A reply from the company | Reply draft for the user | Uses reply facts; never sent by JOBSOR |
 
 ## Steps
@@ -23,7 +24,7 @@ them. Pick the type from the person's Contact as and the history:
    one of those lines, in its meaning and numbers. Nothing else about the user: no salary, notice period, visa, team size, impact, skill
    or tool that is not a confirmed line. If the user has no work experience, never imply any.
 2. **Write** the message for its type. Fill template placeholders only from the job, the person and the facts; drop a line whose
-   placeholder has nothing true to fill.
+   placeholder has nothing true to fill. The job link line is never dropped: every pitch, recruiter note, peer ask and referral ask has it.
 3. **Gap line** when the job asks for more years than the user has (from the profile). **Location line** when the job is in another city;
    for a foreign company hiring remotely, ask whether they would hire remotely from India.
 4. **Subject** for email: pitch "{role} at {company} – {user name}"; recruiter or referral "{role} ({company job id}) – {user name}" (drop the
@@ -36,7 +37,7 @@ them. Pick the type from the person's Contact as and the history:
 Follow-ups skip steps 1 to 5: fill the fixed template and hand to send.
 
 ## Never
-- Never invent warmth ("we met", "X suggested", "as discussed", "following our chat") unless the user typed it for this person.
+- Never invent warmth ("we met", "X suggested", "as discussed", "following our chat") unless the user typed it for this person (the Redirect opener above is the one exception, only when a reply really named this person).
 - Never praise ("great post", "inspiring", "loved your talk", "hit home").
 - Never cut a message at a character count; write it short from the start.
 - Never write JOBSOR's own ids (J001, P002, M003) in any message or subject.

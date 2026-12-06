@@ -26,21 +26,26 @@ Search Gmail for mail received **since the last round** (not just the last 2 hou
 - plus bounce notices (`from:mailer-daemon` or `from:postmaster`) that name an address in the People tab.
 Leave out the user's own mail, job-alert mail and mail already handled (its Gmail id is in a Messages row or a Notes line).
 Classify each with `references/reply-rules.md` and act:
-- **A real reply** (reply-rules 4 to 12) from anyone at a company stops **all** outreach to that company, on every job at it: no new
+- **A real reply** (reply-rules 4 to 12) from anyone at a company stops **all** outreach to that company (except the contact named in a
+  row 10 reply), on every job at it: no new
   messages, no drafts, no follow-ups. In this same round:
   - Set every job at that company to Replied (or the reply's own status: Interview, Rejected) with a dated note (one line, your words,
     never the mail's text), and the replying person's Status Replied.
   - Every Messages row for that company with Status "Draft ready" (not the reply draft this round just made) becomes "Stopped (company
     replied)", and its Gmail draft is deleted (`delete_draft` with the row's Gmail id) so it cannot be sent by mistake. Say it in the
     report ("Stopped 12 drafts to Acme: they replied").
-  - Every People row at that company with Status "To contact" or "Draft made" becomes "Stopped (company replied)".
-  - find-people, write and send skip a company that has a Replied, Interview or Rejected job.
+  - Every People row at that company with Status "To contact" or "Draft made" becomes "Stopped (company replied)" (not the contact named
+    in a row 10 reply).
+  - find-people, write and send skip a company that has a Replied, Interview or Rejected job (except the contact named in a row 10
+    reply, who gets one first message and its follow-ups).
   - Exception: if they ask something (resume, CTC, notice, availability), still write a **reply draft** for the user with the write skill,
     using only the reply facts and confirmed facts, as a Gmail draft in the same thread. **Never send a reply.**
 - **Someone else at the company replied** (not the person written to): add them to People with the title from their signature, or
   "not known"; Contact as is left blank unless their title says it. Never guess a role.
-- **The hiring manager is named** in a reply (by a peer or anyone): add that person to People with the proof "Named by <who> in a reply",
-  find their email, and write the pitch. Write the peer a short thank-you draft.
+- **Redirected (reply-rules row 10)**: a reply names another person or address for this role (a hiring manager, "contact X", "write to
+  hr@..."): add them to People with the proof "Named by <who> in a reply", find their email if none was written, and write one first
+  message by who they are (write skill). Write the sender a short thank-you draft. This contact is the one exception to "company
+  replied stops all": they are written to, and followed up, even if the job is older than 3 days.
 - **"Not hiring", "not interested", "stop", "do not contact":** that person is "Do not contact" on every job; follow-ups to them stop.
 - **A bounce:** the message is "Bounced", the person's email is cleared with a dated note; note the bounced format in the job's Notes
   (find-email step 3); try the next email format (find-email) or the next person.

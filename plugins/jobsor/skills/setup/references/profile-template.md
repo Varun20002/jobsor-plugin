@@ -66,7 +66,7 @@ Naukri, LinkedIn, Wellfound, Instahyre, Cutshort, Hirist, Foundit, Internshala, 
 
 ## My voice (the same for every user; setup does not ask about it)
 - Opener: "Hi {first_name},"
-- Sign-off: "Regards," then name, then phone (only if given above), then the LinkedIn link from Links
+- Sign-off: "Regards," then name, then phone (only if given above), then on the next line the LinkedIn profile link from Links, exactly as the user gave it (never a google.com/url or other redirect link)
 - How I ask: the ask written in each template below
 - Product-use hook allowed: no
 
@@ -76,6 +76,7 @@ Naukri, LinkedIn, Wellfound, Instahyre, Cutshort, Hirist, Foundit, Internshala, 
 - Remote abroad: "Would you consider hiring remotely from India?"
 - One line about me: the user's latest role or project and its main result, from one confirmed fact, in one sentence ("I'm a product intern at Beta, where I took activation from 31% to 44%.").
 - {company_job_id}: the company's own job id or requisition number from the job page or link; if there is none, drop the brackets. Never JOBSOR's tracker id (J001...).
+- {job_link}: never empty and never dropped: the company's own apply link if known, else the link where the job was found (Indeed, Naukri, LinkedIn are fine). Never "found on <site>" in place of the link.
 
 ## Templates (the same for every user; setup does not ask about them. Placeholders are filled only from the job, the person and the confirmed facts; a line whose placeholder is empty is dropped)
 - Founder or hiring manager: the researched pitch (JOBSOR write skill), ending "If this aligns with you, can we have a quick chat?"
@@ -87,15 +88,15 @@ Naukri, LinkedIn, Wellfound, Instahyre, Cutshort, Hirist, Foundit, Internshala, 
   {gap_line}
   My resume is attached. Would you be open to a quick chat about this role?
   {signoff}
-- Employee ask (startup, to find the hiring manager):
+- Employee ask (startup, to find who to contact):
   Hi {first_name},
   I saw {company} is hiring for {role}: {job_link}
   I'm {one_line_about_me}.
-  Do you know who the hiring manager for this role is? My resume is attached in case it helps.
+  Are you the right person to contact about this role, or could you share the name of the person I should contact? My resume is attached in case it helps.
   {signoff}
 - Referral ask (MNC referrers; at a startup, peers once the hiring manager is confirmed):
   Hi {first_name},
-  {role} at {company} ({company_job_id}): {job_link}
+  I'd like to apply for the {role} role at {company} ({company_job_id}): {job_link}
   I'm {one_line_about_me}.
   Would you be open to referring me for this role, or sharing this with the hiring team? My resume is attached.
   {signoff}
@@ -103,4 +104,4 @@ Naukri, LinkedIn, Wellfound, Instahyre, Cutshort, Hirist, Foundit, Internshala, 
   Hi {first_name},
   Following up on my previous message. Please let me know if this aligns with you.
   {signoff}
-- Thank-you (after a peer names the hiring manager, or after a referral): one or two lines, no new ask.
+- Thank-you (after someone names who to contact, or after a referral): one or two lines, no new ask.
