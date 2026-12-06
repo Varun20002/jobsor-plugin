@@ -40,3 +40,4 @@ Newest last. Each line: the decision, the date, the reason. Add to it when the o
 - **Debug rows only for what happened**: no rows for already-seen mail, follow-ups not due, or quiet rounds. Reason: the log grew past
   2,100 rows in a week.
 - **Daily send limit 100** (owner, 27 Nov 2026), was 50. Gmail's own limit is about 500 a day for a normal account.
+- **Follow-ups on day 1, day 2 and day 4** (owner, 6 Dec 2026), was one a day for 3 days. Still at most 3, fixed text, same thread.

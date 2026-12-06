@@ -1,10 +1,10 @@
-# JOBSOR plugin: where things stand (27 Nov 2026)
+# JOBSOR plugin: where things stand (6 Dec 2026)
 
 Read `CLAUDE.md` first (rules, layout, release steps). This page is the state of play and what is next. Decisions and their reasons are
 in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end of every session.
 
 ## Versions
-- **Plugin 0.2.50** is pushed and installed on the owner's Mac. The zip was sent to the owner; **whether he uploaded 0.2.47 / 0.2.48 on
+- **Plugin 0.2.53** is pushed and installed on the owner's Mac (6 Dec 2026; the user is now Rahul's account, the zip sent for upload). The zip was sent to the owner; **whether he uploaded 0.2.47 / 0.2.48 on
   claude.ai is not confirmed** (0.2.46 was uploaded on 27 Nov). Check by asking him, or by the version a cloud round reports.
 - **Email checker 0.2.0** runs on the owner's Mac (LaunchAgent `com.jobsor.emailchecker`), relay Worker `jobsor-email-checker`
   (workers.dev) deployed; the owner added it on claude.ai as a custom connector ("Email checker"), and a call from Claude worked.
@@ -21,6 +21,9 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
 | 0.2.48 | Up to 5 email formats checked per person, at most 3 of them on Hunter |
 | 0.2.49 | Unchecked guesses are sent when no check was possible (the hook refuses only addresses a checker called invalid); a company reply stops everything to that company and deletes its waiting drafts; People Status "Draft made"; debug rows only for what happened |
 | 0.2.50 | Daily send limit 100 (guard and new profiles); the owner's profile set to 100 |
+| 0.2.51 | Indeed, Glassdoor and Jobsora alert mails read (RoleIQ not) |
+| 0.2.52 | Apify through a custom connector (call-actor + LinkedIn jobs actor), asked once in setup; stop hook accepts custom connector tools |
+| 0.2.53 | Follow-ups on day 1, day 2 and day 4 after the first message (day 3 skipped), still at most 3 |
 
 ## Measured facts worth knowing
 - 24 Nov rounds: 19 messages sent, 0 replies by then; 10 Hunter-checked addresses all delivered; 2 of 10 unchecked guesses bounced

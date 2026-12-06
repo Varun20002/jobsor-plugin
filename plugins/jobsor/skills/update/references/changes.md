@@ -205,3 +205,8 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
 - Step **apify-custom**: follow the setup skill's step 4 (Apify for LinkedIn jobs): check whether Apify is ready, is only Claude's own
   connector, or is missing. If ready, say "Apify: ready" and stop. Else show that step's message once; the user may say skip.
 - Note: the end-of-round check now also accepts Apify tools from a custom connector.
+
+## 0.2.53
+- Step **followup-gap**: in the tracker's Messages tab, for each Sent follow-up 2 with no reply whose Next follow-up is the next day, move
+  it one day later, so running threads follow the new timing. Say in one line how many were moved.
+- Note: follow-ups now go on day 1, day 2 and day 4 after the first message (day 3 skipped); still at most 3.

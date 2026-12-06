@@ -53,7 +53,7 @@ never left with a duplicate to send by mistake.
 ## Send for me
 - Send every ready message in the same run, one after another, up to the daily cap and the hours. Wait a random 1 to 5 seconds between
   two sends (different each time; on a computer, `python3 -c "import random,time; time.sleep(random.uniform(1,5))"`). After each send,
-  write the row (Status "Sent", Sent time, Gmail id, Next follow-up = the next day) and set the person's People Status "Contacted" in the same
+  write the row (Status "Sent", Sent time, Gmail id, Next follow-up as in `skills/write/references/followups.md` (the next day after a first message or follow-up 1, 2 days later after follow-up 2, blank after follow-up 3)) and set the person's People Status "Contacted" in the same
   batch; write the rows in batches if there are many.
 - After every 20 sends, and at the end: search Gmail for bounce notices (`from:mailer-daemon` or `from:postmaster`, newer than today) that
   name one of today's addresses. For each bounce: the message becomes "Bounced", the person's email is cleared with a dated note, and the
