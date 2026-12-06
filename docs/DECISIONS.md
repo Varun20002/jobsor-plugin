@@ -41,3 +41,4 @@ Newest last. Each line: the decision, the date, the reason. Add to it when the o
   2,100 rows in a week.
 - **Daily send limit 100** (owner, 27 Nov 2026), was 50. Gmail's own limit is about 500 a day for a normal account.
 - **Follow-ups on day 1, day 2 and day 4** (owner, 6 Dec 2026), was one a day for 3 days. Still at most 3, fixed text, same thread.
+- **claude.ai keeps a stale copy** (6 Dec 2026): JOBSOR on claude.ai came from the GitHub marketplace and stayed at 0.2.50; a zip upload with the same name did not replace it. Fix: remove JOBSOR in Customize > Plugins and add it again. marketplace.json now carries the version.

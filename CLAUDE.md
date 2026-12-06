@@ -67,7 +67,7 @@ Claude reads this file when a session starts in this folder. Read it fully, then
    - `python3 -I skills/round/scripts/test_jobsor.py` (33 at 0.2.48)
    - `python3 -I skills/send/scripts/test_check_message.py` (28 at 0.2.48)
    - if `email-checker/` changed: `node --test email-checker/test.mjs` from the repo root (6 at checker 0.2.0)
-2. Bump `plugins/jobsor/.claude-plugin/plugin.json` and add an entry to `skills/update/references/changes.md` ("No step to run." unless
+2. Bump `plugins/jobsor/.claude-plugin/plugin.json`, set the same version in `.claude-plugin/marketplace.json` (plugin entry), and add an entry to `skills/update/references/changes.md` ("No step to run." unless
    the user must answer something new).
 3. Copy into the main folder and build the zip (the build checks that no skill description has angle brackets, which claude.ai refuses):
    - `rsync -a --delete --exclude evals --exclude '.DS_Store' /Users/varuna.r/jobsor-plugin/plugins/jobsor/ /Users/varuna.r/jobsor/plugin/jobsor/`

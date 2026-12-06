@@ -6,7 +6,8 @@
     {
       "name": "jobsor",
       "source": "./plugins/jobsor",
-      "description": "Finds fresh jobs, finds the hiring manager with proof they work there, writes a short message from your confirmed facts, and follows up until someone replies."
+      "version": "0.2.54",
+      "description": "Job search for India that gets you to a person: finds fresh jobs, finds the hiring manager with proof they work there, writes a short researched message from your confirmed facts only, sends it from your Gmail or leaves a draft, and follows up until someone replies."
     }
   ]
 }

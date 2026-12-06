@@ -15,7 +15,7 @@ The plugin can change after the user set it up. This skill runs only what is new
    - The profile's version: the "Plugin version:" line in the JOBSOR profile. No such line means the profile was made before 0.2.8:
      treat it as 0.2.7. If there is no profile at all, say so and run the setup skill instead; stop here.
 
-2. **If they are the same,** say "JOBSOR is up to date (version X). Nothing to do." and stop.
+2. **If they are the same,** say "JOBSOR is up to date (version X). If you installed a newer JOBSOR and still see X here, this chat has the old copy: on claude.ai open Customize > Plugins, remove JOBSOR, add it again (upload the new zip, or install it again from its marketplace), then start a new chat and run /jobsor:update. Your profile and tracker are kept." and stop.
 
 3. **Find what is new.** Read `references/changes.md` and take every entry newer than the profile's version, oldest first. Do not list
    them to the user; just do them.

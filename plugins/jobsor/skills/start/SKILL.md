@@ -29,7 +29,7 @@ sends it from the user's Gmail or leaves a draft, tracks everything, and follows
 
 4. **Next step:** when all three work and there is no profile, go straight into the setup skill: "Attach your resume PDF and I'll set
    everything up."  If a JOBSOR profile already exists and its "Plugin version:" is older than this plugin's version (or missing), say "JOBSOR was
-   updated; type `/jobsor:update` to add what's new (a minute or two)." Otherwise, if a profile exists, run a round now (`/jobsor:round`) without asking.
+   updated; type `/jobsor:update` to add what's new (a minute or two)." If the versions are the same but the user says they installed a newer JOBSOR, say: "This chat may have the old copy: on claude.ai open Customize > Plugins, remove JOBSOR, add it again, then start a new chat." Otherwise, if a profile exists, run a round now (`/jobsor:round`) without asking.
 
 ## What JOBSOR can do (for "what can you do")
 - `/jobsor:update`: after JOBSOR is updated, runs only what is new for you.
