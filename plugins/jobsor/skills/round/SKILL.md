@@ -42,8 +42,8 @@ Classify each with `references/reply-rules.md` and act:
 - **The hiring manager is named** in a reply (by a peer or anyone): add that person to People with the proof "Named by <who> in a reply",
   find their email, and write the pitch. Write the peer a short thank-you draft.
 - **"Not hiring", "not interested", "stop", "do not contact":** that person is "Do not contact" on every job; follow-ups to them stop.
-- **A bounce:** the message is "Bounced", the person's email is cleared with a dated note; try the next email format (find-email) or the
-  next person.
+- **A bounce:** the message is "Bounced", the person's email is cleared with a dated note; note the bounced format in the job's Notes
+  (find-email step 3); try the next email format (find-email) or the next person.
 - **Auto-replies** (out of office, "thank you for applying", "application received") and LinkedIn notices: ignore; follow-ups go on.
 
 ## 2. Follow-ups due
@@ -54,7 +54,9 @@ then hand to send.
 ## 3. New jobs (every round)
 Run find-jobs in every round (9 AM to 12 midnight): new alert emails and unfinished alert emails each round; jobs with Status
 "Can't read" are tried again once a day (first round after 9 AM), not every hour. The post searches, Indeed and (in the morning) Apify run when the plan lists them. For each new job with Status Found and Match 50 or more (best first, at most 5 a round): route, find-people, find-email,
-write, resume (the tailored one-page resume for this job), then send (send by default; draft only if the profile says drafts), all without asking. Jobs under
+write, resume (the tailored one-page resume for this job), then send (send by default; draft only if the profile says drafts), all without asking. **No working email:** when find-email has tried everything for every person found for a job (domain unknown, or every format checked
+invalid) and nobody at the job has a usable address, set the job's Status "Skipped" with Next step "No working email found" and go on.
+A job is never skipped because the checker was offline: those wait as drafts. Jobs under
 50 stay Found; never list them unless asked. Jobs with Status "Can't read" are not contacted; the report asks the user for a screenshot
 of each (once per job).
 
@@ -71,6 +73,10 @@ Write one Log row: time and one line of counts ("2 replies (Acme asks for a call
   Every job named in the summary (new jobs, jobs with a reply, jobs with a draft) is a clickable Markdown link to the job page, as the
   find-jobs report says.
 - If the email checker gave a warning this round (daily limit, offline, or may be blocked), one line with it, for example "Email checker: daily limit reached, Hunter used for 4 checks." Also write it in the Log row.
+- **Email checker offline:** this is the report's first line, even when nothing else changed: "Email checker offline: N messages kept as
+  drafts, sent once it is back. If it stays offline, restart it on the computer that runs it." Also in the Log row. A user's own
+  checker may restart itself; JOBSOR never tries to.
+- Jobs skipped for "No working email found": one line with how many.
 - If the plan listed "apify" and Apify is not ready (no `call-actor` and no LinkedIn jobs tool; see find-jobs source 5), the report may carry
   one line: "LinkedIn jobs skipped: add Apify as a custom connector (see /jobsor:start)." At most once a week (the first round on Monday), not every round.
 - The report is the round's last message; Claude's own notification brings it to the user's phone and computer. Send it nowhere else.

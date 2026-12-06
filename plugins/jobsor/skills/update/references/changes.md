@@ -210,3 +210,9 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
 - Step **followup-gap**: in the tracker's Messages tab, for each Sent follow-up 2 with no reply whose Next follow-up is the next day, move
   it one day later, so running threads follow the new timing. Say in one line how many were moved.
 - Note: follow-ups now go on day 1, day 2 and day 4 after the first message (day 3 skipped); still at most 3.
+
+## 0.2.55
+- No step to run. Note: an email built while the email checker is offline is now kept as a Gmail draft and sent once the checker answers
+  (never sent unchecked). A format that
+  delivered at a company is tried first there; one that bounced twice is not tried again. A job where no person has a working email after
+  every check is Skipped ("No working email found").

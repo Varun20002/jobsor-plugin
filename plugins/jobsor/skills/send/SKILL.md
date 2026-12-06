@@ -13,6 +13,9 @@ Read the profile's Sending section (mode: send for me unless it says drafts; dai
    Rejected** (a reply from anyone at a company stops everything to that company).
 2. **Address:** `published`, `checked`, `checked (accept-all)` or `guessed (not checked)` (no check was possible) may be sent. Before
    sending to a guess, run find-email step 5 on it. An address a checker said is invalid is never sent; a hook refuses it.
+   **Draft instead of send** (the message stays "Draft ready" with a Gmail draft, Notes says why) when: the address is `guessed (checker
+   offline)`, or the email checker is connected and offline now (check it once per run with its status tool before the first send). A later run sends
+   that draft once the reason is gone (see "A message that already has a Gmail draft").
 3. **Not twice:** no message of the same type to the same person for the same job was already sent (look at Messages and at Gmail's Sent).
 4. **Cap and hours** (send mode): fewer than the daily cap sent today (count the Messages rows Sent today), and the time is between 9 AM and
    12 midnight India time.
