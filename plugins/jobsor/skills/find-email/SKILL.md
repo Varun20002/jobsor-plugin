@@ -27,8 +27,19 @@ Write the address and its label in the People tab: `published`, `checked`, `chec
    bounced here twice is noted "Not {f}{last} (bounced twice)" and never tried again at this company.
    Formats: `{first}.{last}`, `{first}`, `{first}{last}`, `{f}{last}`, `{first}_{last}`, `{first}-{last}`, `{first}{l}`. First and last
    names without titles (Dr, Mr, Ms, Prof, Shri, Smt) and without accents; a double surname is joined ("Rao-Iyer" gives "raoiyer").
+   **One real address teaches the format.** If no format is known yet, look for any real address at the domain, of anyone at the company
+   (not only this person), free, in this order, and stop at the first:
+   - The company's GitHub organisation (the GitHub link on its website, or one search `site:github.com "<company>"`): open the newest
+     commit of one of its active repositories as a patch, `https://github.com/<org>/<repo>/commit/<branch>.patch` (for example the
+     `main` or `master` branch), with any web fetch tool or `curl`; no key needed. Its `From:` line gives a real author's name and email.
+     Keep only an address on the company's domain. Try at most 3 repositories.
+   - Research papers and talk pages: one search `"@<domain>" (arxiv OR pdf OR paper OR speaker)`; author emails are listed there.
+   - The company's own pages, press releases and job posts: one search `"@<domain>" -careers -jobs -info -support` .
+   Compare the address with the name behind it to read the format, and note it in the job's Notes ("Email format: {first}.{l}@acme.com,
+   from a GitHub commit"). Shared mailboxes do not teach a format.
 4. **Build the address** from the format. With no known format, the common Indian formats in this order: `{first}.{last}`, `{first}`,
    `{first}{last}`, `{f}{last}`, `{first}_{last}`.
+   If every one of these was checked invalid, the name or the domain is wrong, not the person: go to step 7.
 5. **Check it first (always tried).** Every built or guessed address is checked before it is used. **First, a free mail-server checker** if
    one is connected (a connector with a `verify_email` tool, for example the owner's own JOBSOR email checker; optional): its `status`
    valid, invalid or accept_all is used as below; `unknown` (checker offline, or the company's mail server would not answer) goes on to
@@ -50,7 +61,17 @@ Write the address and its label in the People tab: `published`, `checked`, `chec
    (Hunter's domain search pattern, or two published addresses, or the common formats in order); it is checked by step 5 and written
    with the label that check gives (`guessed (not checked)` only if no check was possible). If the person's last name is only an initial
    or missing, use `{first}@domain` first. The person is only left with no address when the company's domain itself is unknown, or when
-   every format tried (at most 5) was checked invalid.
+   step 7 also found nothing.
+7. **When every check says invalid** (the checker answered, and each format was invalid), do these in order, each still checked by
+   step 5 (the 5-check limit is per round of tries; this step may add up to 5 more checks for the person):
+   - **Check the mail domain.** Fetch `https://dns.google/resolve?name=<domain>&type=MX`. If the website domain has no MX record, or
+     its mail goes to another company's domain name, find the domain that takes the company's mail (a published address, the MX host,
+     or the parent company's or India arm's domain, for example acme.com or acme.co.in for acme.ai) and try again there.
+   - **Try name variants.** First and last swapped; an initial as the last name (`venkata.k`, `vk`, `venkatak` for "Venkata
+     Subramanian K"); the short or work name from their profile or posts. Only names the person really uses.
+   - **Ask find-people for more people** at the same company (other engineers on the team, other recruiters, people in nearby roles),
+     with the same proof rules, and run find-email on each. A format that works for one person is used for the rest.
+   If one person ends with no usable address, that is fine: go on with the others.
 
 ## What a label allows
 - `published`, `checked`, `checked (accept-all)` and `guessed (not checked)`: may be sent (if sending is on) or drafted.

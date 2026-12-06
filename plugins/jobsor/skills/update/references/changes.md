@@ -216,3 +216,10 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
   (never sent unchecked). A format that
   delivered at a company is tried first there; one that bounced twice is not tried again. A job where no person has a working email after
   every check is Skipped ("No working email found").
+
+## 0.2.56
+- Step **no-drop**: in the tracker's Jobs tab, every job with Status "Skipped" and Next step "No working email found" gets Status
+  "Waiting for email" and Next step "Retry <today>", so the next round tries it again with the new steps. Say in one line how many.
+- Note: a job is never dropped for lack of an email. When every guess is invalid, JOBSOR finds one real address at the company (GitHub
+  commits, papers, company pages), checks the mail domain, tries name variants and more people, then the company's published hiring
+  address; if still nothing, the job waits and is retried weekly.

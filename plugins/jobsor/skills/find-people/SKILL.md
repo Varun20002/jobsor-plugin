@@ -25,7 +25,8 @@ Proof column.
    Never skip this check, even when a founder or leader is easy to find.
    If the post or the job page says where to send applications (an email address, even a shared one like hiring@ or careers@), add that
    address as a contact with Contact as "Company inbox" and send it the pitch with "Hi {company} team,". It does not count toward the
-   people numbers.
+   people numbers. When find-email asks for more people (its step 7), search again past the usual numbers: other people
+   on the same team, other recruiters, people in nearby roles, with the same proof.
 2. **Reverse search from the job link** (the job came from a job link or an apply link and nobody is named). Search Exa and Firecrawl for
    LinkedIn and X posts that share **this same link**, three ways, because posts often hold a short link (lnkd.in, bit.ly) instead of the
    long one:
