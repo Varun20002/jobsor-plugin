@@ -15,9 +15,9 @@ them. Pick the type from the person's Contact as and the history:
 | Peer (to ask) | Peer ask: are you the right person, or who should I contact | Peer ask with one line about the user; never a pitch, never a referral ask |
 | Referrer (MNC, or a startup peer once the hiring manager is confirmed) | Referral ask template: refer me, or share this with the hiring team | Company job id and link; one line about the user |
 | Anyone, no reply after 1 day | Follow-up (`references/followups.md`) | Fixed follow-up template, no AI writing; same thread |
-| Person who named who to contact, or a referrer who referred | Thank-you | One or two lines, no new ask |
-| Person or address named in a reply (Redirect, reply-rules row 10) | First message by who they are: company inbox or recruiter/HR -> recruiter note; hiring manager or founder -> researched pitch; anyone else -> peer ask at a startup, referral ask at an MNC | New email, not in the old thread; may open with "{sender first name} pointed me to you about this role." only because that reply says so |
-| A reply from the company | Reply draft for the user | Uses reply facts; never sent by JOBSOR |
+| Person who named who to contact, or a referrer who referred | Thank-you | One or two lines, no new ask. Redirect: a thank-you reply in the thread, sent; or, with no address given, the one-question address ask, sent |
+| Person or address named in a reply (Redirect, reply-rules row 10) | First message by who they are: company inbox or recruiter/HR -> recruiter note; hiring manager or founder -> researched pitch; anyone else -> peer ask at a startup, referral ask at an MNC | Sent automatically (send skill), not left as a draft. New email, not in the old thread; may open with "{sender first name} pointed me to you about this role." only because that reply says so |
+| A reply from the company | Reply draft for the user | Uses reply facts; never sent by JOBSOR (the redirect thank-you and address ask are the exception) |
 
 ## Steps
 1. **Facts only.** Pick the confirmed fact lines that fit this job (the must-haves met). Every claim about the user in the message must be
@@ -35,6 +35,10 @@ them. Pick the type from the person's Contact as and the history:
 6. **Write a Messages row**: type, subject, the opening fact with its date and link, Status "Draft ready". Then hand over to send.
 
 Follow-ups skip steps 1 to 5: fill the fixed template and hand to send.
+
+Redirect replies (fixed text, no AI, type "thankyou", sent in the sender's thread):
+- Address given: "Thank you, {sender first name}. I'll write to {named first name or the address}." + sign-off.
+- No address given: "Thank you, {sender first name}. Could you share {named full name}'s email address so I can write to them?" + sign-off.
 
 ## Never
 - Never invent warmth ("we met", "X suggested", "as discussed", "following our chat") unless the user typed it for this person (the Redirect opener above is the one exception, only when a reply really named this person).

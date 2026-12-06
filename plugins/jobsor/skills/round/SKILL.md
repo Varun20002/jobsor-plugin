@@ -39,12 +39,16 @@ Classify each with `references/reply-rules.md` and act:
   - find-people, write and send skip a company that has a Replied, Interview or Rejected job (except the contact named in a row 10
     reply, who gets one first message and its follow-ups).
   - Exception: if they ask something (resume, CTC, notice, availability), still write a **reply draft** for the user with the write skill,
-    using only the reply facts and confirmed facts, as a Gmail draft in the same thread. **Never send a reply.**
+    using only the reply facts and confirmed facts, as a Gmail draft in the same thread. Never send a reply, except the redirect thank-you and address ask (reply-rules row 10).
 - **Someone else at the company replied** (not the person written to): add them to People with the title from their signature, or
   "not known"; Contact as is left blank unless their title says it. Never guess a role.
 - **Redirected (reply-rules row 10)**: a reply names another person or address for this role (a hiring manager, "contact X", "write to
-  hr@..."): add them to People with the proof "Named by <who> in a reply", find their email if none was written, and write one first
-  message by who they are (write skill). Write the sender a short thank-you draft. This contact is the one exception to "company
+  hr@..."): add them to People with the proof "Named by <who> in a reply". If an address is written there, write one first message by who they
+  are (write skill) and send it (send skill, no draft), and send the sender a short thank-you reply in the thread. If only a name is
+  given, do not guess or run find-email: send the sender one reply in the thread asking for the address, set the person's Status
+  "Waiting for address" with Notes "Asked <sender> for the address <date>". When the sender answers with an address, treat it as row 10
+  again (first message sent, no second thank-you). No answer in 3 days: Status "No address given", stop, no follow-up to the sender.
+  If the sender's reply also asks something, make the reply draft instead, with the thank-you or address ask inside it. This contact is the one exception to "company
   replied stops all": they are written to, and followed up, even if the job is older than 3 days.
 - **"Not hiring", "not interested", "stop", "do not contact":** that person is "Do not contact" on every job; follow-ups to them stop.
 - **A bounce:** the message is "Bounced", the person's email is cleared with a dated note; note the bounced format in the job's Notes
@@ -84,6 +88,7 @@ Write one Log row: time and one line of counts ("2 replies (Acme asks for a call
   Draft), then only what the user must do (answer a reply). No other text.
   Every job named in the summary (new jobs, jobs with a reply, jobs with a draft) is a clickable Markdown link to the job page, as the
   find-jobs report says.
+- Redirects (only if any): "Redirects: N written to, N addresses asked."
 - If the email checker gave a warning this round (daily limit, offline, or may be blocked), one line with it, for example "Email checker: daily limit reached, Hunter used for 4 checks." Also write it in the Log row.
 - **Email checker offline:** this is the report's first line, even when nothing else changed: "Email checker offline: N messages kept as
   drafts, sent once it is back. If it stays offline, restart it on the computer that runs it." Also in the Log row. A user's own

@@ -241,5 +241,15 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
   already a linkedin.com/in/ link, say "LinkedIn link: fine".
 - Step **redirects**: in Gmail, read the new part of each reply from the last 14 days at companies whose job Status is Replied. For each
   reply that points to another person or address (reply-rules row 10) who has not been written to, add them to People and make the
-  first message as a Gmail draft (never sent by this step). Say in one line how many drafts were made.
+  first message as a Gmail draft (never sent by this step). Say in one line how many drafts were made. (Replaced by 0.2.59's
+  redirects-send step: if both are due, run only that one.)
 - Note: every first message now carries the job link, checked by code before it is kept and again before Gmail sends it.
+
+## 0.2.59
+- Step **redirects-send**: in Gmail, read the new part of each reply from the last 14 days at companies whose job Status is Replied.
+  For each reply that points to another person or address (reply-rules row 10) who has not been written to: if the reply gives an
+  address, add them to People and send the first message (send skill, inside the cap and hours) and a short thank-you reply to the
+  sender; if it names a person with no address, send the sender the address ask. Any Gmail draft left by 0.2.58's redirects step is
+  sent and then deleted. Say in one line how many were sent and how many addresses were asked.
+- Note: when someone points you to another person, JOBSOR now writes to that person and sends it (no draft). If they gave only a
+  name, JOBSOR replies once asking for the email address.

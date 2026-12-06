@@ -104,4 +104,6 @@ Naukri, LinkedIn, Wellfound, Instahyre, Cutshort, Hirist, Foundit, Internshala, 
   Hi {first_name},
   Following up on my previous message. Please let me know if this aligns with you.
   {signoff}
-- Thank-you (after someone names who to contact, or after a referral): one or two lines, no new ask.
+- Thank-you (after someone names who to contact, or after a referral): one or two lines, no new ask. Redirects (fixed text, sent in the sender's thread):
+  - Address given: "Thank you, {sender_first_name}. I'll write to {named_first_name_or_address}." + sign-off
+  - No address given: "Thank you, {sender_first_name}. Could you share {named_full_name}'s email address so I can write to them?" + sign-off

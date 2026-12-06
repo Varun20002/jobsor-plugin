@@ -15,7 +15,7 @@ with ">"), so the user's own words are never read as theirs.
 | 7 | Asks CTC | "current/expected CTC or salary", "salary expectation" | Job: Replied. Reply draft with the reply facts |
 | 8 | Asks notice | "notice period", "when can you start/join" | Job: Replied. Reply draft with the reply facts |
 | 9 | Referral done | "submitted/made the referral", "referred you" | Job: Replied. Thank-you draft; tell the user to apply only through the referral link |
-| 10 | Redirected | The sender points to another person or address for this role: "<Name> is the hiring manager", "reach out to <Name>", "I'm not the right person, contact <Name>", "please write to hr@...", "<Name> handles hiring" | Add the named person or address to People for this job with proof "Named by <sender> in a reply" (the email if written in the reply; else find-email). Contact as by who they are (route): a company inbox (hr@, careers@, jobs@, talent@, recruitment@) or a recruiter or HR person -> Recruiter; a hiring manager or founder -> researched pitch; anyone else -> peer ask at a startup, referral ask at an MNC. Write and send (or draft, per the user's mode) one new email to them, not in the old thread; draft a thank-you to the sender |
+| 10 | Redirected | The sender points to another person or address for this role: "<Name> is the hiring manager", "reach out to <Name>", "I'm not the right person, contact <Name>", "please write to hr@...", "<Name> handles hiring" | Add the named person or address to People for this job with proof "Named by <sender> in a reply" (the email if written in the reply). If the reply gives an address: write and send. If it names a person with no address: do not guess or run find-email; send the sender one short reply in the thread asking for the address ("Thank you, {sender first name}. Could you share {full name}'s email address so I can write to them?"), People Status "Waiting for address", Notes "Asked <sender> for the address <date>"; when the sender answers with an address, read it as row 10 again (no second thank-you); no answer in 3 days: People Status "No address given", stop. Contact as by who they are (route): a company inbox (hr@, careers@, jobs@, talent@, recruitment@) or a recruiter or HR person -> Recruiter; a hiring manager or founder -> researched pitch; anyone else -> peer ask at a startup, referral ask at an MNC. Send one new email to them (not in the old thread); send the sender a short thank-you reply in the thread ("Thank you, {sender first name}. I'll write to {named first name or the address}.") |
 | 11 | Wants a call | "schedule/book an interview or call", "your availability", "time slot" | Job: Interview. Reply draft in the same thread, saying yes to the call; times only if the user gave them, otherwise a clear blank "[your free times, IST]". Tell the user to fill the blank and send |
 | 12 | Anything else from a person | A real reply that fits none of the above | Job: Replied. Stop follow-ups. Tell the user to read it; no guessing what it means |
 
@@ -27,7 +27,9 @@ still made.
 
 **Redirect exception (row 10):** the person or address named in that reply is still written to: one first message and its
 follow-ups, even if the job is older than 3 days. Everyone else at the company stays stopped. A reply from the named contact is read
-with these same rules.
+with these same rules. The thank-you and the address ask are the only replies JOBSOR ever sends itself; every other reply stays a
+Gmail draft for the user. If the sender's reply also asks something (rows 6 to 8, 11), make the reply draft for the user instead, with
+the thank-you or address ask inside it.
 
 Reply drafts use only the profile's reply facts (current and expected CTC, notice period, city, relocation) and confirmed facts. If the
 reply asks for something the profile does not have, the draft leaves a clear blank ("[your expected CTC]") and the report tells the user.

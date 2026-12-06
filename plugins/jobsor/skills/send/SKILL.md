@@ -27,6 +27,7 @@ actually used into the People tab's Email and add a dated note "Sent to <address
 Result "Failed" and Why "address changed".
 
 ## Drafts (only if the profile says drafts, or it is a reply)
+The redirect thank-you and address ask (reply-rules row 10) are not drafted: they are sent, as a reply in the sender's thread, nothing attached.
 Create a Gmail draft to the person with the subject and body, the resume attached, and for a follow-up as a reply in the same thread.
 
 **Which resume:** the job's tailored PDF, made by the resume skill in this same run (run it first if this job has none yet). If no PDF
@@ -54,6 +55,7 @@ never left with a duplicate to send by mistake.
   cloud runs.
 
 ## Send for me
+- The redirect thank-you and address ask go the same way a follow-up does: as a reply in the sender's thread (the Gmail connector's reply tool if it has one, else send_message in the thread with "Re: " + the thread's subject), nothing attached, type "thankyou" in the message check, and the send guard applies.
 - Send every ready message in the same run, one after another, up to the daily cap and the hours. Wait a random 1 to 5 seconds between
   two sends (different each time; on a computer, `python3 -c "import random,time; time.sleep(random.uniform(1,5))"`). After each send,
   write the row (Status "Sent", Sent time, Gmail id, Next follow-up as in `skills/write/references/followups.md` (the next day after a first message or follow-up 1, 2 days later after follow-up 2, blank after follow-up 3)) and set the person's People Status "Contacted" in the same
@@ -68,7 +70,7 @@ One line of counts (sent, drafts, bounced, skipped), then at most 2 lines the us
 
 ## Never
 - Never send outside the hours, above the cap, or when the user chose drafts. Sending is the default: do not leave a checked, published or guessed address as a draft.
-- Never answer a recruiter or anyone who replied; replies are drafts for the user (the round makes them).
+- Never answer a recruiter or anyone who replied; replies are drafts for the user (the round makes them), except the redirect thank-you and address ask (reply-rules row 10).
 - Never send from any address other than the user's own Gmail.
 
 ## Rules

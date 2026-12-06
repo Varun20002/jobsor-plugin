@@ -62,6 +62,10 @@ ok(msg(GOOD.replace("I am writing", 'Your post said "this is amazing work". I am
 FU = "Hi Ravi,\nFollowing up on my previous message. Please let me know if this aligns with you." + SIG
 ok(msg(FU, "followup"), True)
 ok(msg(FU.replace("aligns with you.", "aligns with you. I also attached more."), "followup"), False, "fixed text")
+TY1 = "Hi Ravi,\nThank you, Ravi. I'll write to Meera." + SIG
+TY2 = "Hi Ravi,\nThank you, Ravi. Could you share Meera Shah's email address so I can write to them?" + SIG
+ok(msg(TY1, "thankyou", subject="Re: Associate Product Manager at Zesty", job_link=None), True)
+ok(msg(TY2, "thankyou", subject="Re: Associate Product Manager at Zesty", job_link=None), True)
 ok(msg(FU + "\n\nOn Mon, 3 Nov 2025 at 10:00, Ravi <r@zesty.com> wrote:\n> Hello Asha\n> Thanks", "followup"), True)
 ok(msg("Hi Ravi,\n" + " ".join(["word"] * 120) + SIG, "peer"), False, "too long")
 ok(msg(GOOD.replace("linkedin.com/in/asharao", "")), False, "LinkedIn")
