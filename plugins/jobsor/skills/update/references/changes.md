@@ -223,3 +223,10 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
 - Note: a job is never dropped for lack of an email. When every guess is invalid, JOBSOR finds one real address at the company (GitHub
   commits, papers, company pages), checks the mail domain, tries name variants and more people, then the company's published hiring
   address; if still nothing, the job waits and is retried weekly.
+
+## 0.2.57
+- Step **age-check**: in the tracker's Jobs tab, every job with Status "Waiting for email" whose Posted date (else the date added) is
+  more than 3 days ago gets Status "Skipped" and Next step "Older than 3 days, no email found"; every other "Waiting for email" job
+  gets Next step "Retry <today>". Say in one line how many of each.
+- Note: a job is only contacted in its first 3 days. A job with no email yet is retried every day in those 3 days (not weekly), then
+  skipped. Follow-ups and pasted or chosen jobs are not affected.

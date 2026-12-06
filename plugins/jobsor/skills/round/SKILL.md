@@ -54,12 +54,15 @@ then hand to send.
 ## 3. New jobs (every round)
 Run find-jobs in every round (9 AM to 12 midnight): new alert emails and unfinished alert emails each round; jobs with Status
 "Can't read" are tried again once a day (first round after 9 AM), not every hour.
-Jobs with Status "Waiting for email" are tried again once a week (the first round on or after their Retry date): find-people for new
-people, then find-email from step 1, a new Retry date if still nothing. The post searches, Indeed and (in the morning) Apify run when the plan lists them. For each new job with Status Found and Match 50 or more (best first, at most 5 a round): route, find-people, find-email,
+Jobs with Status "Waiting for email" are tried again once a day (the first round after 9 AM) while they are 3 days old or less (age
+from the Posted date, else the date added): find-people for new people, then find-email from step 1, then the company's published
+hiring address; Next step "Retry <tomorrow>" if still nothing. A job older than 3 days that has had no first message is not worth
+contacting (owner, 6 Dec 2026): set Status "Skipped" and Next step "Older than 3 days, no email found" (or "Older than 3 days, not
+contacted" when it was still Found). The post searches, Indeed and (in the morning) Apify run when the plan lists them. For each new job with Status Found and Match 50 or more and 3 days old or less (best first, at most 5 a round): route, find-people, find-email,
 write, resume (the tailored one-page resume for this job), then send (send by default; draft only if the profile says drafts), all without asking. **No working email yet:** when find-email (step 7 included) has found no usable address for anyone at a job, first send to the
 company's own published hiring address if one exists (an address on its careers page, job post or hiring post, like hiring@ or
 careers@; Contact as "Company inbox", "Hi {company} team,"; it must be published, never built). If there is none, set the job's Status
-"Waiting for email" with Next step "Retry <date a week later>" and go on. A job is never Skipped for lack of an email.
+"Waiting for email" with Next step "Retry <tomorrow>" and go on. A job is never Skipped for lack of an email while it is 3 days old or less.
 A job is never skipped because the checker was offline: those wait as drafts. Jobs under
 50 stay Found; never list them unless asked. Jobs with Status "Can't read" are not contacted; the report asks the user for a screenshot
 of each (once per job).
@@ -81,6 +84,7 @@ Write one Log row: time and one line of counts ("2 replies (Acme asks for a call
   drafts, sent once it is back. If it stays offline, restart it on the computer that runs it." Also in the Log row. A user's own
   checker may restart itself; JOBSOR never tries to.
 - Jobs waiting for an email: one line with how many, only in the first round of the day.
+- Jobs skipped as older than 3 days: one line with how many, only in the first round of the day, and only if any.
 - If the plan listed "apify" and Apify is not ready (no `call-actor` and no LinkedIn jobs tool; see find-jobs source 5), the report may carry
   one line: "LinkedIn jobs skipped: add Apify as a custom connector (see /jobsor:start)." At most once a week (the first round on Monday), not every round.
 - The report is the round's last message; Claude's own notification brings it to the user's phone and computer. Send it nowhere else.
