@@ -76,7 +76,7 @@ Naukri, LinkedIn, Wellfound, Instahyre, Cutshort, Hirist, Foundit, Internshala, 
 - Remote abroad: "Would you consider hiring remotely from India?"
 - One line about me: the user's latest role or project and its main result, from one confirmed fact, in one sentence ("I'm a product intern at Beta, where I took activation from 31% to 44%.").
 - {company_job_id}: the company's own job id or requisition number from the job page or link; if there is none, drop the brackets. Never JOBSOR's tracker id (J001...).
-- {job_link}: never empty and never dropped: the company's own apply link if known, else the link where the job was found (Indeed, Naukri, LinkedIn are fine). Never "found on <site>" in place of the link.
+- {job_link}: never empty and never dropped: if the job came from a hiring post, the post link is enough (it shows the context); else the company's own apply link if known, else the link where the job was found (Indeed, Naukri, LinkedIn are fine). Never "found on <site>" in place of the link.
 
 ## Templates (the same for every user; setup does not ask about them. Placeholders are filled only from the job, the person and the confirmed facts; a line whose placeholder is empty is dropped)
 - Founder or hiring manager: the researched pitch (JOBSOR write skill), ending "If this aligns with you, can we have a quick chat?"

@@ -253,3 +253,14 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
   sent and then deleted. Say in one line how many were sent and how many addresses were asked.
 - Note: when someone points you to another person, JOBSOR now writes to that person and sends it (no draft). If they gave only a
   name, JOBSOR replies once asking for the email address.
+
+## 0.2.60
+- Step **job-link-060**: in the profile, replace the {job_link} line with the plugin's profile template line (a hiring post's link is
+  enough). Say in one line that it changed.
+- Step **people-fit**: in the People tab, for every person with Status "To contact" or "Draft made" and Contact as Peer (to ask),
+  Referrer, Hiring manager or Founder, run skills/find-people/scripts/fit.py with the job's title and Size. Anyone who fails gets Status
+  "Skipped (other function)" and a dated note with the reason (their Gmail draft, if any, is deleted). Say in one line how many were
+  checked and how many skipped. People already contacted are left as they are.
+- Note: JOBSOR now checks each person's function in code before writing. Companies above 50 people only get messages to people in the
+  job's own or a neighbouring function; JOBSOR searches harder instead of writing to other teams. The pitch goes to the person who
+  posted the job or the head of that function, never HR or a group CEO.

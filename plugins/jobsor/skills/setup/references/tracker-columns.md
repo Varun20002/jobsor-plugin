@@ -36,7 +36,7 @@ the sheet changed, read again and retry once.
 | Proof | Why we know they work there now: "Posted about this job on 10 Nov", "Headline: PM at Acme", "On acme.com/team", "Named by P004 in a reply" |
 | Email | |
 | Email label | published, checked, checked (accept-all), guessed (not checked) |
-| Status | To contact, Draft made, Contacted, Replied, Bounced, Do not contact, Stopped (company replied), Waiting for address, No address given |
+| Status | To contact, Draft made, Contacted, Replied, Bounced, Do not contact, Stopped (company replied), Waiting for address, No address given, Skipped (other function) |
 | Notes | |
 
 ## Messages

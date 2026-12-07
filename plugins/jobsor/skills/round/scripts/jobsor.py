@@ -4,6 +4,9 @@
 Usage: python3 -I jobsor.py plan --log "<last 3 Log rows>" --sources apify,indeed [--now YYYY-MM-DDTHH:MM]
        python3 -I jobsor.py score --work W --must M --user-years U [--job-min-years Y] [--duties-above]
        python3 -I jobsor.py people --job J019 --route startup-hm|startup-no-hm|mnc|agency --found N --searches S --empty-in-row E
+                                   [--size <employees>|mnc|unknown]
+       people: done when found reaches the target. Above 50 people (or mnc, or unknown size) it is not done until 14 searches and 3 empty in a
+       row: search harder, never other teams. At 50 people or fewer, after 8 searches and 2 empty it says "fallback": other teams, in order.
        python3 -I jobsor.py indeed-hook   (PreToolUse hook: reads a tool call's JSON on stdin)
        python3 -I jobsor.py stop-hook     (Stop hook: reads the Stop JSON on stdin)
 Prints one JSON object on stdout. Exit 0 = ok/done, 3 = not ok (act on "problems" / "next"), 2 = bad input (hooks: 2 = block).
@@ -28,7 +31,17 @@ NEXT = [
     "search in a second city, or 'India'",
     "read the company's team page",
     "run a Hunter domain search for the function",
+    "Google site:linkedin.com/in \"<company>\" \"<title>\" <city>",
+    "Exa people search with a different spelling of the title",
+    "the company's engineering blog, GitHub organisation, conference or meetup talks (authors and speakers)",
+    "people from the user's college and past companies who are now at this company",
+    "Hunter domain search filtered by department",
+    "the job's own page and the company's About or Team page",
 ]
+HARD_SEARCHES, HARD_EMPTY = 14, 3  # above 50 people: the least searching before "same function exhausted"
+SMALL = 50
+FALLBACK_AT_SEARCHES, FALLBACK_AT_EMPTY = 8, 2
+FALLBACK_ORDER = "neighbouring functions, then product, data, solutions or presales, founder's office, then sales or partnerships, then marketing (never HR)"
 
 
 def out(obj, code=0):
@@ -118,13 +131,43 @@ def log_people(rec):
         pass
 
 
+def size_number(s):
+    """Employees as a number (top of a band), or None for mnc and unknown."""
+    nums = [int(x) for x in re.findall(r"\d+", str(s or "").replace(",", ""))]
+    return max(nums) if nums and str(s).strip().lower() not in ("mnc", "unknown") else None
+
+
 def cmd_people(a):
     t = TARGETS[a.route]
     rec = {"job": a.job, "route": a.route, "found": a.found, "target": t, "searches": a.searches}
-    if a.found >= t or a.empty_in_row >= 2 or a.searches >= 8:
+    size = str(a.size or "unknown").strip().lower()
+    if size not in ("mnc", "unknown") and size_number(size) is None:
+        bad("--size must be a number, mnc or unknown")
+    n = size_number(size)
+    rec["size"] = size
+    nxt = NEXT[a.searches % len(NEXT)]
+    if a.found >= t:
         log_people(dict(rec, done=True))
         out({"done": True, "target": t, "found": a.found})
-    nxt = NEXT[a.searches % len(NEXT)]
+    if a.route == "agency":
+        if a.empty_in_row >= 2 or a.searches >= 8:
+            log_people(dict(rec, done=True))
+            out({"done": True, "target": t, "found": a.found})
+    elif a.route == "mnc" or n is None or n > SMALL:
+        # 51 people and up, every MNC, size unknown: never other teams; search harder with more methods.
+        if a.searches >= HARD_SEARCHES and a.empty_in_row >= HARD_EMPTY:
+            note = "same function exhausted; contact only the people found"
+            log_people(dict(rec, done=True, note=note))
+            out({"done": True, "target": t, "found": a.found, "note": note})
+    else:
+        if a.searches >= HARD_SEARCHES:
+            note = "other teams tried; contact only the people found"
+            log_people(dict(rec, done=True, note=note))
+            out({"done": True, "target": t, "found": a.found, "note": note})
+        if a.searches >= FALLBACK_AT_SEARCHES and a.empty_in_row >= FALLBACK_AT_EMPTY:
+            nxt = "same function exhausted: now other teams, in this order: %s; run fit.py with --fallback" % FALLBACK_ORDER
+            log_people(dict(rec, done=False, next=nxt, fallback=True))
+            out({"done": False, "target": t, "found": a.found, "next": nxt, "fallback": True}, 3)
     log_people(dict(rec, done=False, next=nxt))
     out({"done": False, "target": t, "found": a.found, "next": nxt}, 3)
 
@@ -299,6 +342,7 @@ def main():
     s.add_argument("--found", type=int, required=True)
     s.add_argument("--searches", type=int, required=True)
     s.add_argument("--empty-in-row", type=int, required=True)
+    s.add_argument("--size", default="unknown")
     sub.add_parser("indeed-hook")
     sub.add_parser("stop-hook")
     try:

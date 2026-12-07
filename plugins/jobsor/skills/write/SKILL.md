@@ -30,7 +30,8 @@ them. Pick the type from the person's Contact as and the history:
 4. **Subject** for email: pitch "{role} at {company} – {user name}"; recruiter or referral "{role} ({company job id}) – {user name}" (drop the
    brackets with no id);
    peer ask "Quick question about the {role} role"; follow-ups keep the thread's subject.
-5. **Run every check** in `references/message-checks.md`. Fix and re-check until all pass. If one cannot pass (for example no true opening
+5. **Run every check** in `references/message-checks.md`. The send skill's `message.json` for the code check carries job_title, person_title,
+   company_size, posted_job and fallback as well, so a message to the wrong function or to HR is refused. Fix and re-check until all pass. If one cannot pass (for example no true opening
    fact was found), keep it as a draft with the reason in Notes, never send it.
 6. **Write a Messages row**: type, subject, the opening fact with its date and link, Status "Draft ready". Then hand over to send.
 

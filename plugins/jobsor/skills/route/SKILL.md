@@ -41,8 +41,11 @@ Ported from the JOBSOR website: MASTER decisions 9 and 38, Journeys 5 and 6, and
 **Startup** (reach the person who decides):
 - Hiring manager confirmed (own post, named in the post or job page, LinkedIn's hiring team box, or named by someone at the company; a
   title alone is never enough): the hiring manager (pitch) + one recruiter + 2 peers asked to refer or share with the hiring team.
+- The pitch goes to the person who posted the job (if they are not HR or recruiting; HR gets the recruiter note), else to the head of
+  the job's function. A founder or CEO who did not post the job is pitched only at 50 people or fewer. Never HR, a recruiter or a
+  group CEO.
 - No confirmed hiring manager: up to 10 peers in the same team, asked only who to contact for the role (a founder gets that question only
-  when no peer can be found) + the recruiter who posted, if any.
+  when no peer can be found, and only at 50 people or fewer) + the recruiter who posted, if any.
 
 **MNC** (referral and recruiter first; never hunt the hiring manager): up to 3 recruiters for this kind of role (the poster first) +
 up to 10 referrers in the same function in India. No founders and no general HR at an MNC.
@@ -59,8 +62,13 @@ The exact numbers and order are in the find-people skill ("How many").
 - At an MNC, an analyst or junior job never goes to a director: use the recruiter or a manager in the same team.
 - Contact a named team only if the job or its poster names it.
 - University recruiters are not for this (unless the user is a student looking for campus roles).
-- If nobody in the same function can be found, list people from other teams at the company, same city first, rather than nobody. This
-  relaxes the team, never the proof that they work there.
+- **Other teams only at 50 people or fewer**, and only after the same-function search is exhausted, in this order: neighbouring
+  functions, then product, data, solutions or presales, founder's office, then sales or partnerships, then marketing. Never HR for a
+  peer or referral ask (HR gets only the recruiter note). This relaxes the team, never the proof that they work there.
+- **At 51 people and up (startups of 51 to 1,000 and every MNC) never leave the job's function and its neighbours.** If too few are
+  found, search harder with more methods, and contact only the right people found.
+- `skills/find-people/scripts/fit.py` decides the function of a title and the neighbours (engineering, data and solutions; product and
+  design; sales and marketing). Run it before anyone is added.
 - A managing director is not always a founder: write their real title.
 
 ## 4. Write it

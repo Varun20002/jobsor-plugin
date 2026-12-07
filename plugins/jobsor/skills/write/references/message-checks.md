@@ -40,5 +40,5 @@ Every message passes all of these. Ported from the JOBSOR website (`lib/compose.
 11. **No JOBSOR ids:** none of J001, P002, M003 (the tracker's ids) anywhere in a message or subject.
 12. **Signature:** the user's name, then the phone if the profile has one, then the LinkedIn link on the next line; never a redirect link
     (google.com/url and the like).
-13. **Job link:** every pitch, recruiter note, peer ask and referral ask has the job's link (the company's apply link, else where it was
-    found).
+13. **Job link:** every pitch, recruiter note, peer ask and referral ask has the job's link (if the job came from a hiring post, the post
+    link is enough; else the company's apply link, else where it was found).

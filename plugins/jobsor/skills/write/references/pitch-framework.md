@@ -19,7 +19,7 @@ name, reads it, can tell the user did their homework, sees one real thing the us
 ## The message, in order
 1. **Greeting:** "Hi {first_name},". To a team inbox: "Hi {company} team,".
 2. **Purpose, first line:** if this person posted the job: "I saw your post about the {role} role at {company}." Otherwise: "I'd like to
-   apply for the {role} role at {company}: {job link}". The job link is required, never "found on <site>". A post or news item of theirs from the last 90 days may follow, in one sentence, **without its date** (the date goes only in the
+   apply for the {role} role at {company}: {job link}". The job link is required (for a job from a hiring post, the post link is enough), never "found on <site>". A post or news item of theirs from the last 90 days may follow, in one sentence, **without its date** (the date goes only in the
    Messages row), **only if it passes the "so what" test**:
    - **The "so what" test:** the very next sentence must connect that item to the job's work or to one of the user's confirmed facts, in
      plain words ("Your post about users quitting at the PAN step: that drop-off is what I worked on at Beta, below."). If that

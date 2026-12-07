@@ -19,10 +19,18 @@ GOOD = ("Hi Ravi,\nI am writing about the Associate Product Manager role at Zest
 def msg(body, typ="pitch", subject="Associate Product Manager at Zesty", linkedin="https://www.linkedin.com/in/asharao",
         job_link=JL, phone=None):
     d = {"type": typ, "subject": subject, "body": body, "facts": FACTS, "job_text": JOB,
-         "name": "Asha Rao", "linkedin": linkedin, "first_name": "Ravi", "job_link": job_link}
+         "name": "Asha Rao", "linkedin": linkedin, "first_name": "Ravi", "job_link": job_link,
+         "job_title": "Associate Product Manager", "person_title": "Head of Product", "company_size": 40, "posted_job": False,
+         "fallback": False}
     if phone:
         d["phone"] = phone
     return d
+
+
+def with_(m, **kw):
+    m = dict(m)
+    m.update(kw)
+    return m
 
 
 def run(args, stdin=None):
@@ -82,6 +90,26 @@ ok(msg(GOOD.replace("linkedin.com/in/asharao", SHARE), linkedin=SHARE), True)
 PH = "+91 98765 43210"
 ok(msg(GOOD.replace("Asha Rao\n", "Asha Rao\n" + PH + "\n"), phone=PH), True)
 ok(msg(GOOD.replace("Asha Rao\nlinkedin.com/in/asharao", "Asha Rao\nlinkedin.com/in/asharao\n" + PH), phone=PH), False, "right after the phone")
+# the right person (fit.py)
+PEER = GOOD.replace("Can we have a quick chat?", "Are you the right person?")
+ok(msg(PEER, "peer"), True)
+ok(with_(msg(PEER, "peer"), person_title="Senior Product Manager"), True)
+ok(with_(msg(PEER, "peer"), person_title="Account Executive", company_size=400), False, "wrong person for a peer")
+ok(with_(msg(PEER, "peer"), person_title="Account Executive", company_size=400, fallback=True), False, "wrong person for a peer")
+ok(with_(msg(PEER, "peer"), person_title="Marketing Manager", company_size=12, fallback=True), True)
+ok(with_(msg(PEER, "referral"), person_title="Recruiter"), False, "HR gets the recruiter note")
+ok(with_(msg(GOOD, "pitch"), person_title="Associate HR Manager", posted_job=True), False, "wrong person for a pitch")
+ok(with_(msg(GOOD, "pitch"), person_title="Group CEO", company_size=600), False, "wrong person for a pitch")
+ok(with_(msg(GOOD, "pitch"), person_title="Co-founder and CEO", company_size=30), True)
+ok(with_(msg(GOOD, "pitch"), person_title="Co-founder and CEO", company_size="mnc"), False, "wrong person for a pitch")
+bad_m = msg(PEER, "peer")
+del bad_m["person_title"]
+ok(bad_m, False, "person_title and job_title are required")
+bad_m = msg(GOOD, "pitch")
+bad_m["job_title"] = ""
+ok(bad_m, False, "person_title and job_title are required")
+ok(with_(msg(GOOD, "recruiter"), person_title="Talent Acquisition Lead"), True)
+ok(with_(msg(FU, "followup"), person_title="", job_title=""), True)
 code, out = run(["--hook"], json.dumps({"tool_name": "mcp__Gmail__send_message", "tool_input": {"to": "r@zesty.com", "subject": "Role at Zesty", "body": "Hi Ravi,\nMy resume is attached. https://www.linkedin.com/in/asharao"}}))
 assert code == 3 and "no job link" in out["problems"][0], out
 n += 1

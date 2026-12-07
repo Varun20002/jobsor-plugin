@@ -12,11 +12,15 @@ facts (confirmed facts and resume source), job_text (job row, description, the p
 name (the user's name), linkedin (may be empty), first_name (the recipient's first name),
 job_link (the job's link: required for pitch, recruiter, peer and referral, and it must be in the body),
 phone (the user's phone, optional: if given and in the signature, the LinkedIn link must be on the next line).
+For peer, referral and pitch (the right person): job_title, person_title, company_size (a number, "mnc" or "unknown"), posted_job (true if
+this person posted the job), fallback (true if the same-function search is done and other teams are allowed). They run
+skills/find-people/scripts/fit.py; a wrong function (or HR) fails the check.
 Both modes refuse a redirect link (google.com/url?, safelinks.protection.outlook.com, urldefense): use the real link.
 Hook mode also refuses a new email that mentions the resume and has no job link (an http(s) link that is not a LinkedIn link).
 The quoted earlier thread (from the line "On ... wrote:", and lines starting with ">") is dropped before checking.
 """
 import json
+import os
 import re
 import sys
 
@@ -40,6 +44,7 @@ DATE_RES = [
 ]
 REDIRECT_RE = r"google\.com/url\?|safelinks\.protection\.outlook\.com|urldefense"
 JOB_LINK_TYPES = ("pitch", "recruiter", "peer", "referral")
+FIT_CONTACT = {"peer": "peer", "referral": "referrer", "pitch": "pitch"}
 CLOSINGS = ("regards", "warm regards", "best regards", "thanks", "thank you", "best", "sincerely", "cheers", "with thanks")
 
 
@@ -183,6 +188,39 @@ def full_checks(m, subject, body, problems):
     for n in sorted(numbers_in(text), key=lambda x: float(x)):
         if n not in known:
             problems.append(f"number {n} not in the facts or the job")
+
+
+def load_fit():
+    """fit.py from the find-people skill, or None if it cannot be loaded."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        sys.path.insert(0, os.path.join(here, "..", "..", "find-people", "scripts"))
+        import fit
+        return fit
+    except Exception:
+        return None
+
+
+def fit_checks(m, problems):
+    typ = m.get("type", "")
+    if typ not in FIT_CONTACT:
+        return
+    person = str(m.get("person_title") or "").strip()
+    job = str(m.get("job_title") or "").strip()
+    if not person or not job:
+        problems.append(f"person_title and job_title are required for {typ}")
+        return
+    fit = load_fit()
+    if fit is None:
+        return
+    try:
+        size = m.get("company_size", "unknown")
+        ok, _, why = fit.check(job, size if size is not None else "unknown", FIT_CONTACT[typ], person,
+                               bool(m.get("posted_job")), bool(m.get("fallback")))
+    except Exception:
+        return
+    if not ok:
+        problems.append(f"wrong person for a {typ}: {why}")
 
 
 def walk(obj, found):
@@ -349,6 +387,7 @@ def main():
         problems.extend(hook_job_link(data, subject, body))
     if m is not None:
         full_checks(m, subject, body, problems)
+        fit_checks(m, problems)
     print(json.dumps({"pass": not problems, "problems": problems}, ensure_ascii=False))
     return 0 if not problems else 3
 
