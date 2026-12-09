@@ -153,4 +153,115 @@ c, _, e = stop(transcript("j.jsonl", [ROUND, SEND]))
 check(c == 2 and "J1 (2 of 13)" in e, "people short")
 os.remove(os.path.join(HOME, ".jobsor", "round-plan.json"))
 check(stop(transcript("e.jsonl", [ROUND]))[0] == 2, "no plan")
+
+# ---- top-jobs (0.2.61) ----
+def J(i, match, posted="2026-12-09", status="Found", source="Naukri alert", **kw):
+    d = {"id": i, "match": match, "posted": posted, "status": status, "source": source, "size": "Startup"}
+    d.update(kw)
+    return d
+
+
+def top(day, jobs, hour="10:00"):
+    return run(["top-jobs", "--now", "%sT%s" % (day, hour)], json.dumps({"jobs": jobs}))
+
+
+ids = lambda d: [t["id"] for t in d["top"]]
+# thresholds: 75 in, 74 out; 3 days old in, 4 days out; statuses
+c, d, _ = top("2026-12-01", [J("J1", 75, "2026-12-01"), J("J2", 74, "2026-12-01"), J("J3", "Match 90 / 100", "2026-11-28"),
+                              J("J4", 90, "2026-11-27"), J("J5", 99, "2026-12-01", "Can't read"), J("J6", 99, "2026-12-01", "Skipped"),
+                              J("J7", 80, "2026-12-01", "Waiting for email"), J("J8", 80, "2026-12-01", "Contacted")])
+check(c == 0 and ids(d) == ["J3", "J7", "J1"], "top thresholds %s" % d)
+check(d["top"][0]["label"] == "Top 1 (1 Dec)" and d["top"][0]["rank"] == 1, "top label")
+check({x["id"] for x in d["ineligible"]} == {"J2", "J4", "J5", "J6", "J8"}, "ineligible list")
+# ties: Match, then newer Posted, then a hiring post before an alert job, at most 3
+c, d, _ = top("2026-12-02", [J("A", 80, "2026-12-01"), J("B", 80, "2026-12-02"), J("C", 80, "2026-12-02", source="LinkedIn post by Asha"),
+                              J("D", 85, "2026-12-01"), J("E", 76, "2026-12-02")])
+check(ids(d) == ["D", "C", "B"], "tie order %s" % ids(d))
+# a bare list works too
+c, d, _ = run(["top-jobs", "--now", "2026-12-03T10:00"], json.dumps([J("L1", 90, "2026-12-03")]))
+check(c == 0 and ids(d) == ["L1"], "list input")
+# no job at 75: no top jobs, exit 0
+c, d, _ = top("2026-12-04", [J("N1", 70, "2026-12-04"), J("N2", 74, "2026-12-04")])
+check(c == 0 and d["none"] is True and d["top"] == [] and "saved" in d["note"], "none at 75")
+# a pasted or chosen job counts whatever its Match
+c, d, _ = top("2026-12-05", [J("P1", 40, "2026-12-05", source="Pasted link"), J("P2", 30, "2026-12-05", next_step="Chosen by you"),
+                              J("P3", 50, "2026-12-05", chosen=True), J("P4", 90, "2026-12-05"), J("P5", 20, "2026-12-05")])
+check(ids(d) == ["P3", "P1", "P2"], "chosen jobs come first, whatever their Match, 3 slots %s" % ids(d))
+c, d, _ = top("2026-12-06", [J("P1", 40, "2026-12-06", source="Pasted link"), J("P5", 20, "2026-12-06")])
+check(ids(d) == ["P1"], "chosen below 75 still counts")
+# a fixed day: a later better job takes a slot only while that slot's job has no request sent
+day = "2026-12-07"
+c, d, _ = top(day, [J("F1", 90, day), J("F2", 80, day), J("F3", 76, day)])
+check(ids(d) == ["F1", "F2", "F3"], "day start")
+c, d, _ = top(day, [J("F1", 90, day), J("F2", 80, day), J("F3", 76, day), J("F4", 85, day)], "15:00")
+check(ids(d) == ["F1", "F4", "F2"], "later better job takes the lowest open slot %s" % ids(d))
+c, d, _ = top(day, [J("F1", 90, day), J("F2", 80, day, linkedin_sent=True), J("F3", 76, day), J("F4", 85, day), J("F5", 95, day)], "18:00")
+check(ids(d) == ["F5", "F1", "F2"] or ids(d)[-1] == "F2", "job with a request sent keeps its slot %s" % ids(d))
+c, d, _ = top(day, [J("F1", 90, day, linkedin_sent=True), J("F2", 80, day, linkedin_sent=True), J("F6", 99, day)], "19:00")
+check(ids(d) == ["F6", "F1", "F2"], "a freed slot goes to the best job %s" % ids(d))
+c, d, _ = top(day, [J("F1", 90, day, linkedin_sent=True), J("F2", 80, day, linkedin_sent=True), J("F6", 99, day, linkedin_sent=True),
+                    J("F7", 99.5, day)], "20:00")
+check(set(ids(d)) == {"F1", "F2", "F6"}, "all slots locked %s" % ids(d))
+c, d, _ = top("2026-12-08", [J("F6", 99, "2026-12-08")])
+check(ids(d) == ["F6"], "new day starts fresh")
+# a saved job that got a reply frees its slot
+day = "2026-12-10"
+top(day, [J("R1", 90, day), J("R2", 80, day)])
+c, d, _ = top(day, [J("R1", 90, day, "Replied", linkedin_sent=True), J("R2", 80, day), J("R3", 77, day)], "16:00")
+check(ids(d) == ["R2", "R3"], "replied job frees its slot")
+c, _, _ = run(["top-jobs", "--now", "2026-12-10T10:00"], "not json")
+check(c == 2, "top-jobs bad input")
+c, _, _ = run(["top-jobs", "--now", "bad"], "{}")
+check(c == 2, "top-jobs bad now")
+
+# ---- channel (0.2.61) ----
+LIC = {"connected": "yes (gtm-api)", "premium": "no", "requests_a_day": 5, "messages_a_day": 10}
+
+
+def TJ(i, posted="2026-12-09"):
+    return {"id": i, "posted": posted}
+
+
+def PE(i, job, kind, conf, link="https://www.linkedin.com/in/x"):
+    return {"id": i, "job": job, "contact_as": kind, "confidence": conf, "linkedin": link}
+
+
+def chan(people, top_=None, li=LIC, used=0, now="2026-12-09T10:00"):
+    top_ = top_ if top_ is not None else [TJ("J1"), TJ("J2"), TJ("J3")]
+    c, d, _ = run(["channel", "--now", now], json.dumps({"top": top_, "people": people, "linkedin": li, "counts": {"requests_today": used}}))
+    return c, d, ({p["id"]: p["channel"] for p in d["people"]} if d and "people" in d else {})
+
+
+c, d, m = chan([PE("P1", "J1", "Hiring manager", 95), PE("P2", "J1", "Peer (to ask)", 85), PE("P3", "J1", "Recruiter", 99),
+                PE("P4", "J1", "Referrer", 99), PE("P5", "J1", "Company inbox", 99), PE("P6", "J1", "Founder", 80),
+                PE("P7", "J1", "Peer (to ask)", 79), PE("P8", "J9", "Hiring manager", 99), PE("P9", "J1", "Peer (to ask)", 90, link="")])
+check(c == 0 and m == {"P1": "LinkedIn", "P2": "LinkedIn", "P3": "Email", "P4": "Email", "P5": "Email", "P6": "LinkedIn", "P7": "Email",
+                       "P8": "Email", "P9": "Email"}, "channel types %s" % m)
+check(d["requests_left"] == 2, "requests left")
+# order for the 5 requests: Top 1 first, hiring manager or founder before peers, peers by confidence
+ppl = [PE("a", "J2", "Hiring manager", 90), PE("b", "J1", "Peer (to ask)", 82), PE("c", "J1", "Peer (to ask)", 95), PE("d", "J1", "Founder", 81),
+       PE("e", "J3", "Hiring manager", 99), PE("f", "J2", "Peer (to ask)", 88)]
+c, d, m = chan(ppl)
+check(m == {"d": "LinkedIn", "c": "LinkedIn", "b": "LinkedIn", "a": "LinkedIn", "f": "LinkedIn", "e": "LinkedIn tomorrow"}, "request order %s" % m)
+# the cap: used requests count, never above 5
+c, d, m = chan(ppl, used=3)
+check(sum(1 for v in m.values() if v == "LinkedIn") == 2 and m["d"] == "LinkedIn" and m["c"] == "LinkedIn", "used 3")
+c, d, m = chan(ppl, used=5)
+check("LinkedIn" not in m.values() and m["d"] == "LinkedIn tomorrow", "all used")
+c, d, m = chan(ppl, li=dict(LIC, requests_a_day=2))
+check(sum(1 for v in m.values() if v == "LinkedIn") == 2, "profile cap 2")
+c, d, m = chan(ppl, li=dict(LIC, requests_a_day=50))
+check(sum(1 for v in m.values() if v == "LinkedIn") == 5, "never above 5")
+# tomorrow only while the job is 3 days old or less tomorrow; else email
+c, d, m = chan(ppl, top_=[TJ("J1", "2026-12-07"), TJ("J2"), TJ("J3")], used=5)
+check(m["d"] == "LinkedIn tomorrow" and m["b"] == "LinkedIn tomorrow", "7 Dec job is 3 days old tomorrow %s" % m)
+c, d, m = chan(ppl, top_=[TJ("J1", "2026-12-06"), TJ("J2"), TJ("J3")], used=5)
+check(m["d"] == "Email" and m["a"] == "LinkedIn tomorrow", "old job goes to email %s" % m)
+# not connected: everything is email
+c, d, m = chan(ppl, li=dict(LIC, connected="no"))
+check(set(m.values()) == {"Email"} and d["linkedin_connected"] is False, "not connected")
+c, d, m = chan(ppl, li={})
+check(set(m.values()) == {"Email"}, "no linkedin section")
+c, _, _ = run(["channel"], "not json")
+check(c == 2, "channel bad input")
 print("ok %d tests" % N)

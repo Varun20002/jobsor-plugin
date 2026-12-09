@@ -42,3 +42,5 @@ Every message passes all of these. Ported from the JOBSOR website (`lib/compose.
     (google.com/url and the like).
 13. **Job link:** every pitch, recruiter note, peer ask and referral ask has the job's link (if the job came from a hiring post, the post
     link is enough; else the company's apply link, else where it was found).
+14. **LinkedIn (type linkedin-note or channel linkedin):** a connection note is at most 300 characters; a LinkedIn message at most 600
+    and carries the job or post link; neither says "attached" (say "Happy to share my resume."); no subject or signature is needed.

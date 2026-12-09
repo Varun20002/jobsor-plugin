@@ -9,11 +9,19 @@ Prints one JSON object: {"job_function", "people": [{"title", "function", "fit",
 Exit 0 = every person ok, 3 = at least one is not ok, 2 = bad input.
 --posted-job N means person number N (0-based) posted the job. --fallback means the same-function search is exhausted.
 A company of 51 people and up (and every MNC, and unknown) never leaves the job's function and its neighbours.
+
+Confidence (0.2.61): decides who goes on LinkedIn. It runs the check above first; a person who fails it gets no score.
+Usage: python3 -I fit.py confidence --job "<job title>" --size <employees|mnc|unknown> --contact pitch|peer --person "<title>"
+                         --proof posted|hiring-team|named|profile|team-page|search [--proof-date YYYY-MM-DD]
+                         [--india yes|no] [--shared yes|no] [--senior head|senior|manager|ic|other] [--posted-job] [--fallback] [--today YYYY-MM-DD]
+Prints {"eligible", "score", "linkedin", "parts", "label", "why"}. Exit 0 = score 80 or more (LinkedIn), 3 = lower or not eligible, 2 = bad input.
+--india yes means the person is in India and the job is in India. --proof-date matters only for "profile" (6 months old or less).
 """
 import argparse
 import json
 import re
 import sys
+from datetime import date, datetime
 
 # ---- The one table to edit. Checked in this order, the first hit wins. ----
 FUNCTIONS = [
@@ -126,7 +134,92 @@ def check(job_title, size, contact, person_title, posted_job=False, fallback=Fal
     return False, "other", "other team allowed only at 50 people or fewer, after the same-function search"
 
 
+# ---- Confidence score (the table is in the find-people skill) ----
+CONF_THRESHOLD = 80
+PROOF_POINTS = {"posted": 35, "hiring-team": 30, "named": 30, "profile": 25, "team-page": 20, "search": 10}
+PROOF_OLD = 10  # a profile title older than 6 months (or with no date)
+PROOF_LABEL = {"posted": "posted this job", "hiring-team": "in the hiring-team box", "named": "named by someone at the company",
+               "profile": "profile shows company", "team-page": "on the team page", "search": "search result only"}
+SENIORS = ["head", "senior", "manager", "ic", "other"]
+
+
+def parse_date(s):
+    try:
+        return datetime.strptime(str(s), "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def confidence(job_title, size, contact, person_title, proof, proof_date=None, india=False, shared=False, senior="other",
+               posted_job=False, fallback=False, today=None):
+    """Score 0 to 100 for one person. contact is pitch or peer. Returns a dict; "eligible" is False (and "score" None) if the
+    function check fails."""
+    ok, fit, why = check(job_title, size, contact, person_title, posted_job, fallback)
+    if not ok:
+        return {"eligible": False, "score": None, "linkedin": False, "parts": {}, "label": "not eligible: " + why, "why": why}
+    n = parse_size(size)
+    small = n is not None and n <= SMALL
+    if fit == "same":
+        fn_pts, fn_label = 35, "same function"
+    elif fit == "neighbour":
+        fn_pts, fn_label = 20, "neighbouring function"
+    elif small or posted_job:
+        fn_pts, fn_label = 5, "other team"
+    else:
+        fn_pts, fn_label = 0, "other team"
+    pr_pts, pr_label = PROOF_POINTS[proof], PROOF_LABEL[proof]
+    if proof == "profile":
+        d, t = parse_date(proof_date), today or date.today()
+        if d is None or (t - d).days > 183:
+            pr_pts, pr_label = PROOF_OLD, "profile shows company, older than 6 months"
+    if contact == "pitch":
+        who = 15 if (posted_job or senior == "head") else 10 if senior in ("senior", "manager") else 0
+    else:
+        who = 15 if senior in ("ic", "senior") else 10 if senior in ("manager", "head") else 5
+    place = 10 if india else 0
+    shared_pts = 5 if shared else 0
+    score = min(100, fn_pts + pr_pts + who + place + shared_pts)
+    label = "%d: %s, %s" % (score, fn_label, pr_label) + (", India" if india else "") + (", shared college or company" if shared else "")
+    return {"eligible": True, "score": score, "linkedin": score >= CONF_THRESHOLD,
+            "parts": {"function": fn_pts, "proof": pr_pts, "person": who, "place": place, "shared": shared_pts}, "label": label, "why": why}
+
+
+def main_confidence(argv):
+    p = argparse.ArgumentParser(prog="fit.py confidence")
+    p.add_argument("--job", required=True)
+    p.add_argument("--size", default="unknown")
+    p.add_argument("--contact", choices=["pitch", "peer"], required=True)
+    p.add_argument("--person", required=True)
+    p.add_argument("--proof", choices=sorted(PROOF_POINTS), required=True)
+    p.add_argument("--proof-date")
+    p.add_argument("--india", choices=["yes", "no"], default="no")
+    p.add_argument("--shared", choices=["yes", "no"], default="no")
+    p.add_argument("--senior", choices=SENIORS, default="other")
+    p.add_argument("--posted-job", action="store_true")
+    p.add_argument("--fallback", action="store_true")
+    p.add_argument("--today")
+    try:
+        a = p.parse_args(argv)
+    except SystemExit:
+        return 2
+    s = str(a.size).strip().lower()
+    if s not in ("mnc", "unknown") and parse_size(s) is None:
+        print(json.dumps({"error": "--size must be a number, mnc or unknown"}))
+        return 2
+    for name in ("proof_date", "today"):
+        v = getattr(a, name)
+        if v is not None and parse_date(v) is None:
+            print(json.dumps({"error": "--%s must look like 2026-12-09" % name.replace("_", "-")}))
+            return 2
+    r = confidence(a.job, a.size, a.contact, a.person, a.proof, a.proof_date, a.india == "yes", a.shared == "yes", a.senior,
+                   a.posted_job, a.fallback, parse_date(a.today) if a.today else None)
+    print(json.dumps(r, ensure_ascii=False))
+    return 0 if r["linkedin"] else 3
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "confidence":
+        return main_confidence(sys.argv[2:])
     p = argparse.ArgumentParser()
     p.add_argument("--job", required=True)
     p.add_argument("--size", default="unknown")

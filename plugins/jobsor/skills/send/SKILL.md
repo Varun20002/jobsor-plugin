@@ -1,6 +1,6 @@
 ---
 name: send
-description: Send JOBSOR messages from the user's Gmail, or leave them as Gmail drafts with the resume attached, within the user's daily cap and hours, then log each one and report. Use when the user says "send them", "make the drafts", "send my JOBSOR messages", or when the JOBSOR round has messages marked Draft ready.
+description: Send JOBSOR messages from the user's Gmail, or leave them as Gmail drafts with the resume attached, within the user's daily cap and hours, and send LinkedIn connection requests and messages through gtm-api for the best jobs, then log each one and report. Use when the user says "send them", "make the drafts", "send my JOBSOR messages", or when the JOBSOR round has messages marked Draft ready.
 ---
 
 # Send or draft
@@ -65,6 +65,32 @@ never left with a duplicate to send by mistake.
   person goes back to find-email for the next format, or is replaced by the next person found for that job.
 - Stop at the cap; the rest wait for tomorrow (say so).
 
+## LinkedIn (only when the profile says `Connected: yes (gtm-api)`; otherwise nothing goes on LinkedIn)
+For a person whose People Channel is LinkedIn (round section 3a) or a Connected person due a message (round section 1b). Never for a recruiter,
+referrer or company inbox, never an InMail, post, comment, reaction or endorsement. Claude never opens linkedin.com: only gtm-api acts.
+1. **Find the action names once per run, never guess them:** call gtm-api's `list_toolsets`, then `get_toolset_tools` for `linkedin.network`
+   and `linkedin.messaging`, and note the exact names for: send a connection request, send a message, read sent invitations and connections,
+   read the inbox, withdraw a request. If a name is missing, do not send; write a debug row and leave the person on email.
+2. **Before each send** all the usual stop rules above apply (no reply from anyone at the company, not Do not contact, not the never-contact list,
+   job still open, not twice). Also: today's LinkedIn rows (Channel LinkedIn, Status Sent, today) are fewer than the profile's Requests a day
+   (never above 5) or Messages a day (never above 10), and the time is between 9 AM and 12 midnight India time. In the cloud the hook's file
+   count does not survive, so this count of rows is the cap.
+3. **The text:** a connection request goes without a note on a free LinkedIn account (profile Premium: no). With Premium a note of at most 300
+   characters is allowed: write `message.json` with type `linkedin-note` (facts, job_text, body) and run
+   `python3 -I <this skill's folder>/scripts/check_message.py message.json`. A LinkedIn message is the pitch, peer ask, referral ask or
+   fixed follow-up with `"channel": "linkedin"` in `message.json` (no subject; the job link or post link; at most 600 characters; no
+   "attached": it says "Happy to share my resume."; the function check still applies; fix and re-check at most 3 times as for email).
+4. **Send in two calls (preview, then confirm):** call gtm-api's `call_tool` with the action's exact name and its arguments; it returns a
+   preview and a `commit_token`. Check the preview shows the right person and the same text, then call `call_tool` again with the same action
+   name and the `commit_token` to confirm. A preview sends nothing. The hook counts a send only on the confirm call. Never confirm a
+   preview you did not check. Wait a random 3 to 8 seconds between two LinkedIn sends.
+5. **After a confirmed send:** write the Messages row (Channel LinkedIn, Status Sent, Sent time, Gmail id = the thread or invitation id from
+   gtm-api; type Connection request or LinkedIn message; Next follow-up = 3 to 4 days later for a message, blank for a request) and set the
+   person's Status: "Request sent" after a request, "Contacted" after a message. Never write the message text into the tracker.
+6. **A refusal** (the hook, or gtm-api saying a daily or weekly limit is reached): stop LinkedIn sends for this run, leave the rest as they
+   are ("LinkedIn tomorrow" or email as the round decides), tell the round for the report, and carry on with email. Never try the same call again.
+7. **Withdraw** an old request with the action found in step 1 (round section 1b step 6).
+
 ## Report
 One line of counts (sent, drafts, bounced, skipped), then at most 2 lines the user must act on. Nothing else.
 
@@ -72,6 +98,7 @@ One line of counts (sent, drafts, bounced, skipped), then at most 2 lines the us
 - Never send outside the hours, above the cap, or when the user chose drafts. Sending is the default: do not leave a checked, published or guessed address as a draft.
 - Never answer a recruiter or anyone who replied; replies are drafts for the user (the round makes them), except the redirect thank-you and address ask (reply-rules row 10).
 - Never send from any address other than the user's own Gmail.
+- Never send on LinkedIn unless the profile says `Connected: yes (gtm-api)`, and never above 5 connection requests or 10 messages a day.
 
 ## Rules
 - **Shared rules:** follow `skills/round/references/shared-rules.md` (read it once per run; a round has already read it).

@@ -36,7 +36,7 @@ Claude reads this file when a session starts in this folder. Read it fully, then
 
 ## 3. Hard product rules (the skills enforce them; keep them)
 - Messages and resumes use only facts the user confirmed. Nothing invented.
-- Never contacts anyone on LinkedIn and never logs in to LinkedIn.
+- Claude itself never logs in to LinkedIn or opens linkedin.com. Since 0.2.61 the optional gtm-api connector may send connection requests and messages for the day's top 3 jobs and the surest people only (confidence 80+), within 5 requests and 10 messages a day, never InMail, posts, comments or reactions, and only when the profile says `Connected: yes (gtm-api)`. Recruiters, referrers and company inboxes stay email.
 - Sends by default within the user's daily cap (default 100, never above 100), 9 AM to 12 midnight India time. Replies are always drafts.
 - Email labels: `published`, `checked`, `checked (accept-all)`, `guessed (not checked)`. An unchecked guess is never sent (0.2.45).
 - Stops following up on a job when anyone at that company replies.
@@ -47,7 +47,9 @@ Claude reads this file when a session starts in this folder. Read it fully, then
   a `SKILL.md`, some have `references/` and `scripts/`.
   - `skills/round/scripts/jobsor.py` (+ `test_jobsor.py`): rules kept by code: `plan` (which sources are due this window), `score`
     (Match: Work 45 + Must 40 + Level 15/12/8, stretch cap 60), `people` (target counts per route, keeps a log), `indeed-hook`,
-    `stop-hook` (a round cannot end with due sources unrun or a contacted job's people count short).
+    `stop-hook` (a round cannot end with due sources unrun or a contacted job's people count short), `top-jobs` (the day's top 3 jobs,
+    kept in `~/.jobsor/top-jobs.json`) and `channel` (Email, LinkedIn or LinkedIn tomorrow for each person) (0.2.61).
+  - `skills/find-people/scripts/fit.py` (+ `test_fit.py`): the function check, and `fit.py confidence` (0.2.61: the score that decides who goes on LinkedIn).
   - `skills/send/scripts/check_message.py` (+ `test_check_message.py`): message checks; in hook mode it also refuses a new email to an
     address that was not checked in this run.
   - `skills/update/references/changes.md`: one entry per version; `/jobsor:update` runs only the "Step" entries a user has not run.
@@ -56,9 +58,10 @@ Claude reads this file when a session starts in this folder. Read it fully, then
   - `skills/setup/references/tracker-columns.md` and `profile-template.md`: the tracker tabs and the profile.
 - `agents/`: `people-finder`, `researcher` (helpers for parallel work in a round).
 - `hooks/hooks.json`: PreToolUse on Gmail sends -> `scripts/send-guard.sh` (hours, 100 a day, then `check_message.py --hook`);
+  PreToolUse on gtm-api `call_tool` -> `scripts/linkedin-guard.sh` (+ `scripts/linkedin_action.py`, tested by `scripts/test_linkedin_guard.py`: hours, 5 requests and 10 messages a day, no InMail, posts or reactions, counts only the confirm call);
   PreToolUse on Indeed `search_jobs` -> `jobsor.py indeed-hook`; Stop -> `jobsor.py stop-hook`. Hooks also run in Claude's cloud
   (tested 22 and 24 Nov 2026). Files written to disk do not survive between cloud runs.
-- `.mcp.json`: connectors shipped with the plugin: Exa, Firecrawl, Apify, Indeed. Gmail is Claude's own connector (Google refuses
+- `.mcp.json`: connectors shipped with the plugin: Exa, Firecrawl, Apify, Indeed, gtm-api (optional, LinkedIn sends; OAuth, no key in any file). Gmail is Claude's own connector (Google refuses
   self-registered connectors). Hunter and Vibe Prospecting are optional Claude connectors the user adds.
 - `evals/` is excluded from the zip.
 
@@ -66,6 +69,7 @@ Claude reads this file when a session starts in this folder. Read it fully, then
 1. Tests, from `plugins/jobsor/`:
    - `python3 -I skills/round/scripts/test_jobsor.py` (33 at 0.2.48)
    - `python3 -I skills/send/scripts/test_check_message.py` (28 at 0.2.48)
+   - `python3 -I skills/find-people/scripts/test_fit.py` and `python3 -I scripts/test_linkedin_guard.py`, and `bash -n` on every `.sh` file
    - if `email-checker/` changed: `node --test email-checker/test.mjs` from the repo root (6 at checker 0.2.0)
 2. Bump `plugins/jobsor/.claude-plugin/plugin.json`, set the same version in `.claude-plugin/marketplace.json` (plugin entry), and add an entry to `skills/update/references/changes.md` ("No step to run." unless
    the user must answer something new).

@@ -11,6 +11,15 @@
         ]
       },
       {
+        "matcher": "^mcp__.*gtm.*__call_tool$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/linkedin-guard.sh\""
+          }
+        ]
+      },
+      {
         "matcher": "search_jobs$",
         "hooks": [
           {

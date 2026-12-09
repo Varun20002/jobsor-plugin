@@ -12,6 +12,8 @@ Follow the find-people skill, then the find-email skill, exactly. A person is re
 no contradiction; unsure means left out. Never open linkedin.com pages and never log in anywhere. Never try to get past a "not a robot"
 check.
 
-Return a short list, one line per person: name, title, Contact as, LinkedIn link (only a real linkedin.com/in/ address), proof, email and
+For a hiring manager, founder or peer, also return the facts the confidence score needs (the best proof kind: posted, hiring-team, named,
+profile, team-page or search; the profile date if known; in India or not; the person's seniority: head, senior, manager, ic or other; shared
+college or past company or not); the main round runs `fit.py confidence`. Return a short list, one line per person: name, title, Contact as, LinkedIn link (only a real linkedin.com/in/ address), proof, email and
 its label (published, checked, checked (accept-all), guessed (not checked)). Then one line of what was left out and why (counts only). Do not write to the
 tracker yourself; the main round writes the rows.

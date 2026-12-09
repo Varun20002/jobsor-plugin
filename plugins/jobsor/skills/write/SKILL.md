@@ -19,6 +19,15 @@ them. Pick the type from the person's Contact as and the history:
 | Person or address named in a reply (Redirect, reply-rules row 10) | First message by who they are: company inbox or recruiter/HR -> recruiter note; hiring manager or founder -> researched pitch; anyone else -> peer ask at a startup, referral ask at an MNC | Sent automatically (send skill), not left as a draft. New email, not in the old thread; may open with "{sender first name} pointed me to you about this role." only because that reply says so |
 | A reply from the company | Reply draft for the user | Uses reply facts; never sent by JOBSOR (the redirect thank-you and address ask are the exception) |
 
+## The LinkedIn version (0.2.61: only for a person whose People Channel is LinkedIn, after they accepted the connection request)
+The same pitch (Hiring manager, Founder) or peer ask (Peer) as the email, written for a LinkedIn message: no subject; the same opening and
+proof, shorter, at most about 600 characters; the job link or post link kept; **no attachment**, so the resume line becomes "Happy to share my
+resume."; no sign-off block (no phone, no profile link: the profile is the sender); `"channel": "linkedin"` in `message.json`. Every rule
+below still applies (facts only, no praise, one ask, the research for a pitch). The connection request itself has no text on a free LinkedIn
+account; with Premium (profile) a note of at most 300 characters: who the user is, the role and one confirmed fact (type `linkedin-note`; no
+link needed, never a question). Follow-ups on LinkedIn are the fixed Follow-up template, at most 2. Recruiters, referrers and company
+inboxes are never written for LinkedIn: email only.
+
 ## Steps
 1. **Facts only.** Pick the confirmed fact lines that fit this job (the must-haves met). Every claim about the user in the message must be
    one of those lines, in its meaning and numbers. Nothing else about the user: no salary, notice period, visa, team size, impact, skill

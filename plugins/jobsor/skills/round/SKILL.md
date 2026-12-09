@@ -5,7 +5,7 @@ description: Run one JOBSOR round - check replies and bounces, stop jobs where t
 
 # The JOBSOR round
 
-Read the profile and, from the tracker, only: the Jobs, People and Messages tabs, the Seen tab's mail ids, and the last 3 rows of the
+Read the profile (its `## LinkedIn` section too: LinkedIn is used only when it says `Connected: yes (gtm-api)`; a profile without the section means no) and, from the tracker, only: the Jobs, People and Messages tabs, the Seen tab's mail ids, and the last 3 rows of the
 Log tab. **Never read the Debug tabs** (Debug steps, Debug emails, Debug jobs): only append rows to them. Never read older Log rows unless
 a step needs a past date it cannot find elsewhere. Read `references/shared-rules.md` once at the start; every skill this round runs follows it. If the profile's "Plugin version:" is older than this plugin's version (or missing), carry
 on with the round and add one line to the report: "JOBSOR was updated; type /jobsor:update when you have a minute." (once a day at most). Note the time in India (IST, UTC+5:30) and the last round's time (last row of Log, from the 3 rows read). **Plan (code, not judgement):** run `python3 -I <this skill's folder>/scripts/jobsor.py plan --log "<the last 3 Log rows>" --sources <apify,indeed: the ones connected; apify only when Apify is ready, i.e. `call-actor` or the LinkedIn jobs tool is present (see find-jobs source 5); Claude's own Apify connector alone is not ready>` and do everything in its `due` list this round. When the window's items are done, end this round's Log row with its `log_marker`. The plan decides the windows; never skip a due source to save credits (each source already has its own small cap). A hook checks at the end that the due sources ran. It also checks that every job sent a new message this round has a people run (`jobsor.py people --job ...`) that says done.
@@ -55,10 +55,51 @@ Classify each with `references/reply-rules.md` and act:
   (find-email step 3); try the next email format (find-email) or the next person.
 - **Auto-replies** (out of office, "thank you for applying", "application received") and LinkedIn notices: ignore; follow-ups go on.
 
+## 1b. LinkedIn (every round, only when the profile says `Connected: yes (gtm-api)`; otherwise skip this whole section)
+LinkedIn is for the day's top jobs and the surest people only (section 3 decides who). It is done through the gtm-api connector, never by
+opening linkedin.com. Find gtm-api's action names once per run as the send skill says; never guess a name. Count today's LinkedIn rows in
+Messages (Channel LinkedIn, Status Sent, today) against the profile's Requests a day (at most 5) and Messages a day (at most 10); a hook
+also refuses above those. If gtm-api refuses a limit, stop LinkedIn sends for this round, add one line to the report, and carry on with email.
+1. **Accept check:** read the user's sent invitations and connections through gtm-api (backup: Gmail mail from LinkedIn that says "accepted
+   your invitation", read for the person's name only). A person with Status "Request sent" who accepted gets Status "Connected".
+2. **Message on accept:** for each person who just became Connected (and has no reply from the company): write the LinkedIn version of
+   their message (write skill: the same pitch or peer ask as the email, no subject, about 600 characters at most, the job or post link,
+   "Happy to share my resume.", never "attached") and send it at once through the send skill, within the messages a day. Messages row: type
+   as the email would be, Channel LinkedIn. Person Status "Contacted".
+3. **No accept in 3 days:** a person with Status "Request sent" for 3 days or more: if they have a sendable email (published, checked,
+   checked (accept-all) or guessed and checked), write and send the normal email (Channel Email on the new row and the person's Channel
+   becomes Email); the request stays open. Without a sendable email, do nothing now: the job follows its normal 3-day rule.
+4. **Follow-ups:** a person who is Connected and was messaged on LinkedIn, no reply after 3 to 4 days, with fewer than 2 LinkedIn follow-ups:
+   send the fixed Follow-up template as a LinkedIn message (same message check, channel linkedin), within the messages a day. After 2
+   follow-ups with no reply, the person is done; the job's Status becomes "No response" when every person on it is done.
+5. **LinkedIn replies:** read the user's LinkedIn inbox through gtm-api for new messages from the people on the Messages rows (the
+   thread id is in the row's Gmail id). A reply from anyone at a company stops the job exactly as an email reply does (section 1: the same
+   rows, the same stop, a reply draft for the user, never answered by JOBSOR). Their LinkedIn rows with Status Sent become Replied.
+6. **Cleanup:** a person with Status "Request sent" for 21 days or more: withdraw the request through gtm-api (so few stay pending),
+   set Status "Not accepted" with a dated note. Their email, if not yet sent, is allowed again from the normal rules.
+Every step writes only links, names, titles and dates, never message text.
+
 ## 2. Follow-ups due
 For every Sent message whose Next follow-up date has come, check `skills/write/references/followups.md` rules (via the write skill): no
 reply from the company, fewer than 3 follow-ups so far, 9 AM to 12 midnight in the recipient's time (any day of the week). Fill the profile's fixed Follow-up template (no AI writing),
 then hand to send.
+
+## 3a. Today's top jobs (the first round after 9 AM each India day; later rounds reuse the day's list)
+Run `python3 -I <this skill's folder>/scripts/jobsor.py top-jobs` with the tracker's jobs as JSON on stdin: `{"jobs": [{"id", "match" (the number
+in Match), "posted" (Posted date, else the date found), "status", "size", "source", "next_step", "linkedin_sent" (true if the job already has a
+LinkedIn connection request row)}]}`. It keeps the day's list in `~/.jobsor/top-jobs.json`: the top 3 jobs with Match 75 or more, 3 days
+old or less, Status Found, Contacting or Waiting for email, best Match first (ties: newer, then a hiring post). A pasted or chosen job
+(Source "Pasted link", or Next step "Chosen by you") counts whatever its Match. A better job found later in the day takes a slot only
+while that slot's job has no LinkedIn request sent yet. Write each job's `label` ("Top 1 (9 Dec)") in the Jobs tab's Rank column and blank the old
+ones. No job at 75 or more: no top jobs today, LinkedIn sends nothing, the people stay on Gmail (the response says "none"). This only
+ranks; every job with Match 50 or more is still contacted by email as section 3 says.
+After find-people (section 3), run `jobsor.py channel` for the people still "To contact": stdin
+`{"top": <the top-jobs "top" list>, "people": [{"id", "job", "contact_as", "confidence" (the People tab's number), "linkedin"}], "linkedin": {"connected", "requests_a_day"} (from the
+profile), "counts": {"requests_today": today's LinkedIn connection request rows}}`. Write each person's `channel` into the People tab's
+Channel column. **Email:** the normal email steps. **LinkedIn:** send the connection request through the send skill (a note only with
+Premium, checked as type linkedin-note; Status "Request sent"; Messages row type Connection request, Channel LinkedIn); no email to this person
+today. **LinkedIn tomorrow:** nothing today; run `channel` again for these people first thing tomorrow. One person, one channel at a time.
+Recruiters, referrers and company inboxes are always Email.
 
 ## 3. New jobs (every round)
 Run find-jobs in every round (9 AM to 12 midnight): new alert emails and unfinished alert emails each round; jobs with Status
@@ -67,7 +108,7 @@ Jobs with Status "Waiting for email" are tried again once a day (the first round
 from the Posted date, else the date added): find-people for new people, then find-email from step 1, then the company's published
 hiring address; Next step "Retry <tomorrow>" if still nothing. A job older than 3 days that has had no first message is not worth
 contacting (owner, 6 Dec 2026): set Status "Skipped" and Next step "Older than 3 days, no email found" (or "Older than 3 days, not
-contacted" when it was still Found). The post searches, Indeed and (in the morning) Apify run when the plan lists them. For each new job with Status Found and Match 50 or more and 3 days old or less (best first, at most 5 a round): route, find-people, find-email,
+contacted" when it was still Found). The post searches, Indeed and (in the morning) Apify run when the plan lists them. For each new job with Status Found and Match 50 or more and 3 days old or less (best first, at most 5 a round): route, find-people (then the channel step of 3a), find-email,
 write, resume (the tailored one-page resume for this job), then send (send by default; draft only if the profile says drafts), all without asking. **No working email yet:** when find-email (step 7 included) has found no usable address for anyone at a job, first send to the
 company's own published hiring address if one exists (an address on its careers page, job post or hiring post, like hiring@ or
 careers@; Contact as "Company inbox", "Hi {company} team,"; it must be published, never built). If there is none, set the job's Status
@@ -88,6 +129,8 @@ Write one Log row: time and one line of counts ("2 replies (Acme asks for a call
   Draft), then only what the user must do (answer a reply). No other text.
   Every job named in the summary (new jobs, jobs with a reply, jobs with a draft) is a clickable Markdown link to the job page, as the
   find-jobs report says.
+- **Today's top jobs** (only in the first round of the day, only when LinkedIn is connected, or even when it is not, as a short list): one table with Rank, Match, Job (as a link), "On LinkedIn" (each person's name and confidence), "By email" (names). No top job: one line "No job at Match 75 or more today."
+- **LinkedIn** (only when LinkedIn is connected and something happened): one line "LinkedIn: N requests sent, N accepted, N messages sent, N replies." If gtm-api refused a limit, one more line saying which limit and that email carried on.
 - Redirects (only if any): "Redirects: N written to, N addresses asked."
 - If the email checker gave a warning this round (daily limit, offline, or may be blocked), one line with it, for example "Email checker: daily limit reached, Hunter used for 4 checks." Also write it in the Log row.
 - **Email checker offline:** this is the report's first line, even when nothing else changed: "Email checker offline: N messages kept as
@@ -104,7 +147,8 @@ If this round was started by hand and there is no "JOBSOR round" schedule (check
 setup skill says (a cloud schedule first, so it runs with the laptop closed).
 
 ## Never
-- Never reply to a recruiter, a peer or anyone at a company; only draft for the user.
+- Never reply to a recruiter, a peer or anyone at a company (email or LinkedIn); only draft for the user.
 - Never send outside 9 AM to 12 midnight India time or above the cap.
 - Never copy mail text into the tracker; one line in your own words.
-- Never log in to LinkedIn.
+- Never log in to LinkedIn and never open a linkedin.com page; only the gtm-api connector acts on LinkedIn, only when the profile says `Connected: yes (gtm-api)`, and only for the actions in section 1b.
+- Never put a recruiter, referrer or company inbox on LinkedIn, and never send an InMail, post, comment, reaction or endorsement.

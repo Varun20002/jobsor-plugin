@@ -264,3 +264,25 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
 - Note: JOBSOR now checks each person's function in code before writing. Companies above 50 people only get messages to people in the
   job's own or a neighbouring function; JOBSOR searches harder instead of writing to other teams. The pitch goes to the person who
   posted the job or the head of that function, never HR or a group CEO.
+
+## 0.2.61
+- Step **linkedin-061** (optional, asked once, never blocks): LinkedIn through the free gtm-api connector, for the day's best jobs and the
+  surest people only. Say in three lines: it is free and sends at most 5 connection requests and 10 messages a day; LinkedIn's rules
+  forbid automation, so there is a small risk to the LinkedIn account; gtm-api holds the LinkedIn sign-in. Ask "Use LinkedIn? yes or
+  skip."
+  1. **yes:** the user makes a free account at app.gtm-api.com, connects their LinkedIn there, then clicks Allow when Claude first calls
+     gtm-api (no key is typed anywhere). Ask once whether they have LinkedIn Premium. Add the profile's `## LinkedIn` section from the
+     plugin's profile template: `Connected: yes (gtm-api)` only after one harmless read through gtm-api worked (`list_toolsets`),
+     `Premium: yes|no`, `Requests a day: 5`, `Messages a day: 10`. Until the profile says `Connected: yes (gtm-api)`, nothing goes on
+     LinkedIn.
+  2. **no or skip:** add the section with `Connected: no`; everything stays on Gmail.
+- Step **tracker-061**: in the tracker, add the new columns at the end of each tab, if missing: Jobs **Rank**; People **Confidence** and
+  **Channel**; Messages **Channel** (fill existing Messages rows with "Email" and existing People with "Email"). Add the People statuses
+  Request sent, Connected, Not accepted and the Messages types Connection request and LinkedIn message to the tracker's notes (they are
+  free text). Say in one line that it is done.
+- Note: each India day JOBSOR ranks the jobs and keeps the top 3 with Match 75 or more (column Rank). Each hiring manager, founder or
+  peer at a top job gets a confidence score in code (`fit.py confidence`, column Confidence); only a score of 80 or more goes on
+  LinkedIn, and only when LinkedIn is connected. Recruiters, referrers and company inboxes always stay on Gmail. A person who has not
+  accepted in 3 days gets the normal email; one channel per person at a time; requests not accepted in 21 days are withdrawn. A new guard
+  (`linkedin-guard.sh`) refuses LinkedIn sends before 9 AM India time, above 5 requests or 10 messages a day, and any InMail, post,
+  comment, reaction or endorsement.

@@ -71,6 +71,9 @@ The exact numbers and order are in the find-people skill ("How many").
   design; sales and marketing). Run it before anyone is added.
 - A managing director is not always a founder: write their real title.
 
+## 3b. Channel (0.2.61)
+Recruiters, referrers and company inboxes are always email. A hiring manager, founder or peer at one of the day's top jobs may go on LinkedIn instead, only when their confidence (find-people) is 80 or more and LinkedIn is connected; the round's `jobsor.py channel` step decides, within 5 connection requests a day. Everyone else is email, as before.
+
 ## 4. Write it
 Write Size in the Jobs tab, and in Next step: "Startup: find the hiring manager (data team)" or "MNC: recruiter, then 2 referrers".
 Then hand over to find-people.

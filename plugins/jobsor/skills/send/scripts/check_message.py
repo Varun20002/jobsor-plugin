@@ -7,7 +7,7 @@ Hook mode also refuses a new email (not a reply) to an address that a checker ca
 An address that was never checked, or whose check said unknown, passes.
 Prints {"pass": true|false, "problems": ["..."]}. Exit 0 = pass, 3 = fail, 2 = bad input.
 
-message.json: type (pitch | recruiter | peer | referral | followup | thankyou | reply), subject, body,
+message.json: type (pitch | recruiter | peer | referral | followup | thankyou | reply | linkedin-note), subject, body,
 facts (confirmed facts and resume source), job_text (job row, description, the person's post if used),
 name (the user's name), linkedin (may be empty), first_name (the recipient's first name),
 job_link (the job's link: required for pitch, recruiter, peer and referral, and it must be in the body),
@@ -17,6 +17,12 @@ this person posted the job), fallback (true if the same-function search is done 
 skills/find-people/scripts/fit.py; a wrong function (or HR) fails the check.
 Both modes refuse a redirect link (google.com/url?, safelinks.protection.outlook.com, urldefense): use the real link.
 Hook mode also refuses a new email that mentions the resume and has no job link (an http(s) link that is not a LinkedIn link).
+LinkedIn (0.2.61): type linkedin-note is a connection note: at most 300 characters, no placeholders, no banned phrases, no attached-file wording.
+"channel": "linkedin" on a pitch, peer, referral or followup message means it goes as a LinkedIn message: no subject needed, no signature
+check, at most 600 characters, the job or post link still required for pitch and peer, and no attachment wording (it may say "happy to
+share my resume", never "attached"); every other check, the function check included, still runs.
+In hook mode, the env var JOBSOR_LINKEDIN_KIND=connect|message (set by scripts/linkedin-guard.sh) applies the 300 or 600 character limit
+and the attachment wording check to a LinkedIn tool call.
 The quoted earlier thread (from the line "On ... wrote:", and lines starting with ">") is dropped before checking.
 """
 import json
@@ -45,6 +51,8 @@ DATE_RES = [
 REDIRECT_RE = r"google\.com/url\?|safelinks\.protection\.outlook\.com|urldefense"
 JOB_LINK_TYPES = ("pitch", "recruiter", "peer", "referral")
 FIT_CONTACT = {"peer": "peer", "referral": "referrer", "pitch": "pitch"}
+NOTE_MAX, LINKEDIN_MAX = 300, 600
+ATTACH_RE = r"\battach(?:ed|es|ing|ment|ments)?\b|\benclos(?:ed|ing|ure)\b|\bplease find (?:my|the) (?:resume|cv)\b"
 CLOSINGS = ("regards", "warm regards", "best regards", "thanks", "thank you", "best", "sincerely", "cheers", "with thanks")
 
 
@@ -121,8 +129,37 @@ def common_checks(subject, body, problems):
         problems.append("hook test: send refused by the JOBSOR check")
 
 
+def attach_problem(text, problems):
+    mm = re.search(ATTACH_RE, text, re.I)
+    if mm:
+        problems.append("no file goes on LinkedIn: say 'happy to share my resume', not '%s'" % mm.group(0))
+
+
+def li_length(body, limit, problems):
+    n = len(body.strip())
+    if n > limit:
+        problems.append(f"too long for LinkedIn: {n} characters, at most {limit}")
+
+
+def note_checks(m, body, problems):
+    """A LinkedIn connection note: at most 300 characters, one ask, numbers from the facts."""
+    text = body.strip()
+    if not text:
+        problems.append("the note is empty")
+    li_length(body, NOTE_MAX, problems)
+    attach_problem(text, problems)
+    if strip_quotes(text).count("?") > 1:
+        problems.append("more than one question mark: one ask only")
+    plain = re.sub(r"https?://\S+|www\.\S+|\b[JPM]\d{3}\b", " ", text)
+    known = numbers_in(m.get("facts", "") + "\n" + m.get("job_text", ""))
+    for n in sorted(numbers_in(plain), key=lambda x: float(x)):
+        if n not in known:
+            problems.append(f"number {n} not in the facts or the job")
+
+
 def full_checks(m, subject, body, problems):
     typ = m.get("type", "")
+    li = str(m.get("channel", "")).strip().lower() == "linkedin"
     name = m.get("name", "").strip()
     linkedin = m.get("linkedin", "").strip()
     first = m.get("first_name", "").strip()
@@ -149,15 +186,18 @@ def full_checks(m, subject, body, problems):
             if mm:
                 problems.append(f"date in the opening: {mm.group(0)}")
                 break
-    # 7 signature
+    # 7 signature (a LinkedIn message has none: the profile is the sender)
     last = " ".join(lines[-6:])
-    if name and name.lower() not in last.lower():
+    if li:
+        li_length(body, LINKEDIN_MAX, problems)
+        attach_problem(body, problems)
+    elif name and name.lower() not in last.lower():
         problems.append("signature is missing the name")
-    if linkedin and norm_link(linkedin) not in norm_link(last):
+    if linkedin and not li and norm_link(linkedin) not in norm_link(last):
         problems.append("signature is missing the LinkedIn link")
-    if linkedin and (re.search(REDIRECT_RE, linkedin, re.I) or "linkedin.com/in/" not in linkedin.lower()):
+    if linkedin and not li and (re.search(REDIRECT_RE, linkedin, re.I) or "linkedin.com/in/" not in linkedin.lower()):
         problems.append("LinkedIn link in the profile is not a linkedin.com/in/ link: ask the user for their real profile link")
-    if linkedin and phone and len(digits_of(phone)) >= 6:
+    if linkedin and phone and not li and len(digits_of(phone)) >= 6:
         pd = digits_of(phone)
         for i, l in enumerate(sig):
             if pd in digits_of(l):
@@ -240,7 +280,8 @@ def hook_parts(data):
     walk(data, found)
     subject = (found.get("subject") or [""])[0]
     body = ""
-    for k in ("body", "message", "text", "content", "htmlbody", "html_body", "plaintextbody", "plain_text_body"):
+    for k in ("body", "message", "text", "content", "htmlbody", "html_body", "plaintextbody", "plain_text_body", "note",
+              "invitation_note", "invitation_message"):
         if found.get(k):
             body = found[k][0]
             break
@@ -382,10 +423,16 @@ def main():
     problems = []
     common_checks(subject, body, problems)
     if m is None:
+        kind = os.environ.get("JOBSOR_LINKEDIN_KIND", "")
+        if kind in ("connect", "message"):
+            li_length(body, NOTE_MAX if kind == "connect" else LINKEDIN_MAX, problems)
+            attach_problem(body, problems)
         for a in invalid_addresses(data, subject, addrs):
             problems.append(f"address {a} was checked and is invalid: do not send it; try the next email format")
         problems.extend(hook_job_link(data, subject, body))
-    if m is not None:
+    if m is not None and m.get("type") == "linkedin-note":
+        note_checks(m, body, problems)
+    elif m is not None:
         full_checks(m, subject, body, problems)
         fit_checks(m, problems)
     print(json.dumps({"pass": not problems, "problems": problems}, ensure_ascii=False))

@@ -8,7 +8,7 @@ someone at the company replies.
 ## Use it
 
 1. Turn on **Claude's own Gmail connector** (claude.ai: Settings, then Connectors, then Gmail, then Connect). Then add the plugin, open its
-   **Connectors** tab and connect **Exa** and **Firecrawl**. Optional: Apify (LinkedIn jobs; add it as a custom connector, `https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper`, because Claude's own Apify connector cannot run the LinkedIn jobs search), Hunter, Indeed, and
+   **Connectors** tab and connect **Exa** and **Firecrawl**. Optional: gtm-api (comes with the plugin; free; lets JOBSOR send LinkedIn connection requests and messages for the best jobs only; sign in on app.gtm-api.com and click Allow), Apify (LinkedIn jobs; add it as a custom connector, `https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper`, because Claude's own Apify connector cannot run the LinkedIn jobs search), Hunter, Indeed, and
    Vibe Prospecting (Claude's own Connectors; a backup when Hunter runs out).
    Gmail is not inside the plugin on purpose: Google's sign-in refuses connectors that register themselves, so only Claude's own Gmail
    connector can sign in.
@@ -23,12 +23,14 @@ someone at the company replies.
 **After an update:** type `/jobsor:update` once. It runs only what is new (for example a new alert check) and never redoes setup.
 
 In Cowork and Claude Code, two helpers (people-finder, researcher) let a round work on several jobs at once, and a guard refuses any
-Gmail send outside 9 AM to 12 midnight India time or above 100 in a day.
+Gmail send outside 9 AM to 12 midnight India time or above 100 in a day (a second guard does the same for LinkedIn: 5 requests and 10 messages a day).
 
 ## Rules it always keeps
 
 - It writes only what you confirmed about yourself. Nothing is invented.
-- It never contacts anyone on LinkedIn for you and never logs in to LinkedIn.
+- It never opens LinkedIn itself. Only if you connect the optional gtm-api connector does it send LinkedIn connection requests and messages, and only
+  for each day's top 3 jobs (Match 75 or more) and people it is sure of (confidence 80 or more); at most 5 requests and 10 messages a day; never InMail,
+  posts, comments or reactions. LinkedIn's rules forbid automation, so there is a small risk to your account: leave it off if you do not want that.
 - It sends by itself by default, within a daily limit (100 by default and at most, 9 AM to midnight India time). Say "drafts" to turn that off. Replies are always drafts.
 - It stops everything to a company (messages, drafts, follow-ups) the moment anyone at that company replies.
 

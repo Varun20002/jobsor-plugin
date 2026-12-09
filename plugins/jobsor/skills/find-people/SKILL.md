@@ -115,9 +115,19 @@ harder in the job's function and its neighbours instead. If fewer people can be 
 the proof or the function to reach the number.
 Gather about 10% more people than you need across the round, so a bounced email can be replaced.
 
+## Confidence (who may go on LinkedIn; code, not judgement)
+Only for a **Hiring manager**, **Founder** or **Peer (to ask)** at a job that is one of today's top jobs. Recruiters, referrers and company inboxes are not scored: they are Email. After a person passes `fit.py` and the proof rules, score them:
+`python3 -I <this skill's folder>/scripts/fit.py confidence --job "<job title>" --size <number|mnc|unknown> --contact pitch|peer --person "<their title>" --proof <posted|hiring-team|named|profile|team-page|search> [--proof-date YYYY-MM-DD] --india yes|no --shared yes|no --senior head|senior|manager|ic|other [--posted-job] [--fallback]`
+- `--contact`: pitch for a Hiring manager or Founder, peer for a Peer (to ask).
+- `--proof` is the best proof you wrote in the Proof column: `posted` (they posted this job), `hiring-team` (in the job's hiring-team box), `named` (named by someone at the company in a reply), `profile` (their profile's current title is at this company; add `--proof-date` with the date the title was seen or its start date: 6 months old or less scores 25, older or undated scores 10), `team-page` (the company's team page), `search` (a search result only).
+- `--india yes` only when the person is in India and the job is in India. `--shared yes` when they share the user's college or a past company (a fact in the profile).
+- `--senior`: head (head or lead of the function), senior (senior in the function), manager, ic (an individual contributor), other.
+- `--posted-job` for the person who posted the job; `--fallback` only when the people command said to try other teams.
+It runs the same function check first: a person who fails gets `eligible: false` and no score. The points are fixed in code (function up to 35, proof up to 35, right person up to 15, place 10, shared +5, at most 100); 80 or more means "may go on LinkedIn" (exit 0), lower means Email (exit 3). Write the answer's `label` ("85: same function, profile shows company, India") in the People tab's Confidence column. Never raise a score by hand, and never score a person you could not prove works there now.
+
 ## Write
 One row per person in the People tab: Name, Title, Contact as, LinkedIn link (only a real `linkedin.com/in/` address), Proof, Status
-"To contact". Then hand over to find-email and carry on (write, resume, send) without asking. Report in one line: who will be contacted (name, title)
+"To contact" (and Confidence, when it applies). Then hand over to find-email and carry on (write, resume, send) without asking. Report in one line: who will be contacted (name, title)
 and how many were left out.
 
 ## Rules
@@ -125,6 +135,6 @@ and how many were left out.
 - **Debug rows:** each person checked writes one row: Step "Find people", Item the person or the job, Tool, Input (search words), Result (OK / Empty /
   Hidden / Failed), Why (for example "poster is a job-sharing page", "Hunter: no result").
 - Never invent a person, a title, a connection or a reason. Never write "we met" or "X suggested" unless the user said so.
-- Never open linkedin.com pages; read LinkedIn only through Exa's copy or Firecrawl's post reader.
+- Never open linkedin.com pages; read LinkedIn only through Exa's copy or Firecrawl's post reader. (gtm-api is used only by the send step, never to find people.)
 
 **Debug log:** each `people` run writes a debug row (Step "Find people", Item the job ID, Tool "jobsor.py people", Result Done / Search more).

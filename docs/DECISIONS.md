@@ -42,3 +42,28 @@ Newest last. Each line: the decision, the date, the reason. Add to it when the o
 - **Daily send limit 100** (owner, 27 Nov 2026), was 50. Gmail's own limit is about 500 a day for a normal account.
 - **Follow-ups on day 1, day 2 and day 4** (owner, 6 Dec 2026), was one a day for 3 days. Still at most 3, fixed text, same thread.
 - **claude.ai keeps a stale copy** (6 Dec 2026): JOBSOR on claude.ai came from the GitHub marketplace and stayed at 0.2.50; a zip upload with the same name did not replace it. Fix: remove JOBSOR in Customize > Plugins and add it again. marketplace.json now carries the version.
+
+## 9 Dec 2026 (owner): LinkedIn through gtm-api, 0.2.61
+- **Balance Gmail and LinkedIn. LinkedIn is scarce, so it is used only where it counts most.** Reason: the free gtm-api plan allows only 5
+  connection requests and 10 messages a day per account, and LinkedIn's rules forbid automation (a small risk to the user's account).
+- **Today's top jobs: the top 3 by Match, Match 75 or more, 3 days old or less**, fixed for the India day (a better job found later takes a slot
+  only while that slot's job has no request sent). A pasted or chosen job counts whatever its Match. No job at 75 means no LinkedIn that day.
+- **Recruiters, referrers and company inboxes stay on Gmail** (it works today). Only hiring managers, founders and peers at a top job may go on
+  LinkedIn.
+- **Confidence score, in code (`fit.py confidence`), threshold 80.** Function 35 / 20 / 5, proof (posted 35, hiring-team or named 30, profile
+  title 6 months old or less 25, team page 20, search or older 10), right person (pitch: poster or head 15, senior 10; peer: individual
+  contributor 15, manager 10, others 5), India for an India job 10, shared college or past company +5, at most 100. A person who fails the
+  function check is never scored. Choice made while building (the plan did not settle it): a poster of another function at a company above 50
+  people gets 5 for function (the plan gave 5 only at 50 people or fewer), because the poster knows the context.
+- **One channel per person at a time.** The email goes only if the LinkedIn request is not accepted in 3 days (and the person has a sendable
+  email); the request stays open and is withdrawn after 21 days. A person who passes but misses today's 5 is "LinkedIn tomorrow" while the job
+  is still 3 days old or less tomorrow, else Email.
+- **A LinkedIn message is the same pitch or peer ask as the email**, no subject, at most 600 characters, the job or post link kept, never "attached"
+  (it says "Happy to share my resume."). The connection request has no note on a free account; Premium may add a note of at most 300 characters.
+- **Guard (`scripts/linkedin-guard.sh`)**: reads pass; sends are refused before 9 AM India time, above 5 requests or 10 messages a day, when the
+  message check fails, and for any InMail, post, comment, reaction, endorsement or other action JOBSOR does not use. gtm-api sends in two calls
+  (preview, confirm with `commit_token`): a send is counted on the confirm only; a confirm that does not name its action is refused.
+  Action names are never guessed: the skill finds them with `list_toolsets` and `get_toolset_tools` once per run.
+- **No key anywhere:** the user signs in to gtm-api by OAuth. Claude itself still never opens linkedin.com; only gtm-api acts on LinkedIn.
+- **Until a profile says `Connected: yes (gtm-api)`, nothing goes on LinkedIn.** The first live test is 1 request to 1 person the owner picks,
+  on Rahul's account, and needs the owner's yes.

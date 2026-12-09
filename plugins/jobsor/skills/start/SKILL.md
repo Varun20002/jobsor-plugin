@@ -13,7 +13,7 @@ sends it from the user's Gmail or leaves a draft, tracks everything, and follows
 
 1. **Say what JOBSOR does** in one short line: "JOBSOR finds jobs, finds the right person, writes and sends for you, every hour."
 
-2. **Check the three connectors**, one harmless read each. Do not send, draft, or change anything.
+2. **Check the three connectors** (gtm-api is optional and is not checked here), one harmless read each. Do not send, draft, or change anything.
    - **Gmail:** search the user's mail for one message from the last day (any message). Report only "works" or the error. Do not show
      the message.
    - **Exa:** one web search for `jobs hiring in India this week`. Report "works" or the error.
@@ -41,7 +41,9 @@ sends it from the user's Gmail or leaves a draft, tracks everything, and follows
 - `/jobsor:write` and `/jobsor:send`: a short message from your confirmed facts, as a Gmail draft or sent for you, with that job's resume.
 - Optional connectors that help: Apify (LinkedIn jobs, about $0.20 a day at most on your own Apify account; added as a custom connector, not from Claude's own Apify connector, which cannot run the LinkedIn jobs search. Setup shows the address: https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper), Hunter (find and check emails), Vibe Prospecting (a
   backup for people and emails when Hunter runs out, from Claude's own Connectors), Indeed
-  (more jobs), Google Calendar (interviews).
+  (more jobs), Google Calendar (interviews), gtm-api (optional: sends LinkedIn connection requests and messages for the day's top 3 jobs and the
+  surest people only, free, at most 5 requests and 10 messages a day; sign in at app.gtm-api.com and click Allow when Claude asks; setup or
+  `/jobsor:update` asks once; until the profile says `Connected: yes (gtm-api)` nothing goes on LinkedIn).
 
 ## Rules
 - **Shared rules:** follow `skills/round/references/shared-rules.md` (read it once per run; a round has already read it).

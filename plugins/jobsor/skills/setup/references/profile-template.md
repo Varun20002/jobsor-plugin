@@ -64,6 +64,13 @@ Naukri, LinkedIn, Wellfound, Instahyre, Cutshort, Hirist, Foundit, Internshala, 
 - Daily cap: 100 (never above 100)
 - Hours: 9 AM to 12 midnight India time
 
+## LinkedIn (optional; everything stays on Gmail unless Connected says yes)
+- Connected: no | yes (gtm-api)
+- Premium: no | yes (a free LinkedIn account has only about 3 connection notes a month, so requests go without a note)
+- Requests a day: 5 (never above the gtm-api plan's own cap)
+- Messages a day: 10
+Until the line above says `Connected: yes (gtm-api)`, nothing goes on LinkedIn. Only the best jobs and the surest people use it (see the round skill).
+
 ## My voice (the same for every user; setup does not ask about it)
 - Opener: "Hi {first_name},"
 - Sign-off: "Regards," then name, then phone (only if given above), then on the next line the LinkedIn profile link from Links, exactly as the user gave it (never a google.com/url or other redirect link)
@@ -104,6 +111,7 @@ Naukri, LinkedIn, Wellfound, Instahyre, Cutshort, Hirist, Foundit, Internshala, 
   Hi {first_name},
   Following up on my previous message. Please let me know if this aligns with you.
   {signoff}
+- LinkedIn version of a pitch, peer ask or referral ask: the same words as the email with no subject line, no sign-off and no "attached": the resume line becomes "Happy to share my resume.", at most about 600 characters, the job link (or the post link) kept. A connection note (Premium only, at most 300 characters): who the user is, the role and one confirmed fact; no link needed.
 - Thank-you (after someone names who to contact, or after a referral): one or two lines, no new ask. Redirects (fixed text, sent in the sender's thread):
   - Address given: "Thank you, {sender_first_name}. I'll write to {named_first_name_or_address}." + sign-off
   - No address given: "Thank you, {sender_first_name}. Could you share {named_full_name}'s email address so I can write to them?" + sign-off

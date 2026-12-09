@@ -195,4 +195,96 @@ n += 1
 code, out = hook(tool="mcp__Gmail__create_draft")
 assert code == 0, out
 n += 1
+
+# ---- LinkedIn (0.2.61) ----
+NOTE = "Hi Ravi, I'm Asha, a product intern at Lumo Labs where I cut report time from 14 hours to 3. Interested in the APM role at Zesty."
+
+
+def note(body, **kw):
+    return with_(msg(body, "linkedin-note", subject="", job_link=""), **kw)
+
+
+ok(note(NOTE), True)
+ok(note("x" * 300), True)
+ok(note("x" * 301), False, "too long for LinkedIn")
+ok(note("Hi Ravi, I'm {my_role} at Lumo Labs."), False, "placeholder")
+ok(note("Hi Ravi, I'm [your name] at Lumo Labs."), False, "placeholder")
+ok(note("Hi Ravi, I'm <role> at Lumo Labs."), False, "placeholder")
+ok(note("Hi Ravi, I'm Asha. Great post on onboarding."), False, "great")
+ok(note("Hi Ravi, I'm Asha. I cut costs by 45%."), False, "number 45")
+ok(note("Hi Ravi, I'm Asha, my resume is attached."), False, "no file goes on LinkedIn")
+ok(note("Hi Ravi, see J003."), False, "J003")
+ok(note("Hi Ravi, can we talk? Or call?"), False, "question")
+ok(note(""), False, "empty")
+ok(note(NOTE, person_title="", job_title=""), True)
+LIM = GOOD.replace("Can we have a quick chat?", "Happy to share my resume. Can we have a quick chat?")
+
+
+def li(body, typ="pitch", **kw):
+    m = {k: kw.pop(k) for k in ("linkedin", "job_link") if k in kw}
+    return with_(with_(msg(body, typ, subject="", **m), channel="linkedin"), **kw)
+
+
+LIP = ("Hi Ravi,\nI am writing about the Associate Product Manager role at Zesty: " + JL + "\n"
+       "At Lumo Labs I built a billing dashboard that cut report time from 14 hours to 3 hours. Happy to share my resume.\n"
+       "Can we have a quick chat?")
+ok(li(LIP), True)
+ok(li(LIP, linkedin=""), True)
+ok(li(LIP + SIG), True)
+ok(li(LIP, job_link=""), False, "no job link")
+ok(li(LIP.replace(JL, "https://other.example/x")), False, "job link missing")
+ok(li(LIP.replace("Happy to share my resume.", "My resume is attached.")), False, "no file goes on LinkedIn")
+ok(li(LIP.replace("Happy to share my resume.", "Please find my resume.")), False, "no file goes on LinkedIn")
+ok(li(LIP.replace("Happy to share my resume.", "I attach my resume.")), False, "no file goes on LinkedIn")
+ok(li(LIP.replace("Happy to share my resume.", "Happy to share my resume. " + "More words here. " * 30)), False, "too long for LinkedIn")
+ok(li("Hi Ravi,\n" + "word " * 130 + JL, "peer"), False, "too long for LinkedIn")
+ok(li(LIP, person_title="Account Executive", company_size=400), False, "wrong person for a pitch")
+ok(li(LIP, "peer", person_title="Account Executive", company_size=400), False, "wrong person for a peer")
+ok(li(LIP, "peer", person_title="Associate HR Manager"), False, "HR gets")
+ok(li(LIP.replace("Zesty", "Zesty 2024"), "pitch"), False, "number 2024")
+ok(li(LIP.replace("Can we have a quick chat?", "Can we chat? Or call?")), False, "question mark")
+ok(li(LIP.replace("I am writing", "Congrats on the launch. I am writing")), False, "congrats")
+ok(li(LIP.replace("Hi Ravi,", "Hi Ravi, J004")), False, "J004")
+ok(li(LIP.replace("Hi Ravi,\n", "Hi Ravi,\nYour post on 12 Nov caught my eye.\n")), False, "12 Nov")
+ok(li("Hi Ravi,\nFollowing up on my previous message. Please let me know if this aligns with you.", "followup", job_link=""), True)
+ok(li("Hi Ravi,\nFollowing up on my previous message. Please send the file attached.", "followup", job_link=""), False, "fixed text")
+# a subject is not needed on LinkedIn, but is still needed to be a clean subject for email (signature check still on)
+ok(msg(LIP, subject=""), False, "signature is missing the name")
+# hook mode for a LinkedIn tool call (JOBSOR_LINKEDIN_KIND is set by linkedin-guard.sh)
+
+
+def li_hook(kind, text, key="message"):
+    env = {k: v for k, v in os.environ.items() if k != "JOBSOR_LINKEDIN_KIND"}
+    if kind:
+        env["JOBSOR_LINKEDIN_KIND"] = kind
+    r = subprocess.run([sys.executable, "-I", SCRIPT, "--hook"], capture_output=True, text=True, env=env,
+                       input=json.dumps({"tool_name": "mcp__plugin_jobsor_gtm-api__call_tool",
+                                         "tool_input": {"name": "send_message", "arguments": {"recipient": "abc", key: text}}}))
+    return r.returncode, json.loads(r.stdout)
+
+
+code, out = li_hook("message", "Hi Ravi, a short note. Happy to share my resume.")
+assert code == 0 and out["pass"], out
+n += 1
+code, out = li_hook("message", "x" * 601)
+assert code == 3 and "too long for LinkedIn" in out["problems"][0], out
+n += 1
+code, out = li_hook("connect", "x" * 301, "note")
+assert code == 3 and "at most 300" in out["problems"][0], out
+n += 1
+code, out = li_hook("connect", "x" * 300, "note")
+assert code == 0, out
+n += 1
+code, out = li_hook("message", "My resume is attached.")
+assert code == 3 and "no file goes on LinkedIn" in out["problems"][0], out
+n += 1
+code, out = li_hook("message", "Hi Ravi, you are amazing.")
+assert code == 3 and "banned phrase" in out["problems"][0], out
+n += 1
+code, out = li_hook("message", "Hi {first_name}, hello.")
+assert code == 3 and "placeholder" in out["problems"][0], out
+n += 1
+code, out = li_hook("", "x" * 900)  # no kind: no length rule (not a LinkedIn call)
+assert code == 0, out
+n += 1
 print(f"ok {n} tests")

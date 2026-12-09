@@ -1,9 +1,16 @@
-# JOBSOR plugin: where things stand (6 Dec 2026)
+# JOBSOR plugin: where things stand (9 Dec 2026)
 
 Read `CLAUDE.md` first (rules, layout, release steps). This page is the state of play and what is next. Decisions and their reasons are
 in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end of every session.
 
 ## Versions
+- **Plugin 0.2.61** (9 Dec 2026) is built in the repo, **not yet released** (no rsync, zip, commit or push done by the executor; Opus reviews first).
+  It adds LinkedIn through the gtm-api connector. **No real LinkedIn or gtm-api call has been made or tested** (all tests use fake calls);
+  the first live test is one connection request to one person the owner picks, on Rahul's account, and needs the owner's yes. Until a
+  profile says `Connected: yes (gtm-api)`, nothing goes on LinkedIn. gtm-api's real action names and its preview/confirm shape (the
+  `commit_token` field) are taken from its published description, not yet seen live: the guard classifies actions by words in the name and
+  refuses a confirm whose action it cannot tell.
+- Versions 0.2.55 to 0.2.60 are listed in `plugins/jobsor/skills/update/references/changes.md` (this page's table stops at 0.2.54).
 - **Plugin 0.2.54** is pushed and installed on the owner's Mac (6 Dec 2026; the user is now Rahul's account, the zip sent for upload). The zip was sent to the owner; **whether he uploaded 0.2.47 / 0.2.48 on
   claude.ai is not confirmed** (0.2.46 was uploaded on 27 Nov). Check by asking him, or by the version a cloud round reports.
 - **Email checker 0.2.0** runs on the owner's Mac (LaunchAgent `com.jobsor.emailchecker`), relay Worker `jobsor-email-checker`
@@ -25,6 +32,7 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
 | 0.2.52 | Apify through a custom connector (call-actor + LinkedIn jobs actor), asked once in setup; stop hook accepts custom connector tools |
 | 0.2.53 | Follow-ups on day 1, day 2 and day 4 after the first message (day 3 skipped), still at most 3 |
 | 0.2.54 | marketplace.json carries the version; update and start tell how to replace a stale claude.ai copy (remove JOBSOR, add again, new chat) |
+| 0.2.61 | LinkedIn through gtm-api for the best jobs and the surest people only: `jobsor.py top-jobs` (top 3 a day, Match 75+, 3 days old or less, Rank column), `fit.py confidence` (score out of 100 from function, proof, right person, place, shared college; 80+ goes on LinkedIn; Confidence column), `jobsor.py channel` (Email, LinkedIn, LinkedIn tomorrow; 5 requests a day), `check_message.py` types/channel for LinkedIn (note 300 characters, message 600, no "attached"), `scripts/linkedin-guard.sh` (hours, 5/10 a day, InMail and posts refused, counts only on confirm), profile `## LinkedIn`, update steps `linkedin-061` and `tracker-061` |
 
 ## Measured facts worth knowing
 - 24 Nov rounds: 19 messages sent, 0 replies by then; 10 Hunter-checked addresses all delivered; 2 of 10 unchecked guesses bounced

@@ -7,6 +7,8 @@ Usage: python3 -I jobsor.py plan --log "<last 3 Log rows>" --sources apify,indee
                                    [--size <employees>|mnc|unknown]
        people: done when found reaches the target. Above 50 people (or mnc, or unknown size) it is not done until 14 searches and 3 empty in a
        row: search harder, never other teams. At 50 people or fewer, after 8 searches and 2 empty it says "fallback": other teams, in order.
+       python3 -I jobsor.py top-jobs [--now YYYY-MM-DDTHH:MM]   (JSON on stdin: {"jobs": [...]}; ranks the day's top 3 jobs, Match 75 or more)
+       python3 -I jobsor.py channel [--now YYYY-MM-DDTHH:MM]    (JSON on stdin: {"top", "people", "linkedin", "counts"}; Email or LinkedIn for each person)
        python3 -I jobsor.py indeed-hook   (PreToolUse hook: reads a tool call's JSON on stdin)
        python3 -I jobsor.py stop-hook     (Stop hook: reads the Stop JSON on stdin)
 Prints one JSON object on stdout. Exit 0 = ok/done, 3 = not ok (act on "problems" / "next"), 2 = bad input (hooks: 2 = block).
@@ -22,6 +24,13 @@ from datetime import datetime, timedelta, timezone
 IST = timezone(timedelta(hours=5, minutes=30))
 PLAN_FILE = os.path.join("~", ".jobsor", "round-plan.json")
 PEOPLE_LOG = os.path.join("~", ".jobsor", "people-log.jsonl")
+TOP_FILE = os.path.join("~", ".jobsor", "top-jobs.json")
+TOP_MATCH, TOP_SLOTS, TOP_MAX_AGE = 75, 3, 3  # a top job: Match 75 or more, 3 days old or less, at most 3 a day
+TOP_STATUSES = {"found", "contacting", "waiting for email"}
+LI_MIN_CONFIDENCE = 80
+LI_REQUESTS, LI_MESSAGES = 5, 10  # the gtm-api free plan's own daily caps; the profile may set lower, never higher
+LI_EMAIL_ONLY = ("recruiter", "referrer", "company inbox")
+LI_FIRST = ("hiring manager", "founder")
 LEVEL_WORDS = ["entry level", "entry-level", "fresher", "freshers", "0-1 year", "0 to 1 year", "graduate trainee"]
 TARGETS = {"startup-hm": 4, "startup-no-hm": 10, "mnc": 13, "agency": 1}
 NEXT = [
@@ -170,6 +179,187 @@ def cmd_people(a):
             out({"done": False, "target": t, "found": a.found, "next": nxt, "fallback": True}, 3)
     log_people(dict(rec, done=False, next=nxt))
     out({"done": False, "target": t, "found": a.found, "next": nxt}, 3)
+
+
+# ---- Today's top jobs and the channel for each person (0.2.61) ----
+def first_number(v):
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return float(v)
+    m = re.search(r"\d+(?:\.\d+)?", str(v or ""))
+    return float(m.group(0)) if m else None
+
+
+def first_date(v):
+    m = re.search(r"(\d{4})-(\d{2})-(\d{2})", str(v or ""))
+    if not m:
+        return None
+    try:
+        return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3))).date()
+    except ValueError:
+        return None
+
+
+def truthy(v):
+    if isinstance(v, str):
+        return v.strip().lower() in ("yes", "true", "1", "y")
+    return bool(v)
+
+
+def lower_keys(d):
+    return {str(k).strip().lower().replace(" ", "_"): v for k, v in d.items()} if isinstance(d, dict) else {}
+
+
+def day_label(d):
+    return "%d %s" % (d.day, d.strftime("%b"))
+
+
+def read_input_json():
+    d = read_stdin_json()
+    if d is None:
+        bad("stdin must be JSON")
+    return d
+
+
+def top_state_file():
+    return os.path.expanduser(TOP_FILE)
+
+
+def cmd_top_jobs(a):
+    now = now_ist(a.now)
+    today = now.date()
+    d = read_input_json()
+    jobs = d.get("jobs") if isinstance(d, dict) else d
+    if not isinstance(jobs, list):
+        bad('stdin must be {"jobs": [...]} or a list of jobs')
+    rows, ineligible = {}, []
+    for raw in jobs:
+        j = lower_keys(raw)
+        jid = str(j.get("id") or j.get("job_id") or "").strip()
+        if not jid:
+            continue
+        match = first_number(j.get("match"))
+        posted = first_date(j.get("posted"))
+        status = str(j.get("status") or "").strip().lower()
+        source = str(j.get("source") or "").lower()
+        chosen = truthy(j.get("chosen")) or "chosen by you" in str(j.get("next_step") or "").lower() or source.startswith("pasted link")
+        why = None
+        if status not in TOP_STATUSES:
+            why = "status %s" % (j.get("status") or "unknown")
+        elif not chosen and (match is None or match < TOP_MATCH):
+            why = "Match below %d" % TOP_MATCH
+        elif not chosen and (posted is None or (today - posted).days > TOP_MAX_AGE):
+            why = "older than %d days or no Posted date" % TOP_MAX_AGE
+        if why:
+            ineligible.append({"id": jid, "why": why})
+            continue
+        age = (today - posted).days if posted else 0
+        is_post = " post by " in source or source.startswith("post")
+        rows[jid] = {"id": jid, "match": match, "posted": posted.isoformat() if posted else "", "source": j.get("source", ""),
+                     "size": j.get("size", ""), "chosen": chosen, "sent": truthy(j.get("linkedin_sent")),
+                     "key": (0 if chosen else 1, -(match or 0), -(posted.toordinal() if posted else 0), 0 if is_post else 1, jid), "age": age}
+    ranked = sorted(rows.values(), key=lambda r: r["key"])
+    saved = []
+    try:
+        with open(top_state_file()) as f:
+            st = json.load(f)
+        if st.get("date") == today.isoformat():
+            saved = [str(x) for x in st.get("top", [])]
+    except Exception:
+        pass
+    # Today's slots stay fixed. A saved job that is gone or no longer eligible frees its slot; a job with a request sent keeps it.
+    top = [i for i in saved if i in rows]
+    for r in ranked:
+        if len(top) >= TOP_SLOTS:
+            break
+        if r["id"] not in top:
+            top.append(r["id"])
+    # A better job found later takes the slot of the lowest job that has no LinkedIn request sent yet.
+    for r in ranked:
+        if r["id"] in top:
+            continue
+        open_slots = [i for i in top if not rows[i]["sent"]]
+        if not open_slots:
+            break
+        worst = max(open_slots, key=lambda i: rows[i]["key"])
+        if r["key"] < rows[worst]["key"]:
+            top[top.index(worst)] = r["id"]
+    top = sorted(top[:TOP_SLOTS], key=lambda i: rows[i]["key"])
+    try:
+        os.makedirs(os.path.dirname(top_state_file()), exist_ok=True)
+        with open(top_state_file(), "w") as f:
+            json.dump({"date": today.isoformat(), "top": top}, f)
+    except Exception:
+        pass
+    label = day_label(today)
+    out_top = [{"rank": n + 1, "label": "Top %d (%s)" % (n + 1, label), "id": i, "match": rows[i]["match"],
+                "posted": rows[i]["posted"], "source": rows[i]["source"], "size": rows[i]["size"], "chosen": rows[i]["chosen"]}
+               for n, i in enumerate(top)]
+    res = {"date": today.isoformat(), "threshold": TOP_MATCH, "none": not top, "top": out_top,
+           "ranked": [r["id"] for r in ranked], "ineligible": ineligible}
+    if not top:
+        res["note"] = "no job reaches Match %d: LinkedIn sends nothing today and the requests are saved" % TOP_MATCH
+    out(res)
+
+
+def li_connected(v):
+    if isinstance(v, str):
+        return v.strip().lower().startswith("yes")
+    return bool(v)
+
+
+def cmd_channel(a):
+    now = now_ist(a.now)
+    tomorrow = now.date() + timedelta(days=1)
+    d = read_input_json()
+    if not isinstance(d, dict):
+        bad("stdin must be an object")
+    li = lower_keys(d.get("linkedin"))
+    counts = lower_keys(d.get("counts"))
+    connected = li_connected(li.get("connected"))
+    cap = min(int(first_number(li.get("requests_a_day")) or LI_REQUESTS), LI_REQUESTS)
+    left = max(0, cap - int(first_number(counts.get("requests_today")) or 0))
+    top = [lower_keys(t) for t in (d.get("top") or [])]
+    top_pos = {str(t.get("id")): n for n, t in enumerate(top)}
+    top_posted = {str(t.get("id")): first_date(t.get("posted")) for t in top}
+    results, cands = {}, []
+    people = d.get("people") or []
+    for n, raw in enumerate(people):
+        p = lower_keys(raw)
+        pid = str(p.get("id") or p.get("person_id") or "")
+        job = str(p.get("job") or p.get("job_id") or "")
+        kind = str(p.get("contact_as") or "").strip().lower()
+        conf = first_number(p.get("confidence"))
+        link = str(p.get("linkedin") or "").lower()
+        why = None
+        if any(kind.startswith(k) for k in LI_EMAIL_ONLY):
+            why = "%s: always email" % (p.get("contact_as") or "this type")
+        elif not connected:
+            why = "LinkedIn is not connected"
+        elif job not in top_pos:
+            why = "not a top job today"
+        elif conf is None or conf < LI_MIN_CONFIDENCE:
+            why = "confidence %s, below %d" % ("not scored" if conf is None else int(conf), LI_MIN_CONFIDENCE)
+        elif "linkedin.com/in/" not in link:
+            why = "no linkedin.com/in/ link"
+        if why:
+            results[pid] = {"id": pid, "channel": "Email", "why": why}
+        else:
+            first = 0 if any(kind.startswith(k) for k in LI_FIRST) else 1
+            cands.append((top_pos[job], first, -conf, n, pid, job))
+    cands.sort()
+    for _, _, _, _, pid, job in cands:
+        if left > 0:
+            left -= 1
+            results[pid] = {"id": pid, "channel": "LinkedIn", "why": "top job, confidence 80 or more, a request is free today"}
+            continue
+        posted = top_posted.get(job)
+        if posted is not None and (tomorrow - posted).days <= TOP_MAX_AGE:
+            results[pid] = {"id": pid, "channel": "LinkedIn tomorrow", "why": "all of today's requests are used"}
+        else:
+            results[pid] = {"id": pid, "channel": "Email", "why": "all of today's requests are used and the job will be too old tomorrow"}
+    ordered = [results[str(p.get("id") or p.get("person_id") or "")] if isinstance(p, dict) else None
+               for p in [lower_keys(x) for x in people]]
+    out({"people": [r for r in ordered if r], "requests_left": left, "linkedin_connected": connected})
 
 
 def read_stdin_json():
@@ -343,13 +533,17 @@ def main():
     s.add_argument("--searches", type=int, required=True)
     s.add_argument("--empty-in-row", type=int, required=True)
     s.add_argument("--size", default="unknown")
+    s = sub.add_parser("top-jobs")
+    s.add_argument("--now")
+    s = sub.add_parser("channel")
+    s.add_argument("--now")
     sub.add_parser("indeed-hook")
     sub.add_parser("stop-hook")
     try:
         a = p.parse_args()
     except SystemExit:
         sys.exit(2)
-    fn = {"plan": cmd_plan, "score": cmd_score, "people": cmd_people, "indeed-hook": cmd_indeed_hook, "stop-hook": cmd_stop_hook}.get(a.cmd)
+    fn = {"plan": cmd_plan, "score": cmd_score, "people": cmd_people, "top-jobs": cmd_top_jobs, "channel": cmd_channel, "indeed-hook": cmd_indeed_hook, "stop-hook": cmd_stop_hook}.get(a.cmd)
     if not fn:
         bad("unknown command")
     fn(a)

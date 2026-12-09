@@ -15,6 +15,10 @@
     "indeed": {
       "type": "http",
       "url": "https://mcp.indeed.com/claude/mcp"
+    },
+    "gtm-api": {
+      "type": "http",
+      "url": "https://mcp.gtm-api.com/mcp"
     }
   }
 }

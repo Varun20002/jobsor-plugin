@@ -56,6 +56,17 @@ Setup is quick and leads straight into autopilot. Ask nothing that can be read f
    - "skip" is fine: JOBSOR works without Apify (LinkedIn jobs then come only from alert mails and hiring posts). Never ask again in setup
      after a skip. Do not wait for the answer: go on with the schedule and the first round. Never ask for an Apify token and never put
      a token in the address.
+4b. **LinkedIn through gtm-api** (optional, asked once, never blocks setup; the same words as the update step `linkedin-061`). Say it in
+   three lines: (1) it is free and sends at most 5 connection requests and 10 messages a day; (2) LinkedIn's rules forbid automation, so
+   there is a small risk to the LinkedIn account; (3) gtm-api holds the LinkedIn sign-in, JOBSOR never sees the password. Ask: "Use LinkedIn
+   for the best jobs and the surest people? yes, or skip." (Everything else, and recruiters always, stays on Gmail.)
+   - **yes:** tell the user to make a free account at app.gtm-api.com and connect their LinkedIn there, then click Allow when Claude
+     first calls gtm-api (the `gtm-api` connector comes with the plugin; no key, no token is ever typed here). Ask once: "Do you have LinkedIn
+     Premium? yes or no" (a free account has only about 3 connection notes a month, so a free account sends requests with no note). Write the
+     profile's LinkedIn section: `Connected: yes (gtm-api)` only after one harmless read through gtm-api worked (`list_toolsets`); if it did
+     not work yet, write `Connected: no` and say what is missing. Until the profile says `Connected: yes (gtm-api)`, nothing goes on LinkedIn.
+   - **skip or no answer:** write `Connected: no`; everything stays on Gmail. Never ask again in setup.
+   Do not wait for the answer: go on with the schedule and the first round.
 5. **Then do everything without asking again:** write the files, create the schedule, run the first round now.
 
 Never ask for sample messages, a writing voice, template changes, reply facts (CTC, notice period; ask only later, when a reply needs

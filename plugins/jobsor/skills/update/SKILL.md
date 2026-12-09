@@ -22,7 +22,8 @@ The plugin can change after the user set it up. This skill runs only what is new
 
 4. **Run each Step in order,** one at a time, exactly as its entry says (most point to a setup skill step: follow that step in the
    setup skill, but only that step). Change only what the step is about; never touch confirmed facts, roles, templates or other answers
-   unless the step says so. If the user says "skip", skip it and note it.
+   unless the step says so. If the user says "skip", skip it and note it. An optional step (such as `linkedin-061`) is asked once and
+   never blocks the update; a skip is written into the profile as the step says.
 
 5. **Save.** Set the profile's "Plugin version:" line to the plugin's version (add the line under "About me" if missing). Add a Log row
    to the tracker: today's date, "Updated to X: <steps done>; skipped: <steps skipped or none>".
