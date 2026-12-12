@@ -21,10 +21,7 @@ Newest last. Each line: the decision, the date, the reason. Add to it when the o
   (25 Nov 2026, after a devil's-advocate review). Reason: a reveal costs 1 credit vs 0.5 for checking a guess; Hunter's free preview
   found 1 recruiter at a 532-person company; its data is inferred and still needs proof. Hunter's free preview stays an optional extra.
 - **Apollo is out for free users**: its free plan refuses API people search and email lookups (tested 12 Nov and 25 Nov 2026).
-- **Owner's own email checker (Reacher on his Mac) is used first, Hunter second** (25-27 Nov 2026). Reason: free and unlimited for
-  the owner, 13/13 correct in the test. Not for other users from a home connection (blacklisting risk, privacy, laptop uptime); for
-  users later: a rented port-25 server with per-user keys, only after revenue.
-- **Up to 5 format checks a person, at most 3 on Hunter** (27 Nov 2026). Reason: the free checker makes extra tries cheap.
+- **Up to 5 format checks a person, at most 3 on Hunter** (27 Nov 2026). Reason: extra tries are cheap when a free verification connector is connected.
 
 ## Phones and WhatsApp (discussed 27 Nov 2026, nothing built)
 - Never automate Truecaller, GPay or similar lookups (their rules, India's DPDP Act, account bans). The user verifies a number by hand.

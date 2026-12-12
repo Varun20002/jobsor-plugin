@@ -175,16 +175,16 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
   profile line "Send to guessed, unchecked emails" is no longer used, and a hook refuses a new email to an unchecked address.
 
 ## 0.2.46
-- No step to run. If a free email checker connector (a `verify_email` tool) is connected, guessed addresses are checked there first,
+- No step to run. If an email checker connector (a `verify_email` tool) is connected, guessed addresses are checked there first,
   and Hunter only when it cannot tell. Without one, nothing changes.
 
 ## 0.2.47
-- No step to run. When the free email checker cannot answer (daily limit, Mac off, or it looks blocked), the round now says so in its
+- No step to run. When a connected email checker cannot answer (daily limit, offline, or it looks blocked), the round now says so in its
   report and Log, and the debug log shows which checker answered each address.
 
 ## 0.2.48
 - No step to run. A guessed address may now be checked in up to 5 formats a person (was 3); at most 3 of those on Hunter, so credits are
-  not used up faster. The extra tries come from the free email checker when it is connected.
+  not used up faster. The extra tries come from an email checker connector when one is connected.
 
 ## 0.2.49
 - No step to run. A guessed email that could not be checked (no credits, checker off) is now sent too; one a checker says is invalid never
@@ -212,7 +212,7 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
 - Note: follow-ups now go on day 1, day 2 and day 4 after the first message (day 3 skipped); still at most 3.
 
 ## 0.2.55
-- No step to run. Note: an email built while the email checker is offline is now kept as a Gmail draft and sent once the checker answers
+- No step to run. Note: an email built while a connected email checker is offline is now kept as a Gmail draft and sent once the checker answers
   (never sent unchecked). A format that
   delivered at a company is tried first there; one that bounced twice is not tried again. A job where no person has a working email after
   every check is Skipped ("No working email found").

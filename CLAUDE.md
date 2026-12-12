@@ -11,7 +11,7 @@ Claude reads this file when a session starts in this folder. Read it fully, then
   profile; JOBSOR has no server.
 - Repo: github.com/Varun20002/jobsor-plugin (this folder, `/Users/varuna.r/jobsor-plugin`). Branch `main`.
   - `plugins/jobsor/`: the plugin itself (skills, agents, hooks, scripts). See section 4.
-  - `email-checker/`: the owner's private email checker connector (runs on the owner's Mac). See `email-checker/README.md`.
+  - Local folders that are not on GitHub are listed in `.git/info/exclude`; each has its own README.
   - `.claude-plugin/marketplace.json`: the marketplace that lists the plugin.
   - `docs/`: handover, decisions, research notes.
 - The **main project** `/Users/varuna.r/jobsor` (github.com/Varun20002/jobsor) is the older web app. It is **frozen**: never commit or
@@ -31,7 +31,7 @@ Claude reads this file when a session starts in this folder. Read it fully, then
     scratchpad), a Sonnet subagent makes the change and runs the tests, Opus reviews the diff (it has caught real bugs), then releases.
 - **Ask first:** anything that costs money; tests on real accounts (Hunter, Apollo, Gmail, LinkedIn); anything that messages someone
   other than the owner; network runs longer than about 2 minutes.
-- **Secrets never go in chat or in files** (including the email checker's connector address, which contains its secret).
+- **Secrets never go in chat or in files** (including any connector address that contains a secret).
 - Report honestly: what was verified, what was NOT.
 
 ## 3. Hard product rules (the skills enforce them; keep them)
@@ -70,7 +70,6 @@ Claude reads this file when a session starts in this folder. Read it fully, then
    - `python3 -I skills/round/scripts/test_jobsor.py` (33 at 0.2.48)
    - `python3 -I skills/send/scripts/test_check_message.py` (28 at 0.2.48)
    - `python3 -I skills/find-people/scripts/test_fit.py` and `python3 -I scripts/test_linkedin_guard.py`, and `bash -n` on every `.sh` file
-   - if `email-checker/` changed: `node --test email-checker/test.mjs` from the repo root (6 at checker 0.2.0)
 2. Bump `plugins/jobsor/.claude-plugin/plugin.json`, set the same version in `.claude-plugin/marketplace.json` (plugin entry), and add an entry to `skills/update/references/changes.md` ("No step to run." unless
    the user must answer something new).
 3. Copy into the main folder and build the zip (the build checks that no skill description has angle brackets, which claude.ai refuses):
@@ -89,6 +88,6 @@ Claude reads this file when a session starts in this folder. Read it fully, then
   start a new chat.
 
 ## 7. Memory that does not travel between Claude accounts
-Connectors (Gmail, Exa, Firecrawl, Apify, Hunter, the email checker), the Chrome extension pairing, permission approvals and Claude's
+Connectors (Gmail, Exa, Firecrawl, Apify, Hunter, any private connectors), the Chrome extension pairing, permission approvals and Claude's
 own memory files belong to an account. Logins that live on the owner's Mac (git push, Cloudflare `wrangler`, Google Cloud, the VM's
 SSH key) work from any account. Everything a new account needs to know is in this file and `docs/`.

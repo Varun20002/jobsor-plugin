@@ -132,7 +132,7 @@ Write one Log row: time and one line of counts ("2 replies (Acme asks for a call
 - **Today's top jobs** (only in the first round of the day, only when LinkedIn is connected, or even when it is not, as a short list): one table with Rank, Match, Job (as a link), "On LinkedIn" (each person's name and confidence), "By email" (names). No top job: one line "No job at Match 75 or more today."
 - **LinkedIn** (only when LinkedIn is connected and something happened): one line "LinkedIn: N requests sent, N accepted, N messages sent, N replies." If gtm-api refused a limit, one more line saying which limit and that email carried on.
 - Redirects (only if any): "Redirects: N written to, N addresses asked."
-- If the email checker gave a warning this round (daily limit, offline, or may be blocked), one line with it, for example "Email checker: daily limit reached, Hunter used for 4 checks." Also write it in the Log row.
+- If the email checker connector gave a warning this round (daily limit, offline, or may be blocked), one line with it, for example "Email checker: daily limit reached, Hunter used for 4 checks." Also write it in the Log row.
 - **Email checker offline:** this is the report's first line, even when nothing else changed: "Email checker offline: N messages kept as
   drafts, sent once it is back. If it stays offline, restart it on the computer that runs it." Also in the Log row. A user's own
   checker may restart itself; JOBSOR never tries to.

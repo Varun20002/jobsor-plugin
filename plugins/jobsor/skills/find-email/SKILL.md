@@ -41,7 +41,7 @@ Write the address and its label in the People tab: `published`, `checked`, `chec
    `{first}{last}`, `{f}{last}`, `{first}_{last}`.
    If every one of these was checked invalid, the name or the domain is wrong, not the person: go to step 7.
 5. **Check it first (always tried).** Every built or guessed address is checked before it is used. **First, a free mail-server checker** if
-   one is connected (a connector with a `verify_email` tool, for example the owner's own JOBSOR email checker; optional): its `status`
+   one is connected (a connector with a `verify_email` tool; optional): its `status`
    valid, invalid or accept_all is used as below; `unknown` (checker offline, or the company's mail server would not answer) goes on to
    Hunter. Its answer may carry a `warning` (daily limit reached, checker offline, or may be blocked): keep it for the round's Log row and
    report, once per round. Then Hunter's email verifier; **only if Hunter is missing or out of credits**, Vibe Prospecting (optional;
@@ -52,7 +52,7 @@ Write the address and its label in the People tab: `published`, `checked`, `chec
      credit).
    - **No check was possible** (no checker connected, checker at its daily limit, Hunter out of credits, or every checker said
      unknown): `guessed (not checked)`. It may be sent like the others.
-   - **The email checker is connected but offline** (its tool fails, or answers unknown with an "offline" warning): label the address
+   - **A connected checker is offline** (its tool fails, or answers unknown with an "offline" warning): label the address
      `guessed (checker offline)`. It is **never sent**: send leaves it as a Gmail draft, and a later round checks it again once the checker
      answers, then sends it. Do not fall back to Hunter to send it. The round report says so on its first line (see the round's report).
    A check costs half a Hunter credit, far less than a bounce.

@@ -19,13 +19,6 @@ Findings that shaped decisions, so nobody repeats them. Newest last.
   costs 1 credit each. Data is "inferred", not proof of current employment.
 - Apollo Free: `mixed_people/api_search` refused: "not included in your Free plan".
 
-## Reacher email check from the owner's Mac (25 Nov 2026)
-- reacherhq/check-if-email-exists v0.11.10, x86_64 macOS binary (no arm64 build; runs on Apple silicon). Port 25 open at home.
-- 25 addresses from the tracker: 13/13 known results right; 5 accept-all domains "risky, catch-all" (same as Hunter); the 7 unchecked
-  Zepto guesses all "safe". About 2-4 s a check; one catch-all check took 38 s (timeout set to 60 s).
-- Earlier (28 Oct, main project `docs/SOURCES_TESTED.md`): Cloudflare and Google Cloud VMs block port 25; Mimecast-protected domains
-  answered "unknown".
-
 ## How phone-number providers get numbers (27 Nov 2026, from knowledge, not tested)
 - Crowd-sourced address books (Truecaller), contributor networks that trade free credits for shared contacts (Apollo, ContactOut,
   Lusha), public pages (resumes, company pages, hiring posts), data brokers. Free options for JOBSOR: numbers published in hiring
