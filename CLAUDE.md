@@ -9,7 +9,8 @@ Claude reads this file when a session starts in this folder. Read it fully, then
   proof they work there now, finds and checks their emails, writes short messages from the user's confirmed facts only, sends them from
   the user's Gmail (or leaves drafts), and reports. All state lives in the user's own tracker (a claude.ai spreadsheet artifact) and
   profile; JOBSOR has no server.
-- Repo: github.com/Varun20002/jobsor-plugin (this folder, `/Users/varuna.r/jobsor-plugin`). Branch `main`.
+- Repo: github.com/Varun20002/jobsor-plugin (this folder, `/Users/varuna.r/jobsor-plugin`). Branch `main`. **The repo is public (12 Dec 2026):
+  never commit secrets, connector addresses, personal details, private tools or anything about the owner's machines or accounts.**
   - `plugins/jobsor/`: the plugin itself (skills, agents, hooks, scripts). See section 4.
   - Local folders that are not on GitHub are listed in `.git/info/exclude`; each has its own README.
   - `.claude-plugin/marketplace.json`: the marketplace that lists the plugin.
@@ -67,15 +68,16 @@ Claude reads this file when a session starts in this folder. Read it fully, then
 
 ## 5. Tests and release (every change)
 1. Tests, from `plugins/jobsor/`:
-   - `python3 -I skills/round/scripts/test_jobsor.py` (33 at 0.2.48)
-   - `python3 -I skills/send/scripts/test_check_message.py` (28 at 0.2.48)
+   - `python3 -I skills/round/scripts/test_jobsor.py` (77 at 0.2.61)
+   - `python3 -I skills/send/scripts/test_check_message.py` (100 at 0.2.61)
    - `python3 -I skills/find-people/scripts/test_fit.py` and `python3 -I scripts/test_linkedin_guard.py`, and `bash -n` on every `.sh` file
 2. Bump `plugins/jobsor/.claude-plugin/plugin.json`, set the same version in `.claude-plugin/marketplace.json` (plugin entry), and add an entry to `skills/update/references/changes.md` ("No step to run." unless
    the user must answer something new).
 3. Copy into the main folder and build the zip (the build checks that no skill description has angle brackets, which claude.ai refuses):
    - `rsync -a --delete --exclude evals --exclude '.DS_Store' /Users/varuna.r/jobsor-plugin/plugins/jobsor/ /Users/varuna.r/jobsor/plugin/jobsor/`
    - `cd /Users/varuna.r/jobsor && node scripts/build-plugin.mjs` -> `/Users/varuna.r/jobsor/plugin/jobsor.zip` (do not commit there)
-4. Commit and push **this repo only**, message "JOBSOR plugin 0.2.NN: <what changed>".
+4. Commit and push **this repo only**, message "JOBSOR plugin 0.2.NN: <what changed>". Then publish a GitHub release with the zip:
+   `gh release create v0.2.NN /Users/varuna.r/jobsor/plugin/jobsor.zip --title "JOBSOR 0.2.NN" --notes "..."`. Keep the version and test counts in `README.md` current.
 5. Update the owner's local install (Claude desktop's bundled CLI):
    `C=$(ls ~/Library/Application\ Support/Claude/claude-code/*/*/claude.app/Contents/MacOS/claude | tail -1); "$C" plugin marketplace update jobsor; "$C" plugin update jobsor@jobsor`
 6. Send the zip to the owner. **The cloud only gets the new version after he uploads the zip on claude.ai** (Customize > Plugins).

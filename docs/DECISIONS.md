@@ -64,3 +64,12 @@ Newest last. Each line: the decision, the date, the reason. Add to it when the o
 - **No key anywhere:** the user signs in to gtm-api by OAuth. Claude itself still never opens linkedin.com; only gtm-api acts on LinkedIn.
 - **Until a profile says `Connected: yes (gtm-api)`, nothing goes on LinkedIn.** The first live test is 1 request to 1 person the owner picks,
   on Rahul's account, and needs the owner's yes.
+
+## 12 Dec 2026 (owner): public repo
+- **The plugin repo is public, with a complete README.** Reason: the owner wants JOBSOR findable and installable by anyone
+  (`/plugin marketplace add Varun20002/jobsor-plugin`, or the zip from Releases). The README is for users first, developers second.
+- **Private tools stay off GitHub and out of public text.** Local-only folders are listed in `.git/info/exclude`. Public files name
+  no private tool, machine, connector address or account. Notes about them are kept in local files that are not committed.
+- **Git history is not rewritten.** Earlier commits were scanned for keys and secret addresses and hold none; rewriting needs a
+  force-push, which the rules forbid.
+- **Each release also gets a GitHub release** (tag `v0.2.NN`, `jobsor.zip` attached) so the README's download link stays current.

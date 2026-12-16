@@ -1,12 +1,14 @@
-# JOBSOR plugin: where things stand (9 Dec 2026)
+# JOBSOR plugin: where things stand (16 Dec 2026)
 
 Read `CLAUDE.md` first (rules, layout, release steps). This page is the state of play and what is next. Decisions and their reasons are
 in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end of every session.
 
 ## Versions
-- **Plugin 0.2.61** (9 Dec 2026) is built in the repo, **not yet released** (no rsync, zip, commit or push done by the executor; Opus reviews first).
-  It adds LinkedIn through the gtm-api connector. **No real LinkedIn or gtm-api call has been made or tested** (all tests use fake calls);
-  the first live test is one connection request to one person the owner picks, on Rahul's account, and needs the owner's yes. Until a
+- **Repo is public** (github.com/Varun20002/jobsor-plugin, 12 Dec 2026): full `README.md`, top-level MIT `LICENSE`, description and topics set,
+  GitHub release `v0.2.61` carries `jobsor.zip`. Local-only folders are listed in `.git/info/exclude` and are never committed. Skills
+  refer only to "an email checker connector (a `verify_email` tool)" in general words.
+- **Plugin 0.2.61** (commit 5a76156, pushed 9 Dec 2026; zip sent; docs and README commit cb4bdc0, 12 Dec 2026) is released. It adds LinkedIn through the gtm-api connector. **No real LinkedIn or gtm-api call has been made or tested** (all tests use fake calls);
+  **whether Rahul has uploaded the zip and run `/jobsor:update` (steps `linkedin-061`, `tracker-061`) is not confirmed.** The first live test is one connection request to one person the owner picks, on Rahul's account, and needs the owner's yes. Until a
   profile says `Connected: yes (gtm-api)`, nothing goes on LinkedIn. gtm-api's real action names and its preview/confirm shape (the
   `commit_token` field) are taken from its published description, not yet seen live: the guard classifies actions by words in the name and
   refuses a confirm whose action it cannot tell.
