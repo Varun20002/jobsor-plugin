@@ -1,0 +1,24 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "jobsor",
+  "displayName": "JOBSOR",
+  "version": "0.2.65",
+  "description": "Job search for India that gets you to a person: finds fresh jobs, finds the hiring manager with proof they work there, writes a short researched message from your confirmed facts only, sends it from your Gmail or leaves a draft, and follows up until someone replies.",
+  "author": {
+    "name": "JOBSOR"
+  },
+  "license": "MIT",
+  "keywords": [
+    "job search",
+    "india",
+    "outreach",
+    "hiring manager",
+    "referral",
+    "resume"
+  ],
+  "suggestedPrompts": [
+    "Start JOBSOR",
+    "Set up JOBSOR with my resume",
+    "Run the JOBSOR round"
+  ]
+}

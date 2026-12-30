@@ -1,0 +1,36 @@
+{
+  "name": "jobsor",
+  "version": "0.2.65",
+  "description": "Job search for India that gets you to a person: finds fresh jobs, finds the hiring manager with proof they work there, writes a short researched message from your confirmed facts only, sends it from your Gmail or leaves a draft, and follows up until someone replies.",
+  "author": {
+    "name": "JOBSOR"
+  },
+  "license": "MIT",
+  "keywords": [
+    "job search",
+    "india",
+    "outreach",
+    "hiring manager",
+    "referral",
+    "resume"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "JOBSOR",
+    "shortDescription": "Finds jobs in India and the person to write to",
+    "longDescription": "Job search for India that gets you to a person: finds fresh jobs, finds the hiring manager with proof they work there, writes a short researched message from your confirmed facts only, sends it from your Gmail or leaves a draft, and follows up until someone replies.",
+    "developerName": "JOBSOR",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Start JOBSOR",
+      "Set up JOBSOR with my resume",
+      "Run the JOBSOR round"
+    ]
+  }
+}

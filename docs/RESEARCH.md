@@ -29,3 +29,15 @@ Findings that shaped decisions, so nobody repeats them. Newest last.
 2. Linked personal WhatsApp (WhatsApp Web protocol, e.g. OpenWA built in the main project, off): needs an always-on server holding
    each user's session behind a connector; against WhatsApp's rules, ban risk for messages to strangers, heavy privacy load.
 3. `wa.me/<number>?text=...` links in the report: free, official, the user taps Send. Best fit.
+
+## Other AI apps that can run JOBSOR (30 Dec 2026, official pages read; not tried with real accounts except the Codex install)
+- **ChatGPT/Codex:** `.codex-plugin/plugin.json`; marketplace file `.agents/plugins/marketplace.json` (Claude's is accepted too); hooks in Claude's format,
+  exit 2 blocks, the user must trust them; hooks do not run in ChatGPT web tasks; desktop scheduled tasks need the computer and app on.
+  https://developers.openai.com/plugins/build/plugins, https://learn.chatgpt.com/docs/hooks, https://learn.chatgpt.com/docs/automations
+- **Antigravity:** `.antigravity-plugin/plugin.json`, `mcp_config.json` (`serverUrl`), root `hooks.json`; a hook must exit 0 and print
+  `{"decision":"deny"}`, any other exit lets the call through; folder `~/.gemini/config/plugins/`; local automations need the app on; Remote Agents
+  (cloud; Google AI Pro/Ultra) do not carry local plugins. Marketplace has Gmail; whether it sends is not confirmed. Google's own Gmail MCP does send,
+  with an OAuth client the user makes. https://antigravity.google/docs/build-plugins/, /docs/hooks/, /docs/commands/automation/, /docs/remote-agents/
+- **Cursor:** `.cursor-plugin/plugin.json`, `mcp.json`, `hooks/hooks.json` version 1 with `failClosed`; folder `~/.cursor/plugins/local/`.
+  https://cursor.com/docs/reference/plugins
+- **Not possible:** the Gemini app and ChatGPT on web or phone (no check before a send, no files).

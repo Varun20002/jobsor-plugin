@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "exa": {
+      "url": "https://mcp.exa.ai/mcp"
+    },
+    "firecrawl": {
+      "url": "https://mcp.firecrawl.dev/v2/mcp-search"
+    },
+    "apify": {
+      "url": "https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper"
+    },
+    "gtm-api": {
+      "url": "https://mcp.gtm-api.com/mcp"
+    }
+  }
+}

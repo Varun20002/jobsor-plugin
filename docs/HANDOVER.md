@@ -7,6 +7,11 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
 - **Repo is public** (github.com/Varun20002/jobsor-plugin, 12 Dec 2026): full `README.md`, top-level MIT `LICENSE`, description and topics set,
   each GitHub release carries that version's `jobsor.zip` (latest: `v0.2.65`). Local-only folders are listed in `.git/info/exclude` and are never committed. Skills
   refer only to "an email checker connector (a `verify_email` tool)" in general words.
+- **Versions for other apps** (30 Dec 2026, made from 0.2.65; the Claude plugin itself did not change): ChatGPT desktop app/Codex, Google Antigravity,
+  Cursor. Generated from `plugins/jobsor` into `editions/`. **Tested:** 139 checks with made-up calls in each app's shape; a real Codex 0.164 run with a fake
+  model and a fake Gmail (11 skills, 4 connectors and the check load; with the check trusted a mail with no file was blocked and a good one passed;
+  untrusted, `ready` says off). **Not tested:** Antigravity and Cursor themselves, any real Gmail in the three apps, ChatGPT's own Gmail plugin (tool
+  names, attachments, sending in a scheduled run, whether the check sees its calls), schedules, a full round, Windows.
 - **Plugin 0.2.65** (30 Dec 2026) is the latest: six fixes from the 30 Dec audit (table below). **Unit tests only, no live round.** Whether gtm-api can
   withdraw a request is not seen live; the round has a fallback ("Not withdrawn").
 - **Plugin 0.2.64** (30 Dec 2026): LinkedIn wording and the 4-hour wait. **No real LinkedIn call has been made yet.**

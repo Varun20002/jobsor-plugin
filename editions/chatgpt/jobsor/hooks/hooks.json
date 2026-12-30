@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${PLUGIN_ROOT}/scripts/host_hook.py\" chatgpt tool",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

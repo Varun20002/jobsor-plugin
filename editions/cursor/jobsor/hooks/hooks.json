@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "command": "python3 -I \"${CURSOR_PLUGIN_ROOT}/scripts/host_hook.py\" cursor tool",
+        "timeout": 30,
+        "matcher": "MCP:(?!.*(send|reply|forward|call_tool))"
+      },
+      {
+        "type": "command",
+        "command": "python3 -I \"${CURSOR_PLUGIN_ROOT}/scripts/host_hook.py\" cursor tool",
+        "timeout": 30,
+        "matcher": "MCP:.*(send|reply|forward|call_tool)",
+        "failClosed": true
+      }
+    ]
+  }
+}

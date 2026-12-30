@@ -1,0 +1,16 @@
+{
+  "jobsor": {
+    "PreToolUse": [
+      {
+        "matcher": "call_mcp_tool|mcp_.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"./scripts/host_hook.py\" antigravity tool",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

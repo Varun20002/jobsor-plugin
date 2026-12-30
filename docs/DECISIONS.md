@@ -115,3 +115,13 @@ Newest last. Each line: the decision, the date, the reason. Add to it when the o
   because a cloud round starts with an empty disk; before this, three rounds could pick 9 jobs.
 - **A person named in a reply with no address** is looked up by JOBSOR when the sender does not answer in 3 days; sent only to a published or checked address.
 - **A LinkedIn job or post link counts as the job link; a profile link does not.** An email that says "attached" with no file is refused.
+
+## 30 Dec 2026 (owner): JOBSOR for ChatGPT, Antigravity and Cursor
+- The owner asked for JOBSOR in the paid tools people already have. **One source, generated versions:** `plugins/jobsor` stays the only copy edited by
+  hand; `tools/build_editions.py` swaps the Claude-only sentences and stops if one is missed.
+- **No safety check, no sending.** Before a send, `host_hook.py <app> ready` must say "guard: on", which it says only when the app itself ran the check on a
+  Gmail call in the last 30 minutes. Else drafts. Reason: ChatGPT runs a plugin's check only after the user trusts it, and the cloud versions of these
+  apps do not run it. A mark made at session start was dropped: it did not prove that the check before a send runs.
+- **The adapter fails closed for sends and open for everything else**, and leaves other apps' messages (Slack) alone.
+- **Files on the user's computer** (CSV tracker) in these apps: no online sheet is sure to be there. One app runs the round, or people get two mails.
+- **Cursor has no schedule** and no known Gmail, so there JOBSOR prepares and the user sends. **Indeed left out:** its connector address is for Claude.

@@ -1,0 +1,12 @@
+{
+  "name": "jobsor",
+  "interface": { "displayName": "JOBSOR" },
+  "plugins": [
+    {
+      "name": "jobsor",
+      "source": { "source": "local", "path": "./editions/chatgpt/jobsor" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}
