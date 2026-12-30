@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "command": "python3 -I \"${PLUGIN_ROOT}/skills/jobsor/scripts/host_hook.py\" copilot tool",
+        "timeoutSec": 30,
+        "timeout": 30
+      }
+    ]
+  }
+}

@@ -12,6 +12,11 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
   model and a fake Gmail (11 skills, 4 connectors and the check load; with the check trusted a mail with no file was blocked and a good one passed;
   untrusted, `ready` says off). **Not tested:** Antigravity and Cursor themselves, any real Gmail in the three apps, ChatGPT's own Gmail plugin (tool
   names, attachments, sending in a scheduled run, whether the check sees its calls), schedules, a full round, Windows.
+- **Four more apps** (30 Dec 2026, same 0.2.65): OpenClaw, GitHub Copilot (VS Code and CLI), Grok Bot, Manus. In these JOBSOR is one skill named `jobsor` that
+  opens its 11 pages. **Tested:** `test_editions.py` (290 checks); a real OpenClaw 2026.5.18 in a throwaway home with a fake model and fake Gmail: it
+  installs from the zip, the skill is listed, a mail with no file is blocked, a good one passes, and if the check cannot run only sends are stopped.
+  **Not tested:** VS Code, Copilot CLI, Grok Bot and Manus themselves (the install steps and menu names come from their docs), OpenClaw with a real model,
+  the connectors shipped in OpenClaw's manifest (older OpenClaw ignores them), any real Gmail, schedules, a full round, Windows.
 - **Plugin 0.2.65** (30 Dec 2026) is the latest: six fixes from the 30 Dec audit (table below). **Unit tests only, no live round.** Whether gtm-api can
   withdraw a request is not seen live; the round has a fallback ("Not withdrawn").
 - **Plugin 0.2.64** (30 Dec 2026): LinkedIn wording and the 4-hour wait. **No real LinkedIn call has been made yet.**

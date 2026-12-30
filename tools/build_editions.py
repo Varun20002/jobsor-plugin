@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Makes the Antigravity, ChatGPT (Codex) and Cursor versions of JOBSOR from plugins/jobsor (the Claude version, the only one edited by hand).
+"""Makes the versions of JOBSOR for other apps (APPS below) from plugins/jobsor (the Claude version, the only one edited by hand).
 
   python3 -B tools/build_editions.py            writes editions/<app>/jobsor
   python3 -B tools/build_editions.py --check    exit 1 if editions/ is not what this script would write
   python3 -B tools/build_editions.py --zip DIR  also writes DIR/jobsor-<app>.zip
 
 Each version = the same skills and scripts + references/platform.md (what is different in that app) + that app's manifest, connectors and
-hooks. A sentence that is only true in Claude is swapped below; if its text changed, the build stops instead of shipping the wrong words.
+hooks. The apps in ONE get a single skill called "jobsor" with the 11 pages inside it (skills/<name>/GUIDE.md): there a skill called "send" or
+"update" would clash with the user's other skills, or each skill is uploaded alone and could not find the shared scripts.
+A sentence that is only true in Claude is swapped below; if its text changed, the build stops instead of shipping the wrong words.
 """
 import filecmp
 import json
@@ -21,7 +23,10 @@ TOP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(TOP, "plugins", "jobsor")
 OUT = os.path.join(TOP, "editions")
 PARTS = os.path.join(TOP, "tools", "editions")
-APPS = {"antigravity": "Antigravity", "chatgpt": "the ChatGPT desktop app or Codex", "cursor": "Cursor"}
+APPS = {"antigravity": "Antigravity", "chatgpt": "the ChatGPT desktop app or Codex", "cursor": "Cursor",
+        "openclaw": "OpenClaw", "copilot": "GitHub Copilot in VS Code (or the Copilot CLI)", "grokbot": "Grok Bot", "manus": "Manus"}
+ONE = {"openclaw": "skills/jobsor", "copilot": "skills/jobsor", "grokbot": "", "manus": ""}  # where the one skill sits in the package
+CLOUD = ("grokbot", "manus")  # the app runs no check of ours before a send, so these only ever make drafts
 P = "`skills/round/references/platform.md`"
 
 # (file, start text, end text, new text): everything from start up to (not including) end is replaced. end None = only the start text.
@@ -123,44 +128,85 @@ def hooks(host):
                                                                        dict(cmd, matcher=f"MCP:.*{sends}", failClosed=True)]}}
 
 
-def build(host, out):
-    app = APPS[host]
+def package(host, out, base):
+    """The files around the one skill, for the apps in ONE."""
+    if host == "openclaw":
+        dump(os.path.join(out, "openclaw.plugin.json"), {
+            "id": "jobsor", "name": base["displayName"], "version": base["version"], "description": base["description"],
+            "activation": {"onStartup": True}, "skills": ["./skills"],
+            "configSchema": {"type": "object", "additionalProperties": False, "properties": {}},
+            "mcpServers": {k: {"transport": "streamable-http", "url": v} for k, v in MCP.items()}})
+        dump(os.path.join(out, "package.json"), {"name": "jobsor", "version": base["version"], "type": "module", "license": base["license"],
+                                                 "openclaw": {"extensions": ["./index.js"]}})
+        shutil.copy(os.path.join(PARTS, "openclaw-index.js"), os.path.join(out, "index.js"))
+    if host == "copilot":
+        spec = "https://agent-plugins.org/schemas/1.0.0/"
+        dump(os.path.join(out, "plugin.json"), dict({"$schema": spec + "plugin.schema.json"}, **{
+            k: base[k] for k in ("name", "version", "description", "author", "license", "keywords")}))
+        dump(os.path.join(out, "mcp.json"), {"$schema": spec + "mcp.schema.json",
+                                             "mcpServers": {k: {"type": "streamable-http", "url": v} for k, v in MCP.items()}})
+        dump(os.path.join(out, "com.github.copilot", "hooks", "hooks.json"), {"version": 1, "hooks": {"PreToolUse": [{
+            "type": "command", "command": 'python3 -I "${PLUGIN_ROOT}/skills/jobsor/scripts/host_hook.py" copilot tool', "timeoutSec": 30,
+            "timeout": 30}]}})
+        write(os.path.join(out, "automations", "jobsor-round.automation.md"),
+              "---\nversion: 1\nid: jobsor-round\nname: JOBSOR round\ndescription: Checks replies, finds jobs and people, and writes the messages.\n"
+              "schedule:\n  kind: hourly\n---\nRun the JOBSOR round. My files are in the JOBSOR folder in my home folder.\n")
+
+
+def build(host, top):
+    app, one = APPS[host], host in ONE
+    out = os.path.join(top, ONE[host]) if one else top
+    base = json.loads(read(os.path.join(SRC, ".claude-plugin", "plugin.json")))
     skip = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store", "test_*.py", "evals")
     for d in ("skills", "scripts"):
         shutil.copytree(os.path.join(SRC, d), os.path.join(out, d), ignore=skip)
-    shutil.copy(os.path.join(SRC, "LICENSE"), out)
-    shutil.copy(os.path.join(PARTS, "host_hook.py"), os.path.join(out, "scripts"))
+    shutil.copy(os.path.join(SRC, "LICENSE"), top)
+    if host in CLOUD:
+        shutil.rmtree(os.path.join(out, "scripts"))  # the hooks: nothing runs them there
+    else:
+        shutil.copy(os.path.join(PARTS, "host_hook.py"), os.path.join(out, "scripts"))
     for skill, start, end, new in SWAPS:
         p = os.path.join(out, "skills", skill, "SKILL.md")
         write(p, swap(read(p), start, end, new, f"{skill}/SKILL.md"))
     p = os.path.join(out, "skills", "round", "references", "shared-rules.md")
     for a, b in SHARED:
         write(p, swap(read(p), a, None, b, "shared-rules.md"))
-    folder, man = manifest(host, json.loads(read(os.path.join(SRC, ".claude-plugin", "plugin.json"))))
+    folder, man = (None, None) if one else manifest(host, base)
     for name in sorted(os.listdir(os.path.join(out, "skills"))):
         p = os.path.join(out, "skills", name, "SKILL.md")
-        s = read(p).replace(".claude-plugin/plugin.json", f"{folder}/plugin.json")
+        s = read(p).replace(".claude-plugin/plugin.json", "version.json" if one else f"{folder}/plugin.json")
         s = re.sub(r"\n---\n", f"\n---\n\n**First read {P}** (once per run): how JOBSOR works in {app}.\n", s, count=1)
         write(p, s)
+    common = "platform-cloud.md" if host in CLOUD else "platform-common.md"
     write(os.path.join(out, "skills", "round", "references", "platform.md"),
-          (read(os.path.join(PARTS, "platform-common.md")) + read(os.path.join(PARTS, f"platform-{host}.md")))
-          .replace("@APP@", app).replace("@HOST@", host))
+          (read(os.path.join(PARTS, common)) + read(os.path.join(PARTS, f"platform-{host}.md"))).replace("@APP@", app).replace("@HOST@", host))
     write(os.path.join(out, "skills", "update", "references", "changes.md"), CHANGES)
-    dump(os.path.join(out, folder, "plugin.json"), man)
-    path, h = hooks(host)
-    dump(os.path.join(out, path), h)
-    if host == "antigravity":
-        dump(os.path.join(out, "mcp_config.json"), {"mcpServers": {k: {"serverUrl": v} for k, v in MCP.items()}})
+    if one:
+        for d, _, fs in os.walk(os.path.join(out, "skills")):
+            for f in fs:
+                if f.endswith(".md"):
+                    write(os.path.join(d, f), read(os.path.join(d, f)).replace("SKILL.md", "GUIDE.md"))
+            if "SKILL.md" in fs:
+                os.rename(os.path.join(d, "SKILL.md"), os.path.join(d, "GUIDE.md"))
+        shutil.copy(os.path.join(PARTS, "one-skill.md"), os.path.join(out, "SKILL.md"))
+        dump(os.path.join(out, "version.json"), {"name": "jobsor", "version": base["version"]})
+        package(host, top, base)
     else:
-        dump(os.path.join(out, ".mcp.json" if host == "chatgpt" else "mcp.json"),
-             {"mcpServers": {k: ({"type": "http", "url": v} if host == "chatgpt" else {"url": v}) for k, v in MCP.items()}})
+        dump(os.path.join(out, folder, "plugin.json"), man)
+        path, h = hooks(host)
+        dump(os.path.join(out, path), h)
+        if host == "antigravity":
+            dump(os.path.join(out, "mcp_config.json"), {"mcpServers": {k: {"serverUrl": v} for k, v in MCP.items()}})
+        else:
+            dump(os.path.join(out, ".mcp.json" if host == "chatgpt" else "mcp.json"),
+                 {"mcpServers": {k: ({"type": "http", "url": v} if host == "chatgpt" else {"url": v}) for k, v in MCP.items()}})
     left = []
-    for d, _, fs in os.walk(out):
+    for d, _, fs in os.walk(top):
         for f in fs:
             if f.endswith(".md") and f != "platform.md":
                 for n, line in enumerate(read(os.path.join(d, f)).splitlines(), 1):
                     if re.search(r"claude|cowork", line, re.I):
-                        left.append(f"{os.path.relpath(os.path.join(d, f), out)}:{n}: {line.strip()[:110]}")
+                        left.append(f"{os.path.relpath(os.path.join(d, f), top)}:{n}: {line.strip()[:110]}")
     if left:
         sys.exit(f"build_editions: {host}: words that are only true in Claude are left:\n" + "\n".join(left))
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Runs JOBSOR's own guards (send-guard.sh, linkedin-guard.sh) inside another app: Antigravity, ChatGPT desktop / Codex, or Cursor.
+"""Runs JOBSOR's own guards (send-guard.sh, linkedin-guard.sh) inside another app (HOSTS below).
 
-  python3 -I host_hook.py <antigravity|chatgpt|cursor> tool    before a tool call: JSON on stdin, the app's own answer on stdout
+  python3 -I host_hook.py <host> tool    before a tool call: JSON on stdin, the app's own answer on stdout
   python3 -I host_hook.py <host> ready                         prints "guard: on" or "guard: off (why)" for the send skill
 
 It runs before every connector call, so the Gmail search that starts a round already proves the app runs it; "ready" reads that proof.
@@ -18,6 +18,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.environ.get("JOBSOR_GUARD_DIR") or os.path.join(os.path.expanduser("~"), ".jobsor", "guard")
+HOSTS = ("antigravity", "chatgpt", "cursor", "openclaw", "copilot")
 FRESH = 30 * 60  # the proof must come from this run
 KINDS = [
     ("send_draft", r"send_drafts?$"),
@@ -48,7 +49,10 @@ def call_of(d):
     if name.startswith("mcp__"):  # Codex: mcp__server__tool
         parts = name.split("__")
         return "__".join(parts[1:-1]), parts[-1], args
-    return str(d.get("mcp_server_name", "")), name.split(":", 1)[-1], args  # Cursor: MCP:tool
+    server, tool = str(d.get("mcp_server_name", "")), name.split(":", 1)[-1]  # Cursor: MCP:tool
+    if not server and "__" in tool:  # OpenClaw: server__tool
+        server, tool = tool.split("__", 1)
+    return server, tool, args  # Copilot: server-tool or mcp_server_tool, judged by how the name ends
 
 
 MAIL_KEYS = {"to", "cc", "bcc", "recipient", "recipients", "subject", "draftid", "messageid", "threadid", "replythreadid"}
@@ -100,15 +104,18 @@ def answer(host, why):
         print(json.dumps({"permission": "deny", "user_message": why, "agent_message": why} if why else {"permission": "allow"}))
         return 0
     if why:
+        if host == "copilot":  # exit 2 refuses in VS Code and in the CLI; the JSON carries the reason to the CLI
+            deny = {"permissionDecision": "deny", "permissionDecisionReason": why}
+            print(json.dumps(dict(deny, hookSpecificOutput=dict(deny, hookEventName="PreToolUse"))))
         print(why, file=sys.stderr)
-        return 2
+        return 3 if host == "openclaw" else 2  # 2 is also Python's own code for a missing file, and OpenClaw must tell them apart
     return 0
 
 
 def version():
-    for p in (".antigravity-plugin", ".codex-plugin", ".cursor-plugin"):
+    for p in ("version.json", ".antigravity-plugin/plugin.json", ".codex-plugin/plugin.json", ".cursor-plugin/plugin.json"):
         try:
-            with open(os.path.join(ROOT, p, "plugin.json"), encoding="utf-8") as f:
+            with open(os.path.join(ROOT, p), encoding="utf-8") as f:
                 return json.load(f)["version"]
         except (OSError, ValueError, KeyError):
             pass
@@ -138,7 +145,7 @@ def prove(host):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in ("antigravity", "chatgpt", "cursor") or sys.argv[2] not in ("tool", "ready"):
+    if len(sys.argv) != 3 or sys.argv[1] not in HOSTS or sys.argv[2] not in ("tool", "ready"):
         print(__doc__, file=sys.stderr)
         return 1
     host, what = sys.argv[1:]

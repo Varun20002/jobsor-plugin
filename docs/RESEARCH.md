@@ -40,4 +40,13 @@ Findings that shaped decisions, so nobody repeats them. Newest last.
   with an OAuth client the user makes. https://antigravity.google/docs/build-plugins/, /docs/hooks/, /docs/commands/automation/, /docs/remote-agents/
 - **Cursor:** `.cursor-plugin/plugin.json`, `mcp.json`, `hooks/hooks.json` version 1 with `failClosed`; folder `~/.cursor/plugins/local/`.
   https://cursor.com/docs/reference/plugins
+- **OpenClaw:** `openclaw.plugin.json` + `package.json` (`openclaw.extensions`) + `index.js` with `api.on("before_tool_call")` returning `{block, blockReason}`;
+  `hooks.json` from other apps' bundles is not run. The installer refuses a plugin that uses `child_process`; use
+  `api.runtime.system.runCommandWithTimeout`. Connector tools are named `server__tool`. https://docs.openclaw.ai/plugins/sdk-runtime
+- **GitHub Copilot:** Agent Plugins 1.0 (`plugin.json` with `$schema`, `mcp.json`, `com.github.copilot/hooks/hooks.json`, `automations/*.automation.md`); VS Code
+  ignores hook matchers; exit 2 blocks. https://code.visualstudio.com/docs/agents/reference/agent-plugin-reference
+- **Grok Bot:** cloud computer that keeps files, private skills, routines, Gmail app, custom connectors; no check before a send. https://docs.grok.com/grok-bot/overview
+- **Manus:** upload a skill as zip or folder, schedules, Gmail and Google Workspace connectors; the computer is per task; no check before a send. https://manus.im/docs
+- **Tsenta** (tsenta.com/mcp, /developers, /agents.md): one hosted MCP server (`api.tsenta.com/api/v1/mcp`), guides for ChatGPT, Claude, Cursor, Codex; also a
+  Chrome extension, phone apps, iMessage, WhatsApp and a paid developer API. It fills application forms; it does not write to people.
 - **Not possible:** the Gemini app and ChatGPT on web or phone (no check before a send, no files).

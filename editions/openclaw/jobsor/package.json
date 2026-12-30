@@ -1,0 +1,11 @@
+{
+  "name": "jobsor",
+  "version": "0.2.65",
+  "type": "module",
+  "license": "MIT",
+  "openclaw": {
+    "extensions": [
+      "./index.js"
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-"""Tests for the Antigravity, ChatGPT and Cursor versions: python3 -B tools/test_editions.py [folder with saved schemas]
+"""Tests for the versions for other apps: python3 -B tools/test_editions.py [folder with saved schemas]
 Nothing is sent: only the check that runs before a send is started, with made-up calls in each app's own shape."""
 import json
 import os
@@ -19,8 +19,13 @@ def ok(what, cond, note=""):
         print("FAIL", what, str(note)[:300])
 
 
+HOSTS = ("antigravity", "chatgpt", "cursor", "openclaw", "copilot")
+ONE = {"openclaw": "skills/jobsor", "copilot": "skills/jobsor", "grokbot": "", "manus": ""}
+
+
 def ed(host):
-    return os.path.join(TOP, "editions", host, "jobsor")
+    """The folder that holds skills/ and scripts/."""
+    return os.path.join(TOP, "editions", host, "jobsor", ONE.get(host, ""))
 
 
 def shape(host, server, tool, args):
@@ -29,6 +34,10 @@ def shape(host, server, tool, args):
             "ServerName": server, "ToolName": tool, "Arguments": args}}}
     if host == "chatgpt":
         return {"hook_event_name": "PreToolUse", "tool_name": f"mcp__{server}__{tool}", "tool_input": args}
+    if host == "openclaw":
+        return {"tool_name": f"{server}__{tool}", "tool_input": args}
+    if host == "copilot":
+        return {"hook_event_name": "PreToolUse", "tool_name": f"{server}-{tool}", "tool_input": args}
     return {"hook_event_name": "preToolUse", "tool_name": f"MCP:{tool}", "tool_input": args, "mcp_server_name": server}
 
 
@@ -47,13 +56,13 @@ def verdict(host, r):
     if host == "cursor":
         o = json.loads(r.stdout) if r.returncode == 0 else {}
         return r.returncode != 2 and o.get("permission") != "deny", o.get("agent_message", "")
-    return r.returncode != 2, r.stderr
+    return r.returncode != (3 if host == "openclaw" else 2), r.stderr
 
 
 BODY = "Hi Ravi,\nMy resume is attached. Job: https://zesty.com/careers/apm\nThanks"
 MAIL = {"to": "r@zesty.com", "subject": "Role at Zesty", "body": BODY, "attachments": [{"filename": "r.pdf", "content": "JVBERi0="}]}
 NOFILE = {k: v for k, v in MAIL.items() if k != "attachments"}
-for host in ("antigravity", "chatgpt", "cursor"):
+for host in HOSTS:
     with tempfile.TemporaryDirectory() as box:
         def go(server, tool, args, hour="11"):
             return verdict(host, run(host, "tool", shape(host, server, tool, args), box, hour))
@@ -93,19 +102,42 @@ for host in ("antigravity", "chatgpt", "cursor"):
         ok(host + " old proof is off", "guard: off" in run(host, "ready", "", box).stdout)
         json.dump(dict(d, version="0.0.1"), open(m, "w"))
         ok(host + " another version's proof is off", "guard: off" in run(host, "ready", "", box).stdout)
-    # Antigravity's eager name form, and arguments given as text
-    root = ed(host)
-    names = [f for d, _, fs in os.walk(root) for f in fs]
-    ok(host + " has no test files or caches", not [f for f in names if f.startswith("test_") or f.endswith(".pyc")])
-    man = json.load(open(os.path.join(root, {"antigravity": ".antigravity-plugin", "chatgpt": ".codex-plugin", "cursor": ".cursor-plugin"}[host],
-                                      "plugin.json")))
-    ok(host + " version is the Claude version's", man["version"] == json.load(open(os.path.join(TOP, "plugins/jobsor/.claude-plugin/plugin.json")))["version"])
-    ok(host + " has 11 skills", len(os.listdir(os.path.join(root, "skills"))) == 11)
-    for s in os.listdir(os.path.join(root, "skills")):
-        t = open(os.path.join(root, "skills", s, "SKILL.md")).read()
-        ok(f"{host} {s} starts with its front matter and points to platform.md", re.match(r"---\nname: " + s + r"\n[\s\S]*?\n---\n\n\*\*First read", t))
+VERSION = json.load(open(os.path.join(TOP, "plugins/jobsor/.claude-plugin/plugin.json")))["version"]
+MANIFEST = {"antigravity": ".antigravity-plugin/plugin.json", "chatgpt": ".codex-plugin/plugin.json", "cursor": ".cursor-plugin/plugin.json",
+            "openclaw": "openclaw.plugin.json", "copilot": "plugin.json", "grokbot": "version.json", "manus": "version.json"}
+for host in MANIFEST:
+    top, root = os.path.join(TOP, "editions", host, "jobsor"), ed(host)
+    names = [os.path.join(d, f) for d, _, fs in os.walk(top) for f in fs]
+    ok(host + " has no test files or caches", not [f for f in names if os.path.basename(f).startswith("test_") or f.endswith(".pyc")])
+    ok(host + " version is the Claude version's", json.load(open(os.path.join(top, MANIFEST[host])))["version"] == VERSION)
+    skills = os.listdir(os.path.join(root, "skills"))
+    ok(host + " has 11 skills", len(skills) == 11)
+    page = "GUIDE.md" if host in ONE else "SKILL.md"
+    for k in skills:
+        t = open(os.path.join(root, "skills", k, page)).read()
+        ok(f"{host} {k} starts with its front matter and points to platform.md", re.match(r"---\nname: " + k + r"\n[\s\S]*?\n---\n\n\*\*First read", t))
     pf = open(os.path.join(root, "skills/round/references/platform.md")).read()
-    ok(host + " platform page is filled in", "@" not in re.sub(r"jobsor@jobsor", "", pf) and f"host_hook.py {host} ready" in pf)
+    ok(host + " platform page is filled in", not re.search(r"@(APP|HOST)@", pf))
+    ok(host + " says how to check the guard, or never to send",
+       "do not send anything" in pf and "Never send" in pf if host in ("grokbot", "manus") else f"host_hook.py {host} ready" in pf)
+    if host in ONE:
+        ok(host + " has exactly one skill", len([f for f in names if f.endswith("SKILL.md")]) == 1)
+        main = open(os.path.join(root, "SKILL.md")).read()
+        head = re.match(r"---\nname: jobsor\ndescription: (.+)\n---\n", main)
+        ok(host + " skill's front matter is valid", head and len(head.group(1)) <= 1024 and ": " not in head.group(1))
+        ok(host + " skill lists every page", sorted(re.findall(r"`skills/([a-z-]+)/GUIDE.md`", main)) == sorted(skills))
+        ok(host + " no page still names SKILL.md", not [f for f in names if f.endswith("GUIDE.md") and "SKILL.md" in open(f).read()])
+    if host in ("grokbot", "manus"):
+        ok(host + " has no hook files", not [f for f in names if "guard" in f or "hook" in os.path.basename(f)])
+mk = json.load(open(os.path.join(TOP, ".github/plugin/marketplace.json")))["plugins"][0]
+ok("Copilot's marketplace points to its version", mk["version"] == VERSION and os.path.exists(os.path.join(TOP, mk["source"], "plugin.json")))
+with tempfile.TemporaryDirectory() as box:
+    for name in ("mcp_gmail_send_message", "gmail-send_message", "my-mail-send_email"):
+        r = run("copilot", "tool", {"tool_name": name, "tool_input": NOFILE}, box)
+        ok(f"copilot {name} is refused with the reason in both forms", r.returncode == 2 and "no file is attached" in r.stderr
+           and json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny")
+    for name in ("Bash", "Edit", "github-mcp-server-reply_to_comment", "send_to_terminal"):
+        ok(f"copilot {name} is left alone", run("copilot", "tool", {"tool_name": name, "tool_input": {"command": "ls", "body": "x"}}, box, "03").returncode == 0)
 with tempfile.TemporaryDirectory() as box:
     e = {"toolCall": {"name": "mcp_gmail_send_message", "args": json.dumps(NOFILE)}}
     ok("antigravity direct tool name is judged", not verdict("antigravity", run("antigravity", "tool", e, box))[0])
@@ -123,6 +155,10 @@ if len(sys.argv) > 1:
             return ""
         except jsonschema.ValidationError as x:
             return x.message
+    for schema, f in (("ap_plugin.json", "plugin.json"), ("ap_mcp.json", "mcp.json")):
+        if os.path.exists(os.path.join(sys.argv[1], schema)):
+            e = valid(schema, os.path.join(TOP, "editions/copilot/jobsor", f))
+            ok("Agent Plugins schema for " + f, not e, e)
     e = valid("s_ag.json", os.path.join(ed("antigravity"), ".antigravity-plugin/plugin.json"))
     ok("Antigravity's own manifest schema", not e, e)
 print(f"{n - bad} of {n} passed")

@@ -125,3 +125,14 @@ Newest last. Each line: the decision, the date, the reason. Add to it when the o
 - **The adapter fails closed for sends and open for everything else**, and leaves other apps' messages (Slack) alone.
 - **Files on the user's computer** (CSV tracker) in these apps: no online sheet is sure to be there. One app runs the round, or people get two mails.
 - **Cursor has no schedule** and no known Gmail, so there JOBSOR prepares and the user sends. **Indeed left out:** its connector address is for Claude.
+
+## 30 Dec 2026 (owner): more apps, after looking at Tsenta
+- The owner asked to look at Tsenta's integrations and add the apps that fit. Tsenta runs one hosted server that every app connects to; it has written
+  guides for ChatGPT, Claude, Cursor and Codex only. JOBSOR has no server and needs none: it ships a version per app. A hosted server would cost money
+  every month and would hold users' data, so it is not built.
+- **Added: OpenClaw, GitHub Copilot, Grok Bot, Manus.** They can run a skill with scripts, reach Gmail or save a draft, and keep a tracker.
+- **Grok Bot and Manus never send**, because they have no place to run our check before a send. Drafts only, whatever the user's profile says.
+- **One skill instead of eleven** in these four: "send", "update" or "start" would clash with the user's other skills, and Manus and Grok take one skill at a time.
+- **OpenClaw mail never goes through the `gog` command:** our check cannot see it, and Google stops AI agents using Gmail that way from 1 Feb 2027.
+- **Left out:** Gemini CLI (closed to personal plans, replaced by Antigravity), Meta Muse and Instinct (a user cannot add their own skill or connector),
+  Factory Droid (a coding tool with no Gmail). **Possible next:** Hermes Agent (it can block a send; same kind of user as OpenClaw).

@@ -77,10 +77,10 @@ Claude reads this file when a session starts in this folder. Read it fully, then
 3. Copy into the main folder and build the zip (the build checks that no skill description has angle brackets, which claude.ai refuses):
    - `rsync -a --delete --exclude evals --exclude '.DS_Store' /Users/varuna.r/jobsor-plugin/plugins/jobsor/ /Users/varuna.r/jobsor/plugin/jobsor/`
    - `cd /Users/varuna.r/jobsor && node scripts/build-plugin.mjs` -> `/Users/varuna.r/jobsor/plugin/jobsor.zip` (do not commit there)
-   - **Other apps** (ChatGPT/Codex, Antigravity, Cursor): `python3 -B tools/build_editions.py --zip <scratch folder>`, then `python3 -B
+   - **Other apps** (ChatGPT/Codex, Antigravity, Cursor, OpenClaw, GitHub Copilot, Grok Bot, Manus): `python3 -B tools/build_editions.py --zip <scratch folder>`, then `python3 -B
      tools/test_editions.py`. `editions/` is generated and committed: never edit it by hand. A Claude-only sentence added to a skill stops the build
-     until `SWAPS` in `tools/build_editions.py` says what the other apps read instead. Attach `jobsor-antigravity.zip`, `jobsor-chatgpt.zip` and
-     `jobsor-cursor.zip` to the same GitHub release. `.agents/plugins/marketplace.json` makes ChatGPT and Codex install `editions/chatgpt/jobsor`.
+     until `SWAPS` in `tools/build_editions.py` says what the other apps read instead. Attach all seven `jobsor-<app>.zip` files
+     to the same GitHub release, and set the new version in `.github/plugin/marketplace.json` too (Copilot CLI installs `editions/copilot/jobsor` from it). `.agents/plugins/marketplace.json` makes ChatGPT and Codex install `editions/chatgpt/jobsor`.
 4. Commit and push **this repo only**, message "JOBSOR plugin 0.2.NN: <what changed>". Then publish a GitHub release with the zip:
    `gh release create v0.2.NN /Users/varuna.r/jobsor/plugin/jobsor.zip --title "JOBSOR 0.2.NN" --notes "..."`. Keep the version in `README.md` current. The README is in simple, natural Indian English (owner, 30 Dec 2026): short sentences, no marketing lines, no test counts.
 5. Update the owner's local install (Claude desktop's bundled CLI):

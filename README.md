@@ -1,6 +1,6 @@
 # JOBSOR
 
-JOBSOR is a plugin for people looking for a job in India. It is made for Claude. There are also versions for ChatGPT, Google Antigravity and Cursor.
+JOBSOR is a plugin for people looking for a job in India. It is made for Claude. There are also versions for ChatGPT, Google Antigravity, Cursor, GitHub Copilot, OpenClaw, Grok Bot and Manus.
 
 When you apply on a portal, your resume goes into a pile with hundreds of others. A mail to the right person in the company has a better chance of being read. But finding that person, getting their email, writing to them and then remembering to follow up takes hours for every job. JOBSOR does this work for you.
 
@@ -62,7 +62,7 @@ Once they accept, it waits for about 4 hours and sends a short message. If they 
 /plugin install jobsor@jobsor
 ```
 
-**On ChatGPT, Antigravity or Cursor:** see [the steps below](#chatgpt-antigravity-and-cursor).
+**On ChatGPT, Antigravity, Cursor, GitHub Copilot, OpenClaw, Grok Bot or Manus:** see [the steps below](#other-apps).
 
 ## How to set it up
 
@@ -127,22 +127,25 @@ Claude already has an Apify connector in its list, but please don't use that one
 
 To check if it is working, type "is Apify ready for JOBSOR?" in the chat. If it is, JOBSOR will search LinkedIn jobs through it once every morning.
 
-## ChatGPT, Antigravity and Cursor
+## Other apps
 
-If you already pay for one of these, you can use JOBSOR there. These versions are new and we have not run them fully with real accounts yet. So please start with drafts, and read the first few mails before they go. If you have Claude, use that.
+If you already use one of these, you can use JOBSOR there. These versions are new and we have not run them fully with real accounts yet. So please start with drafts, and read the first few mails before they go. If you have Claude, use that.
 
-| | Claude | ChatGPT desktop app | Google Antigravity | Cursor |
-|---|---|---|---|---|
-| Runs every hour on its own | Yes | Yes, if the computer and the app are on | Yes, if the computer and the app are on | No, you start it |
-| Gmail | Yes | Yes, ChatGPT's own Gmail plugin | Yes, from its Marketplace | Only if you have a Gmail connector |
-| Sends mails on its own | Yes | ChatGPT may ask you before each mail | If its Gmail can send, else drafts | No, you send them |
-| Works on phone or website | Yes | No | No | No |
+| App | Runs on its own | Laptop closed | Mails |
+|---|---|---|---|
+| [ChatGPT desktop app](#chatgpt) | Yes, every hour | No | Sends, but may ask you before each one |
+| [Google Antigravity](#google-antigravity) | Yes, every hour | No | Sends if its Gmail can send, else drafts |
+| [Cursor](#cursor) | No, you start it | No | Drafts, and only if you have a Gmail connector |
+| [GitHub Copilot in VS Code](#github-copilot-in-vs-code) | Yes, every hour | No | Sends if you add a Gmail connector, else text you can paste |
+| [OpenClaw](#openclaw) | Yes, every hour | No, the computer where OpenClaw runs must be on | Sends if you add a Gmail connector, else text you can paste |
+| [Grok Bot](#grok-bot) | Yes | Yes | Drafts only. You send them from Gmail |
+| [Manus](#manus) | Yes | Yes | Drafts only. You send them from Gmail |
 
 Before you start:
 
-- You need a computer. We have tried it only on Mac. On Windows, expect drafts only.
-- You need Python 3. To check, open **Terminal**, type `python3 --version` and press Enter. If it shows a number like 3.12, you are fine. If not, install it from [python.org](https://www.python.org/downloads/).
 - Run JOBSOR in only one app. If two apps run it, the same person may get your mail twice.
+- Grok Bot and Manus work in the browser, so nothing is needed on your computer. For all the others you need a Mac. On Windows, expect drafts only.
+- For the others you also need Python 3. To check, open **Terminal**, type `python3 --version` and press Enter. If it shows a number like 3.12, you are fine. If not, install it from [python.org](https://www.python.org/downloads/).
 
 ### ChatGPT
 
@@ -184,7 +187,65 @@ Before you start:
 5. Start a new chat and type "start JOBSOR". Then type "set up JOBSOR" and attach your resume.
 6. Type "run the JOBSOR round" whenever you want a round.
 
-In all three, connect **Exa** and **Firecrawl** when JOBSOR asks. Your profile and tracker are kept in a folder named `JOBSOR` in your home folder.
+### GitHub Copilot in VS Code
+
+1. Install VS Code and sign in to GitHub Copilot.
+2. Download `jobsor-copilot.zip` from the [latest release](https://github.com/Varun20002/jobsor-plugin/releases/latest) and double-click it. You will get a folder named `jobsor`. Move it to **Documents** and keep it there.
+3. Click the folder once and press **Option + Cmd + C**. This copies its location.
+4. In VS Code, press **Cmd + Shift + P**, type "Install Plugin from Source" and press Enter. Paste the location and press Enter.
+5. Start a new chat and type "start JOBSOR". Then type "set up JOBSOR" and attach your resume.
+6. To run it every hour, open **Automations**, choose **JOBSOR round** under **Templates from Plugins**, tick **Enabled** and save. Keep VS Code open.
+
+Copilot has no Gmail of its own. If you do nothing, JOBSOR saves each message as a text file and you paste it in Gmail. If you want proper drafts and sending, ask JOBSOR "help me add Gmail". It takes around 15 minutes, one time.
+
+### OpenClaw
+
+1. You need OpenClaw already running on your computer. If you have an old version, type `openclaw update` in Terminal first.
+2. Download `jobsor-openclaw.zip` from the [latest release](https://github.com/Varun20002/jobsor-plugin/releases/latest). Keep it in **Downloads**.
+3. Open **Terminal**, paste this line and press Enter:
+
+   ```bash
+   openclaw plugins install ~/Downloads/jobsor-openclaw.zip
+   ```
+
+   If it says there is no such file, your browser has already opened the zip. Then use `~/Downloads/jobsor` in place of `~/Downloads/jobsor-openclaw.zip`.
+4. Then this one:
+
+   ```bash
+   openclaw gateway restart
+   ```
+
+5. Start a new chat with OpenClaw and type "start JOBSOR". Then type "set up JOBSOR" and send your resume.
+
+If you talk to OpenClaw on WhatsApp or Telegram, you can ask it to send you the JOBSOR report there. Gmail is the same as in Copilot: ask JOBSOR "help me add Gmail".
+
+### Grok Bot
+
+1. Open Grok Bot. It comes with some paid Grok plans.
+2. Click **Connect apps**, find **Gmail** and sign in.
+3. In **Connect apps**, choose **Add a custom connector**, then **Remote HTTPS**. Add this link: `https://mcp.exa.ai/mcp`. Do it once more with this link: `https://mcp.firecrawl.dev/v2/mcp-search`.
+4. Send this message to your Bot:
+
+   ```
+   Download https://github.com/Varun20002/jobsor-plugin/releases/latest/download/jobsor-grokbot.zip, unzip it in the shared workspace, and save it as a private skill called jobsor. Keep all the files.
+   ```
+
+5. Type "start JOBSOR". Then type "set up JOBSOR" and attach your resume.
+6. When it asks how often to run, start with three times a day. Every run uses some of your plan.
+
+### Manus
+
+1. Download `jobsor-manus.zip` from the [latest release](https://github.com/Varun20002/jobsor-plugin/releases/latest). Don't open it. If your browser opened it already, you will see a folder named `jobsor`. You can upload that folder.
+2. In Manus, open **Skills**, click **+ Add**, choose **Upload a skill** and select the file.
+3. Open **Connectors**, add **Gmail** and **Google Workspace**, and sign in. Your profile and tracker will be kept in your Google Drive.
+4. Start a new task and type "/jobsor set up JOBSOR". Attach your resume.
+5. To run it daily, open **Automations**, click **Create** and choose **Schedule**. JOBSOR will give you the text to paste.
+
+Every run uses Manus credits. See what the first run costs before you make it daily.
+
+### Good to know for all these apps
+
+Connect **Exa** and **Firecrawl** when JOBSOR asks. In the apps which run on your computer, your profile and tracker are kept in a folder named `JOBSOR` in your home folder.
 
 **To update on ChatGPT,** paste these two lines in Terminal, one after the other. Then trust the hook again and start a new chat:
 
@@ -195,7 +256,9 @@ In all three, connect **Exa** and **Firecrawl** when JOBSOR asks. Your profile a
 /Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex plugin add jobsor@jobsor
 ```
 
-**To update on Antigravity or Cursor,** download the new zip, replace the old `jobsor` folder with the new one, and open the app again.
+**To update on Antigravity, Cursor or Copilot,** download the new zip, replace the old `jobsor` folder with the new one, and open the app again.
+
+**To update on OpenClaw, Grok Bot or Manus,** type "update JOBSOR" and it will tell you the steps.
 
 ## Commands
 
@@ -224,7 +287,7 @@ You can talk to it normally, like "find jobs", "who is the hiring manager for th
 
 ## Your data
 
-JOBSOR has no server, and nothing comes to us. Your profile and tracker stay in your Claude account or your Google Drive (or on your computer, if you use another app), and your mails stay in your Gmail. The tracker does not store what is written in your mails.
+JOBSOR has no server, and nothing comes to us. Your profile and tracker stay in your Claude account or your Google Drive. If you use another app, they stay on your computer, or in Grok Bot's own workspace. Your mails stay in your Gmail. The tracker does not store what is written in your mails.
 
 To search, it sends things like a company name, a role or a person's name to Exa and Firecrawl. Other connectors get only what they need for their work, and only if you connect them.
 
