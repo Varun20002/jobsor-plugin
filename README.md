@@ -27,8 +27,20 @@ Version **0.2.63** · MIT licence · no server: everything stays in your own Cla
 | **Resume** | Makes a one-page PDF resume for each job, built only from your own resume lines. |
 | **Write** | Writes one of these: a researched pitch to a founder or hiring manager (from their recent posts and company news), a recruiter note, a peer or referral ask, a follow-up (its text depends on who the person is), a thank-you, or a reply. It uses only facts you confirmed, and checks every message in code before it can go out. |
 | **Send** | Sends from your Gmail within your daily limit (100 at most), 9 AM to midnight India time. If you choose drafts, it leaves Gmail drafts instead. Replies are always drafts for you to send. |
-| **Follow up and stop** | Follows up on a schedule. The moment **anyone** at a company replies, it stops everything to that company. |
+| **Follow up and stop** | Follows up by email on days 1, 2 and 4, with different text for each kind of person. The moment **anyone** at a company replies, it stops everything to that company. |
 | **Report** | Ends each round with a short report: what was sent, what needs you, and any problem. |
+
+### Who gets which message
+
+| Person | When JOBSOR writes to them | What the message does | Follow-ups |
+|---|---|---|---|
+| **Hiring manager or founder** | Confirmed as hiring for this job: they posted it, the job page names them, or a colleague named them | Names a problem from the post, gives one result of yours that fits, says where you would start, and asks for 15 minutes | Days 1 and 2 each add a new fact; day 4 is a polite close |
+| **Likely manager** | Nobody is confirmed. At most one per job: same function, above the job's level | The same pitch, but it also asks for the right person and never calls them the hiring manager | As above; day 4 asks for the right person's name and email |
+| **Recruiter** | They hire for this kind of role, or posted the job | The job, 2 to 4 matching points and your resume | A short fixed reminder |
+| **Peer** | A startup (up to 1,000 people) with no confirmed hiring manager | Asks for the name and email of the right person or HR | Each one makes the question easier to answer |
+| **Referrer** | An MNC, or a startup where the hiring manager is confirmed | Asks for a referral and makes it easy to say no | Day 1 gives two lines they can paste |
+
+If a reply gives someone's email, JOBSOR checks the address, then writes to that person. If it gives only a name, JOBSOR asks once for the email.
 
 ### LinkedIn (optional)
 If you connect the optional **gtm-api** connector, JOBSOR also sends LinkedIn connection requests and messages, but only for the best fits:
