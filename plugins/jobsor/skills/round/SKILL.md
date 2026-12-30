@@ -47,9 +47,13 @@ Classify each with `references/reply-rules.md` and act:
   once with find-email step 5 first: if it is invalid, do not send, send no thank-you saying you will write to them, set People Status "Address invalid" with a dated note
   and tell the user in the report; any other answer is handled as the send skill's address rules say. Then write one first message by who they
   are (write skill) and send it (send skill, no draft), and send the sender a short thank-you reply in the thread. If only a name is
-  given, do not guess or run find-email: send the sender one reply in the thread asking for the address, set the person's Status
+  given, do not guess or run find-email yet: send the sender one reply in the thread asking for the address, set the person's Status
   "Waiting for address" with Notes "Asked <sender> for the address <date>". When the sender answers with an address, treat it as row 10
-  again (first message sent, no second thank-you). No answer in 3 days: Status "No address given", stop, no follow-up to the sender.
+  again (first message sent, no second thank-you). No answer in 3 days: look for the address yourself: get their full
+  name and proof they work there now (find-people; the reply naming them is one proof), then run find-email steps 1 to 7. **Send only if the
+  address is `published`, `checked` or `checked (accept-all)`**: one first message by who they are, no second thank-you to the sender. Only an
+  unchecked guess: leave the message as a Gmail draft, Notes "Address not checked", and tell the user. Unsure who they are, or no address found:
+  Status "No address given", stop. Never a follow-up to the sender.
   If the sender's reply also asks something, make the reply draft instead, with the thank-you or address ask inside it. This contact is the one exception to "company
   replied stops all": they are written to, and followed up, even if the job is older than 3 days.
 - **"Not hiring", "not interested", "stop", "do not contact":** that person is "Do not contact" on every job; follow-ups to them stop.
@@ -64,47 +68,58 @@ Messages (Channel LinkedIn, Status Sent, today) against the profile's Requests a
 also refuses above those. If gtm-api refuses a limit, stop LinkedIn sends for this round, add one line to the report, and carry on with email.
 1. **Accept check:** read the user's sent invitations and connections through gtm-api (backup: Gmail mail from LinkedIn that says "accepted
    your invitation", read for the person's name only). A person with Status "Request sent" who accepted gets Status "Connected" and the
-   accept time in Notes: "Accepted 2026-12-30T10:40" (India time; the time gtm-api gives, else the time now, when JOBSOR first saw it).
+   accept time in Notes: "Accepted 2026-12-30T10:40" (India time; the time gtm-api gives, else the time now, when JOBSOR first saw it), and the
+   Connection request row's Status becomes "Accepted". Someone already emailed (Status Contacted) who accepts: the same note and row, but the
+   Status stays Contacted (step 4b decides).
 2. **Message 4 hours after the accept:** take every person with Status Connected and no LinkedIn message sent yet (from this round or an
    earlier one). Run `python3 -I <this skill's folder>/scripts/jobsor.py accept-wait` with `{"people": [{"id", "accepted"}]}` on stdin (the
    time in Notes; no time there: write the time now). `send` false: leave them for a later round. `send` true (and no reply from the company): write the LinkedIn version of
    their message (write skill: the same pitch or peer ask as the email, no subject, about 600 characters at most, the job or post link,
    opening "Thanks for connecting.", "Happy to share my resume.", never "attached") and send it through the send skill, within the messages a day. Messages row: type
    as the email would be, Channel LinkedIn. Person Status "Contacted".
-3. **No accept in 3 days:** a person with Status "Request sent" for 3 days or more: if they have a sendable email (published, checked,
-   checked (accept-all) or guessed and checked), write and send the normal email (Channel Email on the new row and the person's Channel
-   becomes Email); the request stays open. Without a sendable email, do nothing now: the job follows its normal 3-day rule.
+3. **No accept in 3 days: close the request, then email.** A person with Status "Request sent" for 3 days or more who has a sendable email
+   (published, checked, checked (accept-all) or guessed and checked): first withdraw the request through gtm-api. Confirmed: the request row
+   becomes "Cancelled", the person "Not accepted", the person's Channel Email, and the normal email goes in this same round. Not confirmed: no
+   email this round, note "Withdraw failed <date>", try once more next round; if that fails too, the request row becomes "Not withdrawn" and
+   the email goes. The same for anyone already emailed whose request row is still "Sent" (from an older version): withdraw it before their
+   next follow-up. Without a sendable email, leave the request open: the job follows its normal 3-day rule.
 4. **Follow-ups:** a person who is Connected and was messaged on LinkedIn, no reply after 3 to 4 days, with fewer than 2 LinkedIn follow-ups:
    send that person's follow-up 1 or 2 (followups.md; never 3) as a LinkedIn message (same message check, channel linkedin), within the messages a day. After 2
    follow-ups with no reply, the person is done; the job's Status becomes "No response" when every person on it is done.
+4b. **Accepted after we emailed them** (request row "Accepted" or "Not withdrawn" and now a connection, person emailed): nothing on LinkedIn while
+   their email follow-ups are going. Once those are finished with no reply, `one-channel` (send skill) with via "linkedin" answers type
+   `linkedin-late`, 3 days after the last email: send that one short fixed message (write skill), Messages type LinkedIn message, Next
+   follow-up blank. Never a follow-up to it. Until it is sent this person is not done, so the job does not become "No response" yet.
 5. **LinkedIn replies:** read the user's LinkedIn inbox through gtm-api for new messages from the people on the Messages rows (the
    thread id is in the row's Gmail id). A reply from anyone at a company stops the job exactly as an email reply does (section 1: the same
    rows, the same stop, a reply draft for the user, never answered by JOBSOR). Their LinkedIn rows with Status Sent become Replied.
-6. **Cleanup:** a person with Status "Request sent" for 21 days or more: withdraw the request through gtm-api (so few stay pending),
-   set Status "Not accepted" with a dated note. Their email, if not yet sent, is allowed again from the normal rules.
+6. **Cleanup:** every Connection request row still "Sent" or "Not withdrawn" after 21 days, whatever the person's Status: withdraw the request through
+   gtm-api (so few stay pending), the row becomes "Cancelled", and a person still at "Request sent" becomes "Not accepted" with a dated note. Their email, if not yet sent, is allowed again from the normal rules.
 Every step writes only links, names, titles and dates, never message text.
 
 ## 2. Follow-ups due
-For every Sent message whose Next follow-up date has come, check `skills/write/references/followups.md` rules (via the write skill): no
-reply from the company, fewer than 3 follow-ups so far, 9 AM to 12 midnight in the recipient's time (any day of the week). Write the
+For every Sent **email** (Messages Channel Email or blank; LinkedIn rows belong to section 1b only) whose Next follow-up date has come, check `skills/write/references/followups.md` rules (via the write skill): no
+reply from the company, `one-channel` says ok for via "email" (send skill), fewer than 3 follow-ups so far, 9 AM to 12 midnight in the recipient's time (any day of the week). Write the
 text for that person and number as followups.md says (a manager or likely follow-up 1 or 2 from a fact not used before; the rest fixed),
 then hand to send.
 
-## 3a. Today's top jobs (the first round after 9 AM each India day; later rounds reuse the day's list)
+## 3a. Today's top jobs (every round; the day's jobs stay fixed)
 Run `python3 -I <this skill's folder>/scripts/jobsor.py top-jobs` with the tracker's jobs as JSON on stdin: `{"jobs": [{"id", "match" (the number
-in Match), "posted" (Posted date, else the date found), "status", "size", "source", "next_step", "linkedin_sent" (true if the job already has a
-LinkedIn connection request row)}]}`. It keeps the day's list in `~/.jobsor/top-jobs.json`: the top 3 jobs with Match 75 or more, 3 days
+in Match), "posted" (Posted date, else the date found), "status", "size", "source", "next_step", "rank" (the Rank
+cell exactly as it is, on every job that has one, contacted or answered ones too)}]}`. It picks the top 3 jobs with Match 75 or more, 3 days
 old or less, Status Found, Contacting or Waiting for email, best Match first (ties: newer, then a hiring post). A pasted or chosen job
-(Source "Pasted link", or Next step "Chosen by you") counts whatever its Match. A better job found later in the day takes a slot only
-while that slot's job has no LinkedIn request sent yet. Write each job's `label` ("Top 1 (9 Dec)") in the Jobs tab's Rank column and blank the old
-ones. No job at 75 or more: no top jobs today, LinkedIn sends nothing, the people stay on Gmail (the response says "none"). This only
+(Source "Pasted link", or Next step "Chosen by you") counts whatever its Match. **Once picked, a job is one of the day's 3 until midnight**,
+even when it is contacted, answered or closed; a later job only fills a slot nobody has had that day. Write each job's `label` ("Top 1 (9 Dec)")
+in the Jobs tab's Rank column **right away, before any LinkedIn send**, and blank older days' labels: that column is the memory, since a cloud
+round starts with an empty disk. If it cannot be written, send nothing on LinkedIn this round. No job at 75 or more: no top jobs today, LinkedIn sends nothing, the people stay on Gmail (the response says "none"). This only
 ranks; every job with Match 50 or more is still contacted by email as section 3 says.
 After find-people (section 3), run `jobsor.py channel` for the people still "To contact": stdin
-`{"top": <the top-jobs "top" list>, "people": [{"id", "job", "contact_as", "confidence" (the People tab's number), "linkedin"}], "linkedin": {"connected", "requests_a_day"} (from the
+`{"top": <the top-jobs "top" list>, "people": [{"id", "job", "contact_as", "confidence" (the People tab's number), "linkedin", "channel" (their Channel cell), "posted" (their job's Posted date)}], "linkedin": {"connected", "requests_a_day"} (from the
 profile), "counts": {"requests_today": today's LinkedIn connection request rows}}`. Write each person's `channel` into the People tab's
 Channel column. **Email:** the normal email steps. **LinkedIn:** send the connection request through the send skill (a note only with
 Premium, checked as type linkedin-note; Status "Request sent"; Messages row type Connection request, Channel LinkedIn); no email to this person
-today. **LinkedIn tomorrow:** nothing today; run `channel` again for these people first thing tomorrow. One person, one channel at a time.
+today. **LinkedIn tomorrow:** nothing today; run `channel` again for these people first thing tomorrow (they keep their turn while the job is 3 days old or
+less, though tomorrow has its own top 3). One person, one channel at a time: `one-channel` (send skill) must say ok before any send.
 Recruiters, referrers, likely managers and company inboxes are always Email.
 
 ## 3. New jobs (every round)

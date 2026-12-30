@@ -105,3 +105,13 @@ Newest last. Each line: the decision, the date, the reason. Add to it when the o
 - **"Thanks for connecting." only when true:** code requires it after an accepted request and refuses it for someone who was already a
   connection, and in any email.
 - **Unchanged:** who goes on LinkedIn (confirmed managers, founders and peers at the day's top 3 jobs, confidence 80+), 5 requests and 10 messages a day.
+
+## 30 Dec 2026 (owner): fixes from the audit, 0.2.65
+- **Never the same person on both channels at once.** This replaces "the request stays open" (0.2.61): after 3 days with no accept the request is
+  withdrawn first, then the email goes. Checked by code (`jobsor.py one-channel`) over all of the person's rows, on any job.
+- **A late accept gets one short LinkedIn message** (fixed text), 3 days after the last email and only when the email follow-ups are over. The 3 days are
+  a judgement, not measured.
+- **The day's 3 top jobs are fixed.** This replaces "a better job takes a slot with no request sent" (0.2.61). The tracker's Rank column is the memory,
+  because a cloud round starts with an empty disk; before this, three rounds could pick 9 jobs.
+- **A person named in a reply with no address** is looked up by JOBSOR when the sender does not answer in 3 days; sent only to a published or checked address.
+- **A LinkedIn job or post link counts as the job link; a profile link does not.** An email that says "attached" with no file is refused.

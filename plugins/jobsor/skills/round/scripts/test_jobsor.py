@@ -210,26 +210,42 @@ c, d, _ = top("2026-12-05", [J("P1", 40, "2026-12-05", source="Pasted link"), J(
 check(ids(d) == ["P3", "P1", "P2"], "chosen jobs come first, whatever their Match, 3 slots %s" % ids(d))
 c, d, _ = top("2026-12-06", [J("P1", 40, "2026-12-06", source="Pasted link"), J("P5", 20, "2026-12-06")])
 check(ids(d) == ["P1"], "chosen below 75 still counts")
-# a fixed day: a later better job takes a slot only while that slot's job has no request sent
+# a fixed day (0.2.65): once picked, the 3 jobs stay, whatever happens to them, and no later job takes a slot
 day = "2026-12-07"
-c, d, _ = top(day, [J("F1", 90, day), J("F2", 80, day), J("F3", 76, day)])
-check(ids(d) == ["F1", "F2", "F3"], "day start")
-c, d, _ = top(day, [J("F1", 90, day), J("F2", 80, day), J("F3", 76, day), J("F4", 85, day)], "15:00")
-check(ids(d) == ["F1", "F4", "F2"], "later better job takes the lowest open slot %s" % ids(d))
-c, d, _ = top(day, [J("F1", 90, day), J("F2", 80, day, linkedin_sent=True), J("F3", 76, day), J("F4", 85, day), J("F5", 95, day)], "18:00")
-check(ids(d) == ["F5", "F1", "F2"] or ids(d)[-1] == "F2", "job with a request sent keeps its slot %s" % ids(d))
-c, d, _ = top(day, [J("F1", 90, day, linkedin_sent=True), J("F2", 80, day, linkedin_sent=True), J("F6", 99, day)], "19:00")
-check(ids(d) == ["F6", "F1", "F2"], "a freed slot goes to the best job %s" % ids(d))
-c, d, _ = top(day, [J("F1", 90, day, linkedin_sent=True), J("F2", 80, day, linkedin_sent=True), J("F6", 99, day, linkedin_sent=True),
-                    J("F7", 99.5, day)], "20:00")
-check(set(ids(d)) == {"F1", "F2", "F6"}, "all slots locked %s" % ids(d))
+c, d, _ = top(day, [J("F1", 90, day), J("F2", 80, day)])
+check(ids(d) == ["F1", "F2"], "day start")
+c, d, _ = top(day, [J("F1", 90, day), J("F2", 80, day), J("F4", 99, day)], "15:00")
+check(ids(d) == ["F1", "F2", "F4"], "an empty slot is filled, the picked ones keep their place %s" % ids(d))
+c, d, _ = top(day, [J("F1", 90, day, "Contacted"), J("F2", 80, day, "Replied"), J("F4", 99, day, "Contacted"), J("F5", 98, day), J("F6", 97, day)], "18:00")
+check(ids(d) == ["F1", "F2", "F4"], "contacted or replied jobs keep their slots %s" % ids(d))
+c, d, _ = top(day, [J("F5", 98, day)], "19:00")
+check(ids(d) == ["F1", "F2", "F4"], "a picked job left out of the input keeps its slot %s" % ids(d))
 c, d, _ = top("2026-12-08", [J("F6", 99, "2026-12-08")])
 check(ids(d) == ["F6"], "new day starts fresh")
-# a saved job that got a reply frees its slot
+
+
+# the cloud: an empty disk each round; the tracker's Rank column is the memory
+def cloud(day, jobs, hour="10:00"):
+    f = os.path.join(HOME, ".jobsor", "top-jobs.json")
+    if os.path.exists(f):
+        os.remove(f)
+    return top(day, jobs, hour)[1]
+
+
 day = "2026-12-10"
-top(day, [J("R1", 90, day), J("R2", 80, day)])
-c, d, _ = top(day, [J("R1", 90, day, "Replied", linkedin_sent=True), J("R2", 80, day), J("R3", 77, day)], "16:00")
-check(ids(d) == ["R2", "R3"], "replied job frees its slot")
+nine = [J("C%d" % i, 96 - i, day) for i in range(1, 10)]
+picked = set()
+for hour in ("09:10", "10:10", "11:10", "15:10"):
+    d = cloud(day, nine, hour)
+    picked |= set(ids(d))
+    for t in d["top"]:
+        row = next(x for x in nine if x["id"] == t["id"])
+        row["rank"], row["status"] = t["label"], "Contacted"
+check(picked == {"C1", "C2", "C3"}, "4 cloud rounds pick 3 jobs in all %s" % picked)
+d = cloud("2026-12-11", nine)
+check(ids(d) == ["C4", "C5", "C6"], "yesterday's ranks do not count today %s" % ids(d))
+d = cloud(day, [J("K1", 80, day, "Contacted", rank="Top 2 (10 Dec)"), J("K2", 95, day)])
+check(ids(d) == ["K1", "K2"], "one ranked job, two free slots %s" % ids(d))
 c, _, _ = run(["top-jobs", "--now", "2026-12-10T10:00"], "not json")
 check(c == 2, "top-jobs bad input")
 c, _, _ = run(["top-jobs", "--now", "bad"], "{}")
@@ -287,6 +303,52 @@ c, d, m = chan([PE("L1", "J1", "Likely manager", 95)])
 check(m == {"L1": "Email"} and d["requests_left"] == 5, "likely manager is email %s" % m)
 c, _, _ = run(["channel"], "not json")
 check(c == 2, "channel bad input")
+# someone told "LinkedIn tomorrow" keeps their turn the next day while the job is fresh
+W = dict(PE("W1", "J8", "Hiring manager", 90), channel="LinkedIn tomorrow", posted="2026-12-07")
+c, d, m = chan([PE("d", "J1", "Founder", 99), W], used=4)
+check(m == {"W1": "LinkedIn", "d": "LinkedIn tomorrow"}, "waited since yesterday, goes first %s" % m)
+c, d, m = chan([dict(W, posted="2026-12-05")])
+check(m == {"W1": "Email"}, "waited but the job is too old %s" % m)
+c, d, m = chan([dict(W, channel="Email")])
+check(m == {"W1": "Email"}, "not waiting: only today's top jobs %s" % m)
+
+
+# one-channel (0.2.65): never email and LinkedIn at the same time
+def M(ch, typ="Pitch", status="Sent", sent="2026-12-20", nxt=""):
+    return {"channel": ch, "type": typ, "status": status, "sent": sent, "next_follow_up": nxt}
+
+
+def one(via, status="", rows=(), now="2026-12-30T10:00"):
+    c, d, _ = run(["one-channel", "--now", now], json.dumps({"people": [{"id": "P1", "via": via, "status": status, "messages": list(rows)}]}))
+    check(c == (0 if d["people"][0]["ok"] else 3), "one-channel exit code")
+    return d["people"][0]
+
+
+REQ = M("LinkedIn", "Connection request")
+check(one("email", "To contact")["ok"] and one("request", "To contact")["ok"], "nothing sent yet: either")
+check(not one("email", "Request sent", [REQ])["ok"], "request open: no email")
+check(not one("email", "Contacted", [REQ, M("Email", nxt="2026-12-30")])["ok"], "request still open from an older version: no email follow-up yet")
+check(one("email", "Not accepted", [dict(REQ, status="Cancelled")])["ok"], "request withdrawn: email")
+check(one("email", "Not accepted", [dict(REQ, status="Not withdrawn")])["ok"], "could not be withdrawn: email")
+check(not one("email", "Connected", [dict(REQ, status="Accepted")])["ok"], "accepted: no email")
+check(not one("email", "Contacted", [M("LinkedIn")])["ok"], "written to on LinkedIn: no email follow-up")
+check(one("email", "Contacted", [M("Email", nxt="2026-12-30")])["ok"], "email follow-up")
+check(one("email", "Contacted", [M("", nxt="2026-12-30")])["ok"], "a blank channel is email")
+check(not one("request", "Contacted", [M("Email")])["ok"], "emailed: no request")
+check(not one("request", "Draft made", [M("Email", status="Draft ready")])["ok"], "an email draft waits: no request")
+check(one("request", "To contact", [M("Email", status="Bounced")])["ok"], "a bounced email reached nobody")
+check(not one("request", "Request sent", [REQ])["ok"], "no second request")
+check(one("linkedin", "Connected", [dict(REQ, status="Accepted")]) == {"id": "P1", "via": "linkedin", "ok": True, "why": "ok"}, "normal LinkedIn message")
+check(one("linkedin", "Contacted", [M("LinkedIn")])["ok"], "LinkedIn follow-up")
+check(not one("linkedin", "Contacted", [M("Email", nxt="2026-12-31")])["ok"], "email follow-ups still going")
+check(not one("linkedin", "Contacted", [M("Email", sent="2026-12-28")])["ok"], "last email 2 days ago")
+check(not one("linkedin", "Contacted", [M("Email", sent="last week")])["ok"], "unreadable date")
+check(one("linkedin", "Contacted", [M("Email", sent="2026-12-27 10:00")]).get("type") == "linkedin-late", "emails finished 3 days ago: the one message")
+check(not one("linkedin", "Contacted", [M("Email"), M("LinkedIn")])["ok"], "only one late message, no follow-up to it")
+check(not one("linkedin", "Contacted", [M("Email", status="Replied")])["ok"], "they replied")
+for bad_in in ("not json", json.dumps({"people": [{"id": "P1", "via": "email"}]}), json.dumps({"people": [{"id": "P1", "via": "sms", "messages": []}]})):
+    c, _, _ = run(["one-channel"], bad_in)
+    check(c == 2, "one-channel bad input")
 # accept-wait: the first LinkedIn message goes 4 hours after the accept
 def wait(accepted, now):
     c, d, _ = run(["accept-wait", "--now", now], json.dumps({"people": [{"id": "P1", "accepted": accepted}]}))

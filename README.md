@@ -12,7 +12,7 @@ JOBSOR is a Claude plugin. Each round it:
 
 You set it up once. After that it runs every hour on a schedule, even with your laptop closed, and reports what it did.
 
-Version **0.2.64** · MIT licence · no server: everything stays in your own Claude account and your own Gmail.
+Version **0.2.65** · MIT licence · no server: everything stays in your own Claude account and your own Gmail.
 
 ---
 
@@ -40,18 +40,18 @@ Version **0.2.64** · MIT licence · no server: everything stays in your own Cla
 | **Peer** | A startup (up to 1,000 people) with no confirmed hiring manager | Asks for the name and email of the right person or HR | Each one makes the question easier to answer |
 | **Referrer** | An MNC, or a startup where the hiring manager is confirmed | Asks for a referral and makes it easy to say no | Day 1 gives two lines they can paste |
 
-If a reply gives someone's email, JOBSOR checks the address, then writes to that person. If it gives only a name, JOBSOR asks once for the email.
+If a reply gives someone's email, JOBSOR checks the address, then writes to that person. If it gives only a name, JOBSOR asks once for the email; with no answer in 3 days, it looks for the address itself and writes only if it is published or checked.
 
 ### LinkedIn (optional)
 If you connect the optional **gtm-api** connector, JOBSOR also sends LinkedIn connection requests and messages, but only for the best fits:
-- only the **day's top 3 jobs** (Match 75 or more);
+- only the **day's top 3 jobs** (Match 75 or more), fixed for the day once picked;
 - only to **hiring managers and peers it is sure of** (confidence 80 or more, scored in code);
 - at most **5 requests and 10 messages a day**;
 - never InMail, posts, comments or reactions.
 
 When someone accepts, JOBSOR waits about 4 hours, then sends a short message: it thanks them for connecting, then makes the same pitch or peer ask as the email, in 600 characters or less. It follows up at most twice, 3 to 4 days apart.
 
-Recruiters, referrers and likely managers stay on email. If a request is not accepted in 3 days, the person gets an email instead.
+Recruiters, referrers and likely managers stay on email. **Nobody is contacted on both at the same time:** if a request is not accepted in 3 days, JOBSOR withdraws it, then sends the email. If someone accepts after being emailed, they get one short LinkedIn message, only once the email follow-ups are over.
 
 > LinkedIn's User Agreement forbids automation, so connecting LinkedIn carries a small risk to your account. Leave it off if you do not want that risk. JOBSOR works fully on email alone.
 
@@ -184,7 +184,7 @@ python3 -I skills/find-people/scripts/test_fit.py
 python3 -I scripts/test_linkedin_guard.py
 ```
 
-At 0.2.64 these are 110, 250, 185 and 134 tests, all passing. Release steps and working rules are in [`CLAUDE.md`](CLAUDE.md); where things stand is in [`docs/HANDOVER.md`](docs/HANDOVER.md); what was decided and why is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+At 0.2.65 these are 160, 278, 185 and 134 tests, all passing. Release steps and working rules are in [`CLAUDE.md`](CLAUDE.md); where things stand is in [`docs/HANDOVER.md`](docs/HANDOVER.md); what was decided and why is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## Licence
 

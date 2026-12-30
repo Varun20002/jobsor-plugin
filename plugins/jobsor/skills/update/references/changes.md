@@ -308,3 +308,12 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
   template text; if the user changed that line, show both and ask. Skip silently if templates-063 just wrote it. Say in one line that it changed.
 - Note: LinkedIn messages now open "Thanks for connecting.", go about 4 hours after the person accepts, and the second (last) follow-up closes
   politely. Who gets LinkedIn and the daily limits are unchanged. Email messages are unchanged.
+
+## 0.2.65
+- Note: jobs found on LinkedIn (a job or a post link) are no longer refused when the email is sent. An email that says the resume is attached is
+  refused when no file is attached.
+- Note: the day's top 3 jobs are fixed once picked and kept in the tracker's Rank column, so later rounds never pick more than 3 a day.
+- Note: nobody is contacted by email and LinkedIn at the same time (checked by code). After 3 days with no accept the LinkedIn request is withdrawn
+  first, then the email goes. Someone who accepts after being emailed gets one short LinkedIn message, only after the email follow-ups end.
+- Note: when a reply names a person with no email and the sender does not answer in 3 days, JOBSOR looks for the address itself and writes only
+  if it is published or checked.

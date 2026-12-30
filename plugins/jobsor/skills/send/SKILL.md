@@ -14,10 +14,16 @@ Read the profile's Sending section (mode: send for me unless it says drafts; dai
 2. **Address:** `published`, `checked`, `checked (accept-all)` or `guessed (not checked)` (no check was possible) may be sent. Before
    sending to a guess, run find-email step 5 on it. An address a checker said is invalid is never sent; a hook refuses it.
    **Draft instead of send** (the message stays "Draft ready" with a Gmail draft, Notes says why) when: the address is `guessed (checker
-   offline)`, or a connected email checker is offline now (check it once per run with its status tool before the first send). A later run sends
+   offline)`, or a connected email checker is offline now (check it once per run with its status tool before the first send), or the person was only named in a reply
+   (no address given there) and their address is an unchecked guess: that one is sent only after a checker calls it valid or accept-all. A later run sends
    that draft once the reason is gone (see "A message that already has a Gmail draft").
 3. **Not twice:** no message of the same type to the same person for the same job was already sent (look at Messages and at Gmail's Sent).
-4. **Cap and hours** (send mode): fewer than the daily cap sent today (count the Messages rows Sent today), and the time is between 9 AM and
+4. **One channel at a time (code):** before every first message, follow-up and connection request run
+   `python3 -I <round skill folder>/scripts/jobsor.py one-channel` with `{"people": [{"id", "via": "email", "request" or "linkedin", "status" (People
+   Status), "messages": [{"type", "channel", "status", "sent", "next_follow_up"}]}]}` on stdin. `messages` is every Messages row of this person **on
+   any job** (the same person is the same LinkedIn link or email, also under another Person ID). `ok` false: do not send; `why` says what to do
+   first. Not run for the redirect thank-you and address ask.
+5. **Cap and hours** (send mode): fewer than the daily cap sent today (count the Messages rows Sent today), and the time is between 9 AM and
    12 midnight India time.
 
 ## The address is the tracker's address
@@ -36,7 +42,9 @@ can be made, attach the original resume file from the profile and add the note "
 the same thread and attach nothing. Filename `<Name>_Resume_<Company>.pdf`, type `application/pdf`. How to attach:
 - In Cowork or Claude Code: a file reference, `sha256:<hash>:<full path>` (hash from `shasum -a 256 "<path>"`).
 - On claude.ai (web, mobile, cloud schedule): the file's base64 as the attachment content (`base64 -w0 "<path>"`; the PDF is a few KB).
-The same attachment goes on a message sent in send-for-me mode.
+The same attachment goes on a message sent in send-for-me mode. **A hook refuses an email that says the resume is attached when the call has no
+file:** attach the PDF and send again (it never means "remove the sentence"). The hook cannot see inside an existing Gmail draft, so always
+send as a new email with the file, never by draft id.
 Set Status "Draft ready", Gmail id = the draft id, and the person's People Status "Draft made" (same batch of writes). Tell the user how many
 drafts are waiting and that they send them from Gmail.
 
@@ -86,11 +94,11 @@ referrer, likely manager or company inbox, never an InMail, post, comment, react
    name and the `commit_token` to confirm. A preview sends nothing. The hook counts a send only on the confirm call. Never confirm a
    preview you did not check. Wait a random 3 to 8 seconds between two LinkedIn sends.
 5. **After a confirmed send:** write the Messages row (Channel LinkedIn, Status Sent, Sent time, Gmail id = the thread or invitation id from
-   gtm-api; type Connection request or LinkedIn message; Next follow-up = 3 to 4 days later for a message, blank for a request) and set the
+   gtm-api; type Connection request or LinkedIn message; Next follow-up = 3 to 4 days later for a message, blank for a request, a `linkedin-late` message or follow-up 2) and set the
    person's Status: "Request sent" after a request, "Contacted" after a message. Never write the message text into the tracker.
 6. **A refusal** (the hook, or gtm-api saying a daily or weekly limit is reached): stop LinkedIn sends for this run, leave the rest as they
    are ("LinkedIn tomorrow" or email as the round decides), tell the round for the report, and carry on with email. Never try the same call again.
-7. **Withdraw** an old request with the action found in step 1 (round section 1b step 6).
+7. **Withdraw** an old request with the action found in step 1 (round section 1b steps 3 and 6).
 
 ## Report
 One line of counts (sent, drafts, bounced, skipped), then at most 2 lines the user must act on. Nothing else.

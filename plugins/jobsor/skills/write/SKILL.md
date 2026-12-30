@@ -32,6 +32,10 @@ account; with Premium (profile) a note of at most 300 characters: who the user i
 link needed, never a question). Follow-ups on LinkedIn are numbers 1 and 2, never 3, and number 2 closes politely (followups.md). Recruiters, referrers and company
 inboxes and likely managers are never written for LinkedIn: email only.
 
+**Accepted after JOBSOR had already emailed them** (type `linkedin-late`, channel linkedin; only when `one-channel` answers that type): one fixed
+message, nothing added, sent once: "Hi {first_name}, Thanks for connecting. I emailed you about the {role} role at {company}: {job_link} Happy to
+share my resume here too. No worries if the timing isn't right."
+
 ## Steps
 1. **Facts only.** Pick the confirmed fact lines that fit this job (the must-haves met). Every claim about the user in the message must be
    one of those lines, in its meaning and numbers. Nothing else about the user: no salary, notice period, visa, team size, impact, skill

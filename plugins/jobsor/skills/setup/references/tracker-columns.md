@@ -23,7 +23,7 @@ the sheet changed, read again and retry once.
 | Next step | One plain line |
 | Notes | Dated notes, newest last. Never mail text |
 | Resume | Full path of this job's tailored resume PDF (blank until made; never remade once a message with it was sent) |
-| Rank | "Top 1 (9 Dec)", "Top 2 (9 Dec)" or "Top 3 (9 Dec)" for one of the day's top jobs (round skill, `jobsor.py top-jobs`); blank for the others. Rewritten each India day |
+| Rank | "Top 1 (9 Dec)", "Top 2 (9 Dec)" or "Top 3 (9 Dec)" for one of the day's top jobs (round skill, `jobsor.py top-jobs`); blank for the others. Fixed for that India day once written, and read back by every round |
 
 ## People
 | Column | What goes in it |
@@ -52,14 +52,14 @@ the sheet changed, read again and retry once.
 | Channel | Email (the default) or LinkedIn |
 | Subject | |
 | Opening fact | The post or news item of theirs that the problem line uses, with its date and link (blank when none) |
-| Status | Draft ready, Sent, Bounced, Replied, Cancelled, Stopped (company replied) |
+| Status | Draft ready, Sent, Bounced, Replied, Cancelled, Stopped (company replied); a connection request row also: Accepted, Not withdrawn |
 | Created | |
 | Sent | Date and time sent (by JOBSOR or seen in Gmail's Sent) |
 | Gmail id | Draft id or thread id (for a LinkedIn row: the LinkedIn thread or invitation id from gtm-api) |
 | Next follow-up | Date, or blank when none is due |
 | Facts used | The confirmed fact lines this message used, word for word, separated by ' | '; the next follow-up must use another one |
 
-People Status on LinkedIn: **Request sent** (connection request out), **Connected** (accepted: the message goes 4 hours later; Notes has "Accepted <time>"), **Not accepted** (no accept after 21 days, the request was withdrawn). Message Status for a LinkedIn row uses the same words as email (Sent, Replied, Stopped (company replied)); a connection request row is Sent when gtm-api confirmed it.
+People Status on LinkedIn: **Request sent** (connection request out), **Connected** (accepted: the message goes 4 hours later; Notes has "Accepted <time>"), **Not accepted** (no accept: the request was withdrawn, after 3 days when an email goes instead, else after 21). Message Status for a LinkedIn row uses the same words as email (Sent, Replied, Stopped (company replied)); a connection request row is Sent when gtm-api confirmed it, Accepted when they accept, Cancelled when it was withdrawn, Not withdrawn when gtm-api could not withdraw it.
 
 ## Seen
 | Column | What goes in it |

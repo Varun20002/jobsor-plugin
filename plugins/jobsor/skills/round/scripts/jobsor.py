@@ -9,10 +9,13 @@ Usage: python3 -I jobsor.py plan --log "<last 3 Log rows>" --sources apify,indee
        row: search harder, never other teams. At 50 people or fewer, after 8 searches and 2 empty it says "fallback": other teams, in order.
        For startup-no-hm and mnc it does not say done until one likely manager was looked for (--likely found or none; default
        not-looked). The likely manager is not counted in --found. startup-hm and agency never ask.
-       python3 -I jobsor.py top-jobs [--now YYYY-MM-DDTHH:MM]   (JSON on stdin: {"jobs": [...]}; ranks the day's top 3 jobs, Match 75 or more)
+       python3 -I jobsor.py top-jobs [--now YYYY-MM-DDTHH:MM]   (JSON on stdin: {"jobs": [...]}; picks the day's top 3 jobs, Match 75 or more;
+       once picked they stay for the day: pass each job's Rank cell as "rank")
        python3 -I jobsor.py channel [--now YYYY-MM-DDTHH:MM]    (JSON on stdin: {"top", "people", "linkedin", "counts"}; Email or LinkedIn for each person)
        python3 -I jobsor.py accept-wait [--now YYYY-MM-DDTHH:MM]  (JSON on stdin: {"people": [{"id", "accepted"}]}; the first LinkedIn message goes
        4 hours after the person accepted, or after JOBSOR first saw it: "send" true or false, and "from")
+       python3 -I jobsor.py one-channel [--now YYYY-MM-DDTHH:MM]  (JSON on stdin: {"people": [{"id", "via": email|request|linkedin, "status",
+       "messages": [{"type", "channel", "status", "sent", "next_follow_up"}]}]}; never email and LinkedIn at once. Exit 3 = at least one no)
        python3 -I jobsor.py indeed-hook   (PreToolUse hook: reads a tool call's JSON on stdin)
        python3 -I jobsor.py stop-hook     (Stop hook: reads the Stop JSON on stdin)
 Prints one JSON object on stdout. Exit 0 = ok/done, 3 = not ok (act on "problems" / "next"), 2 = bad input (hooks: 2 = block).
@@ -30,6 +33,7 @@ PLAN_FILE = os.path.join("~", ".jobsor", "round-plan.json")
 PEOPLE_LOG = os.path.join("~", ".jobsor", "people-log.jsonl")
 TOP_FILE = os.path.join("~", ".jobsor", "top-jobs.json")
 LI_ACCEPT_WAIT = 4  # hours from the accept to the first LinkedIn message
+LATE_AFTER = 3  # days after the last email before the one LinkedIn message to someone who accepted late
 TOP_MATCH, TOP_SLOTS, TOP_MAX_AGE = 75, 3, 3  # a top job: Match 75 or more, 3 days old or less, at most 3 a day
 TOP_STATUSES = {"found", "contacting", "waiting for email"}
 LI_MIN_CONFIDENCE = 80
@@ -233,6 +237,12 @@ def top_state_file():
     return os.path.expanduser(TOP_FILE)
 
 
+def rank_today(v, today):
+    """The place (1, 2 or 3) in a tracker Rank cell that carries today's label, "Top 2 (9 Dec)"; else None."""
+    m = re.fullmatch(r"\s*top\s+([1-9])\s*\((.+)\)\s*", str(v or ""), re.I)
+    return int(m.group(1)) if m and m.group(2).strip().lower() == day_label(today).lower() else None
+
+
 def cmd_top_jobs(a):
     now = now_ist(a.now)
     today = now.date()
@@ -240,7 +250,7 @@ def cmd_top_jobs(a):
     jobs = d.get("jobs") if isinstance(d, dict) else d
     if not isinstance(jobs, list):
         bad('stdin must be {"jobs": [...]} or a list of jobs')
-    rows, ineligible = {}, []
+    rows, ineligible, ranked_today = {}, [], []
     for raw in jobs:
         j = lower_keys(raw)
         jid = str(j.get("id") or j.get("job_id") or "").strip()
@@ -258,41 +268,32 @@ def cmd_top_jobs(a):
             why = "Match below %d" % TOP_MATCH
         elif not chosen and (posted is None or (today - posted).days > TOP_MAX_AGE):
             why = "older than %d days or no Posted date" % TOP_MAX_AGE
-        if why:
-            ineligible.append({"id": jid, "why": why})
-            continue
-        age = (today - posted).days if posted else 0
         is_post = " post by " in source or source.startswith("post")
         rows[jid] = {"id": jid, "match": match, "posted": posted.isoformat() if posted else "", "source": j.get("source", ""),
-                     "size": j.get("size", ""), "chosen": chosen, "sent": truthy(j.get("linkedin_sent")),
-                     "key": (0 if chosen else 1, -(match or 0), -(posted.toordinal() if posted else 0), 0 if is_post else 1, jid), "age": age}
-    ranked = sorted(rows.values(), key=lambda r: r["key"])
-    saved = []
+                     "size": j.get("size", ""), "chosen": chosen, "ok": why is None,
+                     "key": (0 if chosen else 1, -(match or 0), -(posted.toordinal() if posted else 0), 0 if is_post else 1, jid)}
+        place = rank_today(j.get("rank"), today)
+        if place:
+            ranked_today.append((place, rows[jid]["key"], jid))
+        elif why:
+            ineligible.append({"id": jid, "why": why})
+    ranked = sorted((r for r in rows.values() if r["ok"]), key=lambda r: r["key"])
+    # Today's jobs are fixed once picked: contacted, answered or closed, they keep their slot, and no later job takes it. The tracker's
+    # Rank column is the memory (a cloud round starts with an empty disk); the local file only adds what the tracker does not have yet.
+    top = [i for _, _, i in sorted(ranked_today)]
     try:
         with open(top_state_file()) as f:
             st = json.load(f)
         if st.get("date") == today.isoformat():
-            saved = [str(x) for x in st.get("top", [])]
+            top += [str(x) for x in st.get("top", [])]
     except Exception:
         pass
-    # Today's slots stay fixed. A saved job that is gone or no longer eligible frees its slot; a job with a request sent keeps it.
-    top = [i for i in saved if i in rows]
-    for r in ranked:
+    top = list(dict.fromkeys(top))[:TOP_SLOTS]
+    for r in ranked:  # only a slot nobody has had today is filled
         if len(top) >= TOP_SLOTS:
             break
         if r["id"] not in top:
             top.append(r["id"])
-    # A better job found later takes the slot of the lowest job that has no LinkedIn request sent yet.
-    for r in ranked:
-        if r["id"] in top:
-            continue
-        open_slots = [i for i in top if not rows[i]["sent"]]
-        if not open_slots:
-            break
-        worst = max(open_slots, key=lambda i: rows[i]["key"])
-        if r["key"] < rows[worst]["key"]:
-            top[top.index(worst)] = r["id"]
-    top = sorted(top[:TOP_SLOTS], key=lambda i: rows[i]["key"])
     try:
         os.makedirs(os.path.dirname(top_state_file()), exist_ok=True)
         with open(top_state_file(), "w") as f:
@@ -300,8 +301,8 @@ def cmd_top_jobs(a):
     except Exception:
         pass
     label = day_label(today)
-    out_top = [{"rank": n + 1, "label": "Top %d (%s)" % (n + 1, label), "id": i, "match": rows[i]["match"],
-                "posted": rows[i]["posted"], "source": rows[i]["source"], "size": rows[i]["size"], "chosen": rows[i]["chosen"]}
+    blank = {"match": None, "posted": "", "source": "", "size": "", "chosen": False}
+    out_top = [dict({k: rows.get(i, blank)[k] for k in blank}, rank=n + 1, label="Top %d (%s)" % (n + 1, label), id=i)
                for n, i in enumerate(top)]
     res = {"date": today.isoformat(), "threshold": TOP_MATCH, "none": not top, "top": out_top,
            "ranked": [r["id"] for r in ranked], "ineligible": ineligible}
@@ -339,6 +340,10 @@ def cmd_channel(a):
         kind = str(p.get("contact_as") or "").strip().lower()
         conf = first_number(p.get("confidence"))
         link = str(p.get("linkedin") or "").lower()
+        # Someone told "LinkedIn tomorrow" keeps their turn while the job is still fresh, though today has its own top jobs.
+        waited = first_date(p.get("posted")) if str(p.get("channel") or "").strip().lower() == "linkedin tomorrow" else None
+        if waited is not None and job not in top_pos and (now.date() - waited).days <= TOP_MAX_AGE:
+            top_pos[job], top_posted[job] = -1, waited
         why = None
         if any(kind.startswith(k) for k in LI_EMAIL_ONLY):
             why = "%s: always email" % (p.get("contact_as") or "this type")
@@ -389,6 +394,61 @@ def cmd_accept_wait(a):
             row.update(send=now >= start, **{"from": start.strftime("%Y-%m-%dT%H:%M")})
         res.append(row)
     out({"wait_hours": LI_ACCEPT_WAIT, "people": res})
+
+
+def cmd_one_channel(a):
+    """May JOBSOR write to this person by this channel now? Never on email and LinkedIn at the same time."""
+    today = now_ist(a.now).date()
+    d = read_input_json()
+    if not isinstance(d, dict) or not isinstance(d.get("people"), list):
+        bad('stdin must be {"people": [...]}')
+    res = []
+    for raw in d["people"]:
+        p = lower_keys(raw)
+        via = str(p.get("via") or "").strip().lower()
+        if via not in ("email", "request", "linkedin"):
+            bad('"via" must be email, request or linkedin')
+        if not isinstance(p.get("messages"), list):
+            bad('"messages" is required: every Messages row of this person, on any job ([] when none)')
+        status = str(p.get("status") or "").strip().lower()
+        rows = [lower_keys(m) for m in p["messages"]]
+        st = lambda m: str(m.get("status") or "").strip().lower()
+        ch = lambda m: str(m.get("channel") or "email").strip().lower()
+        req = lambda m: str(m.get("type") or "").strip().lower().startswith("connection")
+        emails = [m for m in rows if ch(m) == "email" and st(m) == "sent"]
+        drafts = [m for m in rows if ch(m) == "email" and st(m) == "draft ready"]
+        li_sent = [m for m in rows if ch(m) == "linkedin" and not req(m) and st(m) == "sent"]
+        open_req = [m for m in rows if ch(m) == "linkedin" and req(m) and st(m) == "sent"]
+        why, late = None, False
+        if any(st(m) == "replied" for m in rows):
+            why = "they replied"
+        elif via == "email":
+            if li_sent:
+                why = "already written to on LinkedIn: LinkedIn only"
+            elif status == "connected":
+                why = "they accepted on LinkedIn: the LinkedIn message goes, no email"
+            elif open_req or status == "request sent":
+                why = "a LinkedIn request is open: withdraw it first (round section 1b step 3)"
+        elif via == "request":
+            if emails or drafts:
+                why = "already on email: no LinkedIn request"
+            elif li_sent or open_req or status in ("request sent", "connected"):
+                why = "already on LinkedIn: no second request"
+        elif emails:  # a LinkedIn message to someone who was emailed: one, and only after the emails are finished
+            dates = [first_date(m.get("sent")) for m in emails]
+            if li_sent:
+                why = "the one LinkedIn message was already sent"
+            elif any(str(m.get("next_follow_up") or m.get("next_follow-up") or "").strip() for m in emails) or drafts:
+                why = "email follow-ups are still going: wait until they are finished"
+            elif None in dates or (today - max(dates)).days < LATE_AFTER:
+                why = "the last email is less than %d days old, or its date is unreadable" % LATE_AFTER
+            else:
+                late = True
+        elif drafts:
+            why = "an email draft to them is waiting: delete it first"
+        res.append({"id": str(p.get("id") or ""), "via": via, "ok": why is None, "why": why or "ok",
+                    **({"type": "linkedin-late"} if late else {})})
+    out({"people": res}, 0 if all(x["ok"] for x in res) else 3)
 
 
 def read_stdin_json():
@@ -567,6 +627,8 @@ def main():
     s.add_argument("--now")
     s = sub.add_parser("channel")
     s.add_argument("--now")
+    s = sub.add_parser("one-channel")
+    s.add_argument("--now")
     s = sub.add_parser("accept-wait")
     s.add_argument("--now")
     sub.add_parser("indeed-hook")
@@ -575,7 +637,7 @@ def main():
         a = p.parse_args()
     except SystemExit:
         sys.exit(2)
-    fn = {"plan": cmd_plan, "score": cmd_score, "people": cmd_people, "top-jobs": cmd_top_jobs, "channel": cmd_channel, "accept-wait": cmd_accept_wait, "indeed-hook": cmd_indeed_hook, "stop-hook": cmd_stop_hook}.get(a.cmd)
+    fn = {"plan": cmd_plan, "score": cmd_score, "people": cmd_people, "top-jobs": cmd_top_jobs, "channel": cmd_channel, "accept-wait": cmd_accept_wait, "one-channel": cmd_one_channel, "indeed-hook": cmd_indeed_hook, "stop-hook": cmd_stop_hook}.get(a.cmd)
     if not fn:
         bad("unknown command")
     fn(a)

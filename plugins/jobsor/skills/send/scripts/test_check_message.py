@@ -139,10 +139,10 @@ ok(with_(msg(FU, "followup"), likely=True), True)
 code, out = run(["--hook"], json.dumps({"tool_name": "mcp__Gmail__send_message", "tool_input": {"to": "r@zesty.com", "subject": "Role at Zesty", "body": "Hi Ravi,\nMy resume is attached. https://www.linkedin.com/in/asharao"}}))
 assert code == 3 and "no job link" in out["problems"][0], out
 n += 1
-code, out = run(["--hook"], json.dumps({"tool_name": "mcp__Gmail__send_message", "tool_input": {"to": "r@zesty.com", "subject": "Role at Zesty", "body": "Hi Ravi,\nMy resume is attached. " + JL}}))
+code, out = run(["--hook"], json.dumps({"tool_name": "mcp__Gmail__send_message", "tool_input": {"to": "r@zesty.com", "subject": "Role at Zesty", "attachments": [{"filename": "r.pdf", "content": "JVBERi0="}], "body": "Hi Ravi,\nMy resume is attached. " + JL}}))
 assert code == 0, out
 n += 1
-code, out = run(["--hook"], json.dumps({"tool_name": "mcp__Gmail__send_message", "tool_input": {"to": "r@zesty.com", "subject": "Re: Role at Zesty", "body": "Hi Ravi,\nMy resume is attached."}}))
+code, out = run(["--hook"], json.dumps({"tool_name": "mcp__Gmail__send_message", "tool_input": {"to": "r@zesty.com", "subject": "Re: Role at Zesty", "attachments": [{"content": "JVBERi0="}], "body": "Hi Ravi,\nMy resume is attached."}}))
 assert code == 0, out
 n += 1
 code, out = run(["--hook"], json.dumps({"tool_name": "mcp__Gmail__send_message", "tool_input": {"to": "r@zesty.com", "subject": "Thank you", "body": "Hi Ravi,\nThank you for the pointer."}}))
@@ -156,6 +156,44 @@ assert code == 3 and not out["pass"] and "hook test" in out["problems"][0], out
 n += 1
 code, out = run(["--hook"], json.dumps({"tool_input": {"to": "r@zesty.com", "subject": "Product role", "body": "Hi Ravi,\nA short note."}}))
 assert code == 0 and out["pass"], out
+n += 1
+
+
+# 0.2.65: a LinkedIn job or post link is a job link; "attached" needs a file
+def mail(text, files=None, subject="Role at Zesty", tool="mcp__x__send_message", key="body", **kw):
+    ti = dict({"to": ["r@zesty.com"], "subject": subject, key: text}, **kw)
+    if files is not None:
+        ti["attachments"] = files
+    code, out = run(["--hook"], json.dumps({"tool_name": tool, "tool_input": ti}))
+    return code, " ".join(out["problems"])
+
+
+PDF = [{"filename": "Asha.pdf", "mimeType": "application/pdf", "content": "sha256:ab:/tmp/Asha.pdf"}]
+TEXT = "Hi Ravi,\nI'd like to apply for the role: %s\nMy resume is attached.\nRegards,\nAsha\nhttps://www.linkedin.com/in/asharao"
+for link in ("https://www.linkedin.com/jobs/view/4012345678", "https://in.linkedin.com/jobs/view/pm-at-zesty-4012345678/",
+             "https://www.linkedin.com/comm/jobs/view/4012345678", "https://www.linkedin.com/posts/ravi_hiring-activity-7212-abcd",
+             "https://www.linkedin.com/feed/update/urn:li:activity:7212", "https://zesty.example/jobs/1"):
+    assert mail(TEXT % link, PDF)[0] == 0, link
+    n += 1
+for link in ("", "https://www.linkedin.com/in/ravi", "https://www.linkedin.com/company/zesty", "https://www.linkedin.com/jobs/search?keywords=pm"):
+    code, p = mail(TEXT % link, PDF)
+    assert code == 3 and "no job link" in p, (link, p)
+    n += 1
+GOOD = TEXT % JL
+for files in (None, [], [{"filename": "Asha.pdf"}], [{"filename": "Asha.pdf", "content": ""}], [{"content": "abc", "inline": True}]):
+    code, p = mail(GOOD, files)
+    assert code == 3 and "no file is attached" in p, (files, p)
+    n += 1
+REFER = "Hi Ravi,\nApply: " + JL + "\nIf the job link and my attached resume give you enough to go on, that's all I need."
+for text, kw, want in ((REFER, {}, 3), (GOOD, {"tool": "mcp__x__reply"}, 3), ("<p>My resume is attached. " + JL + "</p>", {"key": "htmlBody"}, 3),
+                       (GOOD, {"tool": "mcp__x__forward"}, 0), ("Hi Ravi,\nThank you. I'll write to Neha.", {}, 0),
+                       ("Hi Ravi,\nMy resume is attached to my first email.", {"subject": "Re: Role"}, 0),
+                       ("Hi Ravi,\nMy resume is in my first email if it's useful later.", {"subject": "Re: Role"}, 0),
+                       ("Hi Ravi,\nThanks.\n\nOn Mon, Asha wrote:\n> My resume is attached.", {"subject": "Re: Role"}, 0)):
+    code, p = mail(text, **kw)
+    assert code == want, (text, kw, p)
+    n += 1
+assert mail(REFER, PDF)[0] == 0
 n += 1
 import tempfile
 CLEAN = "Hi Ravi,\nA short note.\nRegards,\nAsha"
@@ -275,6 +313,13 @@ ok(li("Hi Ravi,\nFollowing up on my previous message. Please let me know if this
 ok(li("Hi Ravi,\nFollowing up on my previous message. Please send the file attached.", "followup", job_link=""), False, "fixed text")
 # a subject is not needed on LinkedIn, but is still needed to be a clean subject for email (signature check still on)
 ok(msg(LIP, subject=""), False, "signature is missing the name")
+# 0.2.65: the one LinkedIn message to someone who accepted after the emails
+LATE = ("Hi Ravi,\nThanks for connecting. I emailed you about the Associate Product Manager role at Zesty: " + JL + "\n"
+        "Happy to share my resume here too. No worries if the timing isn't right.")
+ok(li(LATE, "linkedin-late", company="Zesty"), True)
+ok(li(LATE + " Any update?", "linkedin-late", company="Zesty"), False, "must be exactly")
+ok(li(LATE, "linkedin-late", company="Zesty", job_link=""), False, "required")
+ok(with_(msg(LATE + SIG, "linkedin-late"), company="Zesty"), False, 'needs "channel"')
 # hook mode for a LinkedIn tool call (JOBSOR_LINKEDIN_KIND is set by linkedin-guard.sh)
 
 

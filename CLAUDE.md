@@ -49,7 +49,8 @@ Claude reads this file when a session starts in this folder. Read it fully, then
   - `skills/round/scripts/jobsor.py` (+ `test_jobsor.py`): rules kept by code: `plan` (which sources are due this window), `score`
     (Match: Work 45 + Must 40 + Level 15/12/8, stretch cap 60), `people` (target counts per route, keeps a log), `indeed-hook`,
     `stop-hook` (a round cannot end with due sources unrun or a contacted job's people count short), `top-jobs` (the day's top 3 jobs,
-    kept in `~/.jobsor/top-jobs.json`) and `channel` (Email, LinkedIn or LinkedIn tomorrow for each person) (0.2.61).
+    fixed for the day; the tracker's Rank column is the memory, `~/.jobsor/top-jobs.json` only a copy), `channel` (Email, LinkedIn or LinkedIn
+    tomorrow for each person) (0.2.61) and `one-channel` (never email and LinkedIn at once, 0.2.65).
   - `skills/find-people/scripts/fit.py` (+ `test_fit.py`): the function check, and `fit.py confidence` (0.2.61: the score that decides who goes on LinkedIn).
   - `skills/send/scripts/check_message.py` (+ `test_check_message.py`): message checks; in hook mode it also refuses a new email to an
     address that was not checked in this run.
@@ -68,9 +69,9 @@ Claude reads this file when a session starts in this folder. Read it fully, then
 
 ## 5. Tests and release (every change)
 1. Tests, from `plugins/jobsor/`:
-   - `python3 -I skills/round/scripts/test_jobsor.py` (110 at 0.2.64)
-   - `python3 -I skills/send/scripts/test_check_message.py` (250 at 0.2.64)
-   - `python3 -I skills/find-people/scripts/test_fit.py` (185 at 0.2.64) and `python3 -I scripts/test_linkedin_guard.py` (134 at 0.2.64), and `bash -n` on every `.sh` file
+   - `python3 -I skills/round/scripts/test_jobsor.py` (160 at 0.2.65)
+   - `python3 -I skills/send/scripts/test_check_message.py` (278 at 0.2.65)
+   - `python3 -I skills/find-people/scripts/test_fit.py` (185 at 0.2.65) and `python3 -I scripts/test_linkedin_guard.py` (134 at 0.2.65), and `bash -n` on every `.sh` file
 2. Bump `plugins/jobsor/.claude-plugin/plugin.json`, set the same version in `.claude-plugin/marketplace.json` (plugin entry), and add an entry to `skills/update/references/changes.md` ("No step to run." unless
    the user must answer something new).
 3. Copy into the main folder and build the zip (the build checks that no skill description has angle brackets, which claude.ai refuses):

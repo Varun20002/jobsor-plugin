@@ -30,7 +30,9 @@ followup_no (with persona): 1, 2 or 3.
 fact_used (manager and likely follow-ups 1 and 2, unless the old text): the confirmed fact line used, word for word from facts.
 earlier_facts (same): list of the fact lines already used with this person.
 Both modes refuse a redirect link (google.com/url?, safelinks.protection.outlook.com, urldefense): use the real link.
-Hook mode also refuses a new email that mentions the resume and has no job link (an http(s) link that is not a LinkedIn link).
+Hook mode also refuses a new email that mentions the resume and has no job link (an http(s) link; a LinkedIn link counts only when it is
+a job or a post, never a profile), and an email that says the resume is attached when the call carries no attachment (0.2.65).
+Type linkedin-late (0.2.65, channel linkedin): the one fixed LinkedIn message to someone who accepted after JOBSOR had emailed them.
 LinkedIn (0.2.61): type linkedin-note is a connection note: at most 300 characters, no placeholders, no banned phrases, no attached-file wording.
 "channel": "linkedin" on a pitch, peer, referral or followup message means it goes as a LinkedIn message: no subject needed, no signature
 check, at most 600 characters, the job or post link still required for pitch and peer, and no attachment wording (it may say "happy to
@@ -57,6 +59,8 @@ BANNED = [
 ]
 MAX_WORDS = {"pitch": 140, "recruiter": 200, "peer": 70, "referral": 90, "thankyou": 60}
 FOLLOWUP = "Following up on my previous message. Please let me know if this aligns with you."
+LATE = ("Hi {first}, Thanks for connecting. I emailed you about the {role} role at {company}: {link} "
+        "Happy to share my resume here too. No worries if the timing isn't right.")
 PITCH_ASK = "Could we grab 15 minutes to discuss the role?"
 LIKELY_ASK = "Could we grab 15 minutes to discuss the role, or could you point me to the right person?"
 PEER_ASK = ("Could you please point me to the right person to contact for this role, or the HR handling it? "
@@ -283,6 +287,19 @@ def fixed_checks(m, content, problems):
         problems.append("never say hiring manager in a peer ask")
 
 
+def late_checks(m, content, problems):
+    """The one LinkedIn message to someone who accepted after JOBSOR had emailed them: a fixed text, sent once, no follow-ups."""
+    if str(m.get("channel", "")).strip().lower() != "linkedin":
+        problems.append('linkedin-late needs "channel": "linkedin"')
+    role, company, link = role_of(m), norm(m.get("company") or ""), str(m.get("job_link") or "").strip()
+    if not role or not company or not link:
+        problems.append("company, role and job_link are required for linkedin-late")
+        return
+    want = LATE.format(first=norm(m.get("first_name", "")), role=role, company=company, link=link)
+    if norm(" ".join(content)) != norm(want):
+        problems.append(f'a linkedin-late message must be exactly: "{want}"')
+
+
 def followup_checks(m, content, sig, problems):
     """A follow-up with a persona: the text for that person and number, then only the signature."""
     persona = str(m.get("persona") or "").strip().lower()
@@ -424,6 +441,8 @@ def full_checks(m, subject, body, problems):
         problems.append(f"too long: {words} words, at most {MAX_WORDS[typ]}")
     if typ in ("pitch", "peer"):
         thanks_checks(m, content, problems)
+    if typ == "linkedin-late":
+        late_checks(m, content, problems)
     if typ == "pitch":
         pitch_checks(m, body, content, problems)
     elif typ in ("peer", "referral"):
@@ -622,8 +641,51 @@ def invalid_addresses(data, subject, addrs):
         return []
 
 
+LINKEDIN_JOB_RE = r"linkedin\.com/(?:comm/)?(?:jobs/view/|posts/|feed/update/)"
+
+
+def is_job_link(url):
+    """Any web page, but on LinkedIn only a job or a post (a profile link in the signature is not a job link)."""
+    return "linkedin.com" not in url.lower() or re.search(LINKEDIN_JOB_RE, url, re.I) is not None
+
+
+def has_attachment(node):
+    """True when the tool call carries at least one real file (an attachment with content, not an inline picture)."""
+    def real(v):
+        if isinstance(v, str):
+            return bool(v.strip())
+        if isinstance(v, list):
+            return any(real(x) for x in v)
+        if isinstance(v, dict):
+            if is_true(v.get("inline")):
+                return False
+            vals = [v[k] for k in v if str(k).lower() in ("content", "data", "path", "file", "url", "id", "fileid", "file_id")]
+            return any(real(x) for x in vals)
+        return False
+    if isinstance(node, dict):
+        return any(("attach" in str(k).lower() and real(v)) or has_attachment(v) for k, v in node.items())
+    if isinstance(node, list):
+        return any(has_attachment(v) for v in node)
+    return False
+
+
+def hook_attachment(data, body):
+    """An email that says the resume is attached must carry a file. A forward keeps the first mail's files, so it is not checked."""
+    name = str(data.get("tool_name", "")).lower()
+    if not name.endswith(("send_message", "send_email", "reply")):
+        return []
+    says = False
+    for s in re.split(r"(?<=[.!?])\s+|\n", body):
+        if re.search(r"\b(?:resume|résumé|cv)\b", s, re.I) and re.search(ATTACH_RE, s, re.I) \
+                and not re.search(r"\b(?:first|last|previous|earlier) (?:e-?mail|message|note)\b", s, re.I):
+            says = True
+    if says and not has_attachment(data.get("tool_input")):
+        return ["the email says the resume is attached but no file is attached: attach the PDF, then send again"]
+    return []
+
+
 def hook_job_link(data, subject, body):
-    """A new email that mentions the resume must carry a job link (an http(s) link that is not LinkedIn). Any failure means no problem."""
+    """A new email that mentions the resume must carry a job link (see is_job_link). Any failure means no problem."""
     try:
         name = str(data.get("tool_name", "")).lower()
         if not (name.endswith("send_message") or name.endswith("send_email")):
@@ -632,7 +694,7 @@ def hook_job_link(data, subject, body):
             return []
         if not re.search(r"\bresume\b", body, re.I):
             return []
-        links = [u for u in re.findall(r"https?://[^\s<>\"')]+", body) if "linkedin.com" not in u.lower()]
+        links = [u for u in re.findall(r"https?://[^\s<>\"')]+", body) if is_job_link(u)]
         if not links:
             return ["no job link in a new email: every first message carries the job link"]
         return []
@@ -671,6 +733,8 @@ def main():
         for a in invalid_addresses(data, subject, addrs):
             problems.append(f"address {a} was checked and is invalid: do not send it; try the next email format")
         problems.extend(hook_job_link(data, subject, body))
+        if kind not in ("connect", "message"):
+            problems.extend(hook_attachment(data, body))
     if m is not None and m.get("type") == "linkedin-note":
         note_checks(m, body, problems)
     elif m is not None:
