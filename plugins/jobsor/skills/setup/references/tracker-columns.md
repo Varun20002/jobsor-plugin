@@ -39,7 +39,7 @@ the sheet changed, read again and retry once.
 | Email label | published, checked, checked (accept-all), guessed (not checked) |
 | Confidence | Hiring manager, Founder and Peer only: the score from `fit.py confidence`, then the reasons: "85: same function, profile shows company, India". Blank for Recruiter, Referrer, Likely manager and Company inbox |
 | Channel | Email, LinkedIn, or LinkedIn tomorrow (from `jobsor.py channel`). One channel per person at a time |
-| Status | To contact, Draft made, Request sent, Connected, Not accepted, Contacted, Replied, Bounced, Do not contact, Stopped (company replied), Waiting for address, No address given, Skipped (other function) |
+| Status | To contact, Draft made, Request sent, Connected, Not accepted, Contacted, Replied, Bounced, Do not contact, Stopped (company replied), Waiting for address, No address given, Address invalid, Skipped (other function) |
 | Notes | |
 
 ## Messages
@@ -51,12 +51,13 @@ the sheet changed, read again and retry once.
 | Type | Pitch, Recruiter, Peer ask, Referral ask, Follow-up 1, Follow-up 2, Follow-up 3, Thank-you, Address ask, Reply draft, Connection request, LinkedIn message |
 | Channel | Email (the default) or LinkedIn |
 | Subject | |
-| Opening fact | The relevant item the message opens with, with its date and link (blank when it has no opening) |
+| Opening fact | The post or news item of theirs that the problem line uses, with its date and link (blank when none) |
 | Status | Draft ready, Sent, Bounced, Replied, Cancelled, Stopped (company replied) |
 | Created | |
 | Sent | Date and time sent (by JOBSOR or seen in Gmail's Sent) |
 | Gmail id | Draft id or thread id (for a LinkedIn row: the LinkedIn thread or invitation id from gtm-api) |
 | Next follow-up | Date, or blank when none is due |
+| Facts used | The confirmed fact lines this message used, word for word, separated by ' | '; the next follow-up must use another one |
 
 People Status on LinkedIn: **Request sent** (connection request out), **Connected** (accepted: the message goes now), **Not accepted** (no accept after 21 days, the request was withdrawn). Message Status for a LinkedIn row uses the same words as email (Sent, Replied, Stopped (company replied)); a connection request row is Sent when gtm-api confirmed it.
 

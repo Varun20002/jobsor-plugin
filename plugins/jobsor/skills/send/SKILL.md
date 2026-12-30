@@ -28,7 +28,8 @@ Result "Failed" and Why "address changed".
 
 ## Drafts (only if the profile says drafts, or it is a reply)
 The redirect thank-you and address ask (reply-rules row 10) are not drafted: they are sent, as a reply in the sender's thread, nothing attached.
-Create a Gmail draft to the person with the subject and body, the resume attached, and for a follow-up as a reply in the same thread.
+Create a Gmail draft to the person with the subject and body, the resume attached, and for a follow-up as a reply in the same thread
+(its subject "Re: " + the thread's subject, so the send guard sees a reply).
 
 **Which resume:** the job's tailored PDF, made by the resume skill in this same run (run it first if this job has none yet). If no PDF
 can be made, attach the original resume file from the profile and add the note "original resume attached". Follow-ups are replies in
@@ -46,7 +47,7 @@ never left with a duplicate to send by mistake.
 ## Check every message before it goes out (code, not judgement)
 - Before each send or draft, write `message.json` (type, subject, body, facts = the profile's Confirmed facts and Resume source, job_text =
   the job's row (role, must-haves, notes) plus the description read this round and the person's post if the message uses it, name,
-  linkedin, first_name, job_link = the job's link (for a message from a hiring post, the post link is enough), phone = the profile's phone if it has one; for a peer ask, referral ask or pitch also job_title, person_title, company_size (the job's Size: a number, "mnc" or "unknown"), posted_job (true if this person posted the job), fallback (true only if the people command said to try other teams), likely (true for a person with Contact as "Likely manager")) and run `python3 -I <this skill's folder>/scripts/check_message.py message.json`.
+  linkedin, first_name, job_link = the job's link (for a message from a hiring post, the post link is enough), phone = the profile's phone if it has one; for a peer ask, referral ask or pitch also job_title, person_title, company_size (the job's Size: a number, "mnc" or "unknown"), posted_job (true if this person posted the job), fallback (true only if the people command said to try other teams), likely (true for a person with Contact as "Likely manager"), company (the company's name; for a peer ask, referral ask or peer follow-up), role (only when the message writes the title differently from job_title); for a follow-up also persona (manager, likely, recruiter, peer or referral, as followups.md says), followup_no (1, 2 or 3), job_title, and for a freshly written one fact_used (the confirmed fact line, word for word) and earlier_facts (the lines in Facts used of this person's earlier rows); job_text includes the company's job id; for a company inbox first_name is "{company} team") and run `python3 -I <this skill's folder>/scripts/check_message.py message.json`.
 - Pass: send. Fail: fix exactly the problems it prints (the write skill's rules), run it again; at most 3 tries, then leave the message as
   a draft with the problems in Notes. Never send a message that failed, and never edit the script's output.
 - Every run writes a debug row (Step "Check", Item the message id, Result Pass/Fail, Why the problems).
@@ -77,8 +78,8 @@ referrer, likely manager or company inbox, never an InMail, post, comment, react
    count does not survive, so this count of rows is the cap.
 3. **The text:** a connection request goes without a note on a free LinkedIn account (profile Premium: no). With Premium a note of at most 300
    characters is allowed: write `message.json` with type `linkedin-note` (facts, job_text, body) and run
-   `python3 -I <this skill's folder>/scripts/check_message.py message.json`. A LinkedIn message is the pitch, peer ask, referral ask or
-   fixed follow-up with `"channel": "linkedin"` in `message.json` (no subject; the job link or post link; at most 600 characters; no
+   `python3 -I <this skill's folder>/scripts/check_message.py message.json`. A LinkedIn message is the pitch, peer ask or
+   follow-up (numbers 1 and 2 only) with `"channel": "linkedin"` in `message.json` (no subject; the job link or post link; at most 600 characters; no
    "attached": it says "Happy to share my resume."; the function check still applies; fix and re-check at most 3 times as for email).
 4. **Send in two calls (preview, then confirm):** call gtm-api's `call_tool` with the action's exact name and its arguments; it returns a
    preview and a `commit_token`. Check the preview shows the right person and the same text, then call `call_tool` again with the same action

@@ -15,8 +15,20 @@ phone (the user's phone, optional: if given and in the signature, the LinkedIn l
 For peer, referral and pitch (the right person): job_title, person_title, company_size (a number, "mnc" or "unknown"), posted_job (true if
 this person posted the job), fallback (true if the same-function search is done and other teams are allowed). They run
 skills/find-people/scripts/fit.py; a wrong function (or HR) fails the check.
-likely (optional, type pitch): true for a person with Contact as "Likely manager". fit.py then checks them as likely; the body must ask
-for the "right person" and must never say "hiring manager" or "you are hiring". Likely managers go by email only.
+likely (optional, type pitch): true for a person with Contact as "Likely manager". fit.py then checks them as likely; the body must use
+the likely ask, and must never say "hiring manager", "you are hiring", "you wrote" or "your post". Likely managers go by email only.
+pitch: at most 140 words, the exact ask ("Could we grab 15 minutes to discuss the role?", or the longer likely one; the 15 is allowed
+only there), and "I'd start with" at most once, in a sentence with no number and no %.
+peer (at most 70 words) and referral (at most 90) are a fixed text: only the name, company, role, link and the "I'm ..." sentence vary
+(peer: optional a/an; referral: optional "({id})"; both: an optional "{Name} pointed me to you about this role." after the greeting).
+The job link, the "({id})" and that optional line are not counted as words.
+company: the company's name (required for peer and referral; peer follow-up 1).
+role (optional): the role title as written in the message, when it differs from job_title.
+persona (follow-ups): manager (hiring manager or founder) | likely | recruiter (and company inbox) | peer | referral. Without it, a
+follow-up must be the old fixed text.
+followup_no (with persona): 1, 2 or 3.
+fact_used (manager and likely follow-ups 1 and 2, unless the old text): the confirmed fact line used, word for word from facts.
+earlier_facts (same): list of the fact lines already used with this person.
 Both modes refuse a redirect link (google.com/url?, safelinks.protection.outlook.com, urldefense): use the real link.
 Hook mode also refuses a new email that mentions the resume and has no job link (an http(s) link that is not a LinkedIn link).
 LinkedIn (0.2.61): type linkedin-note is a connection note: at most 300 characters, no placeholders, no banned phrases, no attached-file wording.
@@ -40,8 +52,33 @@ BANNED = [
     "hope this email finds you well", "hope this message finds you well", "in today's fast-paced world",
     "we met", "we spoke", "as discussed", "following our chat", "suggested i reach out", "referred me", "great to connect again",
 ]
-MAX_WORDS = {"pitch": 200, "recruiter": 200, "peer": 90, "referral": 90, "thankyou": 60}
+MAX_WORDS = {"pitch": 140, "recruiter": 200, "peer": 70, "referral": 90, "thankyou": 60}
 FOLLOWUP = "Following up on my previous message. Please let me know if this aligns with you."
+PITCH_ASK = "Could we grab 15 minutes to discuss the role?"
+LIKELY_ASK = "Could we grab 15 minutes to discuss the role, or could you point me to the right person?"
+PEER_ASK = ("Could you please point me to the right person to contact for this role, or the HR handling it? "
+            "Their name and email would really help.")
+PEER_RESUME = "My resume is attached in case it helps."
+PEER_RESUME_LINKEDIN = "Happy to share my resume."
+REFERRAL_ASK = ("Would you be open to referring me for this role, or sharing this with the hiring team? "
+                "I know a referral is a real favour, so I'll keep it simple. "
+                "If the job link and my attached resume give you enough to go on, that's all I need. "
+                "And if you can't do it right now, that's completely fine.")
+POINTED_RE = r"(?<=, )[^.?!:,]{1,60}? pointed me to you about this role\."
+REFERRAL_PASTE = "In case it makes a referral easier, here are two lines you can paste:"
+FOLLOWUPS = {
+    ("manager", 3): ("Last note from me on the {role} role. My resume is in my first email if it's useful later. "
+                     "No worries if the timing isn't right."),
+    ("likely", 3): ("Last note from me on the {role} role. If someone else is looking after it, their name and email would help. "
+                    "No worries if the timing isn't right."),
+    ("peer", 1): ("Following up on the {role} role at {company}. Could you share the name and email of the right person to contact, "
+                  "or of the HR handling it?"),
+    ("peer", 2): "If you're not sure who handles the {role} role, an HR email I can write to would help too.",
+    ("peer", 3): "Last note from me on this. If you don't know, or would rather not share it, that's completely fine.",
+    ("referral", 2): "If a referral isn't possible, passing my resume to the hiring team for the {role} role would help too.",
+    ("referral", 3): "Last note from me on the {role} role. If it isn't something you can do, that's completely fine.",
+}
+PERSONAS = ("manager", "likely", "recruiter", "peer", "referral")
 MONTHS = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
 DATE_RES = [
     r"\b\d{1,2}(?:st|nd|rd|th)?\s+" + MONTHS + r"\b(?:,?\s+\d{4})?",
@@ -72,6 +109,21 @@ def drop_quote(body):
 
 def strip_quotes(text):
     return re.sub(r"\"[^\"\n]*\"|“[^”\n]*”", " ", text)
+
+
+def norm(text):
+    """Curly quotes made straight, whitespace squashed: how fixed texts and fact lines are compared."""
+    return re.sub(r"\s+", " ", str(text).translate(str.maketrans("\u2018\u2019\u201c\u201d", "''\"\""))).strip()
+
+
+def role_of(m):
+    return norm(m.get("role") or m.get("job_title") or "")
+
+
+def banned_in(text, problems):
+    for phrase in BANNED:
+        if re.search(r"(?<![\w'-])" + re.escape(phrase) + r"(?![\w-])", text.lower()):
+            problems.append(f"banned phrase: {phrase}")
 
 
 def lines_of(text):
@@ -105,7 +157,9 @@ def split_signature(lines, name):
             break
     if start is None:
         for i in range(max(0, len(lines) - 6), len(lines)):
-            if name and name.lower() in lines[i].lower():
+            # not a name inside a quoted text (referral follow-up 1)
+            quoted = '"' in norm(lines[i]) or norm("\n".join(lines[:i])).count('"') % 2
+            if name and name.lower() in lines[i].lower() and not quoted:
                 start = i
                 break
     if start is None:
@@ -121,10 +175,7 @@ def common_checks(subject, body, problems):
         problems.append("unfilled placeholder in the message")
     elif any("@" not in t and "://" not in t for t in re.findall(r"<[^<>\n]+>", both)):
         problems.append("unfilled placeholder in the message")
-    plain = strip_quotes(both).lower()
-    for phrase in BANNED:
-        if re.search(r"(?<![\w'-])" + re.escape(phrase) + r"(?![\w-])", plain):
-            problems.append(f"banned phrase: {phrase}")
+    banned_in(strip_quotes(both), problems)
     if re.search(REDIRECT_RE, both, re.I):
         problems.append("redirect link in the message: use the real link")
     if "JOBSOR-HOOK-TEST" in subject:
@@ -159,6 +210,127 @@ def note_checks(m, body, problems):
             problems.append(f"number {n} not in the facts or the job")
 
 
+def pitch_checks(m, body, content, problems):
+    """The exact ask, and one "I'd start with" sentence that promises no result."""
+    ask = LIKELY_ASK if is_likely(m) else PITCH_ASK
+    if ask not in norm(" ".join(content)):
+        who = "a likely manager's message" if is_likely(m) else "a pitch"
+        problems.append(f'{who} must ask exactly: "{ask}"')
+    plain = re.sub(r"https?://\S+|www\.\S+", " ", body)
+    starts = []
+    for para in re.split(r"\n\s*\n", plain):
+        for sentence in re.split(r"(?<=[.!?]) ", norm(para)):
+            starts += [sentence] * sentence.lower().count("i'd start with")
+    if len(starts) > 1:
+        problems.append("say \"I'd start with\" only once")
+    if any(re.search(r"[\d%]", x) for x in starts):
+        problems.append("the \"I'd start with\" sentence has a number or %: say what you would look at first, never promise a result")
+
+
+def fixed_checks(m, content, problems):
+    """A peer ask or referral ask is a fixed text: only the name, company, role, link and the "I'm ..." sentence vary."""
+    typ = m.get("type")
+    company = norm(m.get("company") or "")
+    role = role_of(m)
+    if not company:
+        problems.append(f"company is required for {typ}")
+    if not company or not role:
+        return
+    first = norm(m.get("first_name", ""))
+    li = str(m.get("channel", "")).strip().lower() == "linkedin"
+    c, r = re.escape(company), re.escape(role)
+    head = r"(?i:hi " + re.escape(first) + r",)(?: [^.?!:,]{1,60}? pointed me to you about this role\.)?"
+    me = r" I'm (?P<me>[^?]+?)\. "
+    if typ == "peer":
+        resume = PEER_RESUME_LINKEDIN if li else PEER_RESUME
+        rx = head + f" I saw {c} is hiring for (?:an? )?{r}: (?P<link>\\S+)" + me + re.escape(f"{PEER_ASK} {resume}")
+        shape = f"Hi {first}, I saw {company} is hiring for a {role}: <job link> I'm <one sentence about you>. {PEER_ASK} {resume}"
+    else:
+        rx = (head + f" I'd like to apply for the {r} role at {c}(?: \\([^()]{{1,60}}\\))?: (?P<link>\\S+)" + me
+              + re.escape(REFERRAL_ASK))
+        shape = (f"Hi {first}, I'd like to apply for the {role} role at {company} (<job id, if any>): <job link> "
+                 f"I'm <one sentence about you>. {REFERRAL_ASK}")
+    mm = re.fullmatch(rx, norm(" ".join(content)))
+    job_link = str(m.get("job_link") or "").strip()
+    if not mm or (job_link and norm_link(mm.group("link")) != norm_link(job_link)):
+        problems.append(f'a {typ} ask must be the fixed text, nothing added or changed: "{shape}"')
+    elif re.search(r"[.!?] [A-Z]", mm.group("me")):
+        problems.append("the \"I'm ...\" line must be one sentence")
+    if typ == "peer" and re.search(r"hiring manager", norm(" ".join(content)), re.I):
+        problems.append("never say hiring manager in a peer ask")
+
+
+def followup_checks(m, content, sig, problems):
+    """A follow-up with a persona: the text for that person and number, then only the signature."""
+    persona = str(m.get("persona") or "").strip().lower()
+    number = str(m.get("followup_no") or "").strip()
+    if persona not in PERSONAS:
+        problems.append("persona must be one of: " + ", ".join(PERSONAS))
+        return
+    if number not in ("1", "2", "3"):
+        problems.append("followup_no must be 1, 2 or 3")
+        return
+    number = int(number)
+    name = m.get("name", "").strip()
+    linkedin = m.get("linkedin", "").strip()
+    li = str(m.get("channel", "")).strip().lower() == "linkedin"
+    if li and number == 3:
+        problems.append("no follow-up 3 on LinkedIn: at most numbers 1 and 2")
+    if li and persona not in ("manager", "peer"):
+        problems.append("LinkedIn follow-ups are only for a hiring manager, founder or peer")
+    for l in sig:
+        l = norm(l)
+        low = l.lower().rstrip(",")
+        if not (low == "regards" or (name and low == name.lower()) or re.fullmatch(r"[+\d][\d\s()-]{6,}", l)
+                or (linkedin and norm_link(l) == norm_link(linkedin))):
+            problems.append(f"after the follow-up text only Regards, name, phone and LinkedIn link: remove \"{l}\"")
+    if not li and name and name.lower() not in " ".join(sig).lower():
+        problems.append("signature is missing the name")
+    first = norm(m.get("first_name", ""))
+    if not content or norm(content[0]).lower() != f"hi {first},".lower():
+        problems.append(f'a follow-up starts with "Hi {first}," on its own line')
+        return
+    text = norm(" ".join(content[1:]))
+    role, company = role_of(m), norm(m.get("company") or "")
+    fixed = FOLLOWUP if persona == "recruiter" else FOLLOWUPS.get((persona, number))
+    if fixed:
+        if "{role}" in fixed and not role:
+            problems.append("job_title or role is required for this follow-up")
+        if "{company}" in fixed and not company:
+            problems.append("company is required for peer")
+        fixed = norm(fixed.replace("{role}", role).replace("{company}", company))
+        if text != fixed:
+            problems.append(f'follow-up {number} to a {persona} must be exactly: "{fixed}"')
+    elif persona == "referral":
+        mm = re.fullmatch(re.escape(REFERRAL_PASTE) + r' "([^"]+)"', text)
+        quote = mm.group(1).strip() if mm else ""
+        if not (mm and name and role and quote.startswith(norm(name)) and f"Applying for {role}" in quote and "?" not in quote):
+            problems.append(f'referral follow-up 1 must be: "{REFERRAL_PASTE}" then one quoted text "{name}, <one confirmed fact '
+                            f'or two>. Applying for {role} (<job id, if any>)."')
+        banned_in(quote, problems)
+        if len(norm(" ".join(content)).split()) >= 60:
+            problems.append("referral follow-up 1 must be under 60 words")
+    elif text != FOLLOWUP:
+        words = len(text.split())
+        if not words:
+            problems.append("the follow-up has no text")
+        if words > 50:
+            problems.append(f"follow-up too long: {words} words, at most 50")
+        if "?" in text:
+            problems.append("no question in this follow-up: remove the \"?\"")
+        if persona == "likely" and re.search(r"hiring manager|you are hiring|you're hiring", text, re.I):
+            problems.append("never call a likely manager the hiring manager")
+        fact = norm(m.get("fact_used") or "")
+        earlier = m.get("earlier_facts") or []
+        earlier = [norm(x) for x in (earlier if isinstance(earlier, list) else [earlier])]
+        if not fact:
+            problems.append("fact_used is required: the confirmed fact line this follow-up uses (or use the old fixed text)")
+        elif fact not in norm(m.get("facts", "")):
+            problems.append("fact_used is not in the facts word for word")
+        elif any(x and (fact in x or x in fact) for x in earlier):
+            problems.append("fact_used was already used with this person: pick another fact, or use the old fixed text")
+
+
 def full_checks(m, subject, body, problems):
     typ = m.get("type", "")
     li = str(m.get("channel", "")).strip().lower() == "linkedin"
@@ -169,11 +341,13 @@ def full_checks(m, subject, body, problems):
     phone = str(m.get("phone") or "").strip()
     lines = lines_of(body)
     content, sig = split_signature(lines, name)
-    if typ == "followup":
-        norm = [re.sub(r"\s+", " ", l.strip()) for l in lines]
-        ok = len(norm) >= 2 and norm[0].lower() == f"hi {first},".lower() and norm[1] == FOLLOWUP
+    if typ == "followup" and str(m.get("persona") or "").strip():
+        followup_checks(m, content, sig, problems)
+    elif typ == "followup":
+        flat = [re.sub(r"\s+", " ", l.strip()) for l in lines]
+        ok = len(flat) >= 2 and flat[0].lower() == f"hi {first},".lower() and flat[1] == FOLLOWUP
         if ok:
-            for l in norm[2:]:
+            for l in flat[2:]:
                 low = l.lower().rstrip(",")
                 if not (low == "regards" or (name and low == name.lower()) or re.fullmatch(r"[+\d][\d\s()-]{6,}", l)
                         or (linkedin and norm_link(l) == norm_link(linkedin))):
@@ -213,9 +387,18 @@ def full_checks(m, subject, body, problems):
         elif squash(job_link).rstrip("/") not in squash(body):
             problems.append("job link missing from the message")
     # 8 length
-    words = len(" ".join(content).split())
+    counted = " ".join(content)
+    if typ in ("peer", "referral"):
+        # the job link, the job id and the "pointed me to you" line are not the user's words
+        counted = re.sub(POINTED_RE, " ", norm(counted))
+        counted = re.sub(r"\s*\([^()]*\):", ":", re.sub(r"https?://\S+", " ", counted))
+    words = len(counted.split())
     if typ in MAX_WORDS and words > MAX_WORDS[typ]:
         problems.append(f"too long: {words} words, at most {MAX_WORDS[typ]}")
+    if typ == "pitch":
+        pitch_checks(m, body, content, problems)
+    elif typ in ("peer", "referral"):
+        fixed_checks(m, content, problems)
     # 9 one ask
     if strip_quotes("\n".join(content)).count("?") > 1:
         problems.append("more than one question mark: one ask only")
@@ -226,6 +409,9 @@ def full_checks(m, subject, body, problems):
     # 11 numbers
     text = "\n".join(re.sub(r"^(?:[-*•]|\d+[.)])\s+", "", l) for l in content)
     text = re.sub(r"https?://\S+|www\.\S+|\S+@\S+\.\S+|\b[JPM]\d{3}\b", " ", text)
+    if typ == "pitch":
+        # the 15 minutes of the exact ask, and only there
+        text = norm(text).replace(LIKELY_ASK if is_likely(m) else PITCH_ASK, " ", 1)
     known = numbers_in(m.get("facts", "") + "\n" + m.get("job_text", ""))
     for n in sorted(numbers_in(text), key=lambda x: float(x)):
         if n not in known:
@@ -248,16 +434,16 @@ def is_likely(m):
 
 
 def likely_checks(m, body, problems):
-    """A likely manager is not confirmed: ask who the right person is, never say they are hiring, and use email."""
+    """A likely manager is not confirmed: never say they are hiring or posted it, and use email (the ask is checked in pitch_checks)."""
     if not is_likely(m):
         return
     if str(m.get("channel", "")).strip().lower() == "linkedin":
         problems.append("likely managers go by email only")
     if m.get("type") != "pitch":
         return
-    text = re.sub(r"\s+", " ", body.lower().replace("’", "'"))
-    if "right person" not in text:
-        problems.append("a likely manager's message must ask who the right person is")
+    text = norm(body).lower()
+    if re.search(r"\byou wrote\b|\byour post\b", text):
+        problems.append("a likely manager did not post this job: say \"The job post says ...\", not \"you wrote\" or \"your post\"")
     if re.search(r"hiring manager|you are hiring|you're hiring", text):
         problems.append("never call a likely manager the hiring manager")
 

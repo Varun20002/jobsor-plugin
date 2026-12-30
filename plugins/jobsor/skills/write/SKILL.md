@@ -10,23 +10,23 @@ them. Pick the type from the person's Contact as and the history:
 
 | Contact as | First message | Rules |
 |---|---|---|
-| Hiring manager, Founder | **Researched pitch** (`references/pitch-framework.md`) | Research first; purpose, relevant opening only if found, 2 to 4 proof bullets |
-| Likely manager | **Researched pitch**, same rules, with the ask changed to exactly: "If this aligns with you, can we have a quick chat, or could you point me to the right person?" | Never call them the hiring manager; purpose line "I'd like to apply for the {role} role at {company}: {job link}"; Messages Type stays Pitch; email only |
-| Recruiter | Recruiter template from the profile | 2 to 4 proof bullets matched to the job's needs; company's job id |
-| Peer (to ask) | Peer ask: are you the right person, or who should I contact | Peer ask with one line about the user; never a pitch, never a referral ask |
-| Referrer (MNC, or a startup peer once the hiring manager is confirmed) | Referral ask template: refer me, or share this with the hiring team | Company job id and link; one line about the user |
-| Anyone, no reply after 1 day | Follow-up (`references/followups.md`) | Fixed follow-up template, no AI writing; same thread |
+| Hiring manager, Founder | **Researched pitch** (`references/pitch-framework.md`) | Research first; their problem, one confirmed result, "I'd start with ...", the 15-minute ask |
+| Likely manager | **Researched pitch**, same rules, with the ask changed to exactly: "Could we grab 15 minutes to discuss the role, or could you point me to the right person?" | Never call them the hiring manager; first line "I'd like to apply for the {role} role at {company}: {job link}"; problem from the job post; Messages Type stays Pitch; email only |
+| Recruiter, Company inbox | Recruiter template from the profile (a company inbox: "Hi {company} team,") | 2 to 4 proof bullets matched to the job's needs; company's job id |
+| Peer (to ask) | Peer ask: point me to the right person or the HR, with their name and email | The profile's fixed text with one line about the user; never a pitch, never a referral ask |
+| Referrer (MNC, or a startup peer once the hiring manager is confirmed) | Referral ask template: refer me, or share this with the hiring team | The profile's fixed text; company job id and link; one line about the user |
+| Anyone, no reply after 1 day | Follow-up (`references/followups.md`) | The text for that person and number; same thread |
 | Person who named who to contact, or a referrer who referred | Thank-you | One or two lines, no new ask. Redirect: a thank-you reply in the thread, sent; or, with no address given, the one-question address ask, sent |
-| Person or address named in a reply (Redirect, reply-rules row 10) | First message by who they are: company inbox or recruiter/HR -> recruiter note; hiring manager or founder -> researched pitch; anyone else -> peer ask at a startup, referral ask at an MNC | Sent automatically (send skill), not left as a draft. New email, not in the old thread; may open with "{sender first name} pointed me to you about this role." only because that reply says so |
+| Person or address named in a reply (Redirect, reply-rules row 10) | First message by who they are: company inbox or recruiter/HR -> recruiter note; hiring manager or founder -> researched pitch; anyone else -> peer ask at a startup, referral ask at an MNC | Check the address first (reply-rules row 10). Sent automatically (send skill), not left as a draft. New email, not in the old thread; may open with "{sender first name} pointed me to you about this role." only because that reply says so |
 | A reply from the company | Reply draft for the user | Uses reply facts; never sent by JOBSOR (the redirect thank-you and address ask are the exception) |
 
 ## The LinkedIn version (0.2.61: only for a person whose People Channel is LinkedIn, after they accepted the connection request)
-The same pitch (Hiring manager, Founder) or peer ask (Peer) as the email, written for a LinkedIn message: no subject; the same opening and
-proof, shorter, at most about 600 characters; the job link or post link kept; **no attachment**, so the resume line becomes "Happy to share my
+The same pitch (Hiring manager, Founder) or peer ask (Peer) as the email, written for a LinkedIn message: no subject; the same problem and
+result, shorter, at most about 600 characters; the job link or post link kept; **no attachment**, so the resume line becomes "Happy to share my
 resume."; no sign-off block (no phone, no profile link: the profile is the sender); `"channel": "linkedin"` in `message.json`. Every rule
 below still applies (facts only, no praise, one ask, the research for a pitch). The connection request itself has no text on a free LinkedIn
 account; with Premium (profile) a note of at most 300 characters: who the user is, the role and one confirmed fact (type `linkedin-note`; no
-link needed, never a question). Follow-ups on LinkedIn are the fixed Follow-up template, at most 2. Recruiters, referrers and company
+link needed, never a question). Follow-ups on LinkedIn are numbers 1 and 2 of that person's follow-ups, never 3. Recruiters, referrers and company
 inboxes and likely managers are never written for LinkedIn: email only.
 
 ## Steps
@@ -41,11 +41,14 @@ inboxes and likely managers are never written for LinkedIn: email only.
    brackets with no id);
    peer ask "Quick question about the {role} role"; follow-ups keep the thread's subject.
 5. **Run every check** in `references/message-checks.md`. The send skill's `message.json` for the code check carries job_title, person_title,
-   company_size, posted_job and fallback as well (and `likely` true for a Likely manager), so a message to the wrong function or to HR is refused. Fix and re-check until all pass. If one cannot pass (for example no true opening
-   fact was found), keep it as a draft with the reason in Notes, never send it.
-6. **Write a Messages row**: type, subject, the opening fact with its date and link, Status "Draft ready". Then hand over to send.
+   company_size, posted_job, fallback and company as well (`role` too when the message writes the title differently; `likely` true for
+   a Likely manager; for a follow-up `persona`, `followup_no`, and for a freshly written one `fact_used` and `earlier_facts`), so a message to the wrong function or to HR is refused. Fix and re-check until all pass. If one cannot pass (for example a line it needs has
+   no confirmed fact), keep it as a draft with the reason in Notes, never send it.
+6. **Write a Messages row**: type, subject, the opening fact with its date and link, Facts used (the confirmed fact lines, word for
+   word, separated by " | "), Status "Draft ready". Then hand over to send.
 
-Follow-ups skip steps 1 to 5: fill the fixed template and hand to send.
+Follow-ups (`references/followups.md`): a manager or likely follow-up 1 or 2 goes through steps 1, 5 and 6 (facts, checks, row, with
+Facts used). The others are fixed texts: fill them, run the check (step 5), write the row and hand to send.
 
 Redirect replies (fixed text, no AI, type "thankyou", sent in the sender's thread):
 - Address given: "Thank you, {sender first name}. I'll write to {named first name or the address}." + sign-off.

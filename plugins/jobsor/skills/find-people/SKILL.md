@@ -26,7 +26,7 @@ Proof column.
    **The poster always gets a message** if their address can be found: the pitch if they are not HR or recruiting, the recruiter note if
    they are.
    If the post or the job page says where to send applications (an email address, even a shared one like hiring@ or careers@), add that
-   address as a contact with Contact as "Company inbox" and send it the pitch with "Hi {company} team,". It does not count toward the
+   address as a contact with Contact as "Company inbox" and send it the recruiter note with "Hi {company} team,". It does not count toward the
    people numbers. When find-email asks for more people (its step 7), search again past the usual numbers: other people
    on the same team, other recruiters, people in nearby roles (the job's function and its neighbours), with the same proof; they pass fit.py too.
 2. **Reverse search from the job link** (the job came from a job link or an apply link and nobody is named). Search Exa and Firecrawl for
@@ -72,8 +72,8 @@ Proof column.
    assumed to be the hiring manager: a title alone never makes someone Confirmed; it can make them Likely when `fit.py` passes it. If no peer in the same team can be found (a very small company, 50 people or fewer), ask a founder the same question
    instead of pitching them. Peers include everyone in the same function at the company, junior or senior (a head or lead of the function too: they get the same peer ask, unless that person is the one likely manager; the likely manager is never also asked as a peer). Never leave out a person because enough peers were already found; only the target number stops the search.
    **Ask peers (startups only).** Find up to 10 people in the same team (same function, with proof they work there
-   now) and add them with Contact as "Peer (to ask)". The write skill gives them the peer ask: "Are you the right person to contact about this
-   role, or could you share the name of the person I should contact?" It is never a pitch and never asks for a referral. When a peer replies with a name, the round adds that person with the proof
+   now) and add them with Contact as "Peer (to ask)". The write skill gives them the peer ask: "Could you please point me to the right person to
+   contact for this role, or the HR handling it? Their name and email would really help." It is never a pitch and never asks for a referral. When a peer replies with a name, the round adds that person with the proof
    "Named by <peer> in a reply" and drafts the pitch to them. At an MNC the peer step is not used.
 4a. **No confirmed hiring manager (startup, size unknown or MNC): find one likely manager.** Never at an agency. Run Exa people
    searches for senior titles in the job's function: `category:people <function> <lead|manager|head|director> at <company>, <city> India`.
@@ -112,7 +112,7 @@ manager. At an MNC, never a director for an analyst job.
 Every person counted here passes fit.py (step 5 above) before being added; the function rules decide who is "right", the numbers decide how many.
 - **Startup, confirmed hiring manager:** the hiring manager (pitch) + one recruiter (the poster if a recruiter posted it) + 2 peers in
   the same team (Contact as "Referrer"; they get the referral ask: refer me, or share this with the hiring team): up to 4 people.
-- **Startup, no confirmed hiring manager:** up to 10 peers in the same team (the peer ask: are you the right person, or who should I contact?) + the recruiter
+- **Startup, no confirmed hiring manager:** up to 10 peers in the same team (the peer ask: point me to the right person or the HR, with their name and email) + the recruiter
   who posted, if any, + 1 likely manager: up to 12 people. When a peer names the hiring manager, that person is added and pitched, and the remaining peers
   are not followed up.
 - **MNC:** up to 3 recruiters (the poster first if a recruiter posted it; then recruiters whose title or posts cover this kind of role,

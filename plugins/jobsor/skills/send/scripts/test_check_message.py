@@ -13,7 +13,8 @@ SIG = "\nRegards,\nAsha Rao\nlinkedin.com/in/asharao"
 JL = "https://zesty.example/jobs/123"
 GOOD = ("Hi Ravi,\nI am writing about the Associate Product Manager role at Zesty: " + JL + "\n"
         "At Lumo Labs I built a billing dashboard that cut report time from 14 hours to 3 hours.\n"
-        "Can we have a quick chat?" + SIG)
+        "Could we grab 15 minutes to discuss the role?" + SIG)
+ASK = "Could we grab 15 minutes to discuss the role?"
 
 
 def msg(body, typ="pitch", subject="Associate Product Manager at Zesty", linkedin="https://www.linkedin.com/in/asharao",
@@ -64,7 +65,7 @@ def ok(m, expect_pass, needle=None):
 ok(msg(GOOD), True)
 ok(msg(GOOD.replace("Hi Ravi,", "Hi Ravi,\nRe J003.")), False, "J003")
 ok(msg(GOOD.replace("Zesty: " + JL + "\n", "Zesty: " + JL + "\nYour post on 12 Nov caught my eye.\n", 1)), False, "12 Nov")
-ok(msg(GOOD.replace("Can we", "I cut costs by 45%. Can we")), False, "number 45")
+ok(msg(GOOD.replace("Could we", "I cut costs by 45%. Could we")), False, "number 45")
 ok(msg(GOOD.replace("I am writing", "Congrats on the launch. I am writing")), False, "congrats")
 ok(msg(GOOD.replace("I am writing", 'Your post said "this is amazing work". I am writing')), True)
 FU = "Hi Ravi,\nFollowing up on my previous message. Please let me know if this aligns with you." + SIG
@@ -77,11 +78,12 @@ ok(msg(TY2, "thankyou", subject="Re: Associate Product Manager at Zesty", job_li
 ok(msg(FU + "\n\nOn Mon, 3 Nov 2025 at 10:00, Ravi <r@zesty.com> wrote:\n> Hello Asha\n> Thanks", "followup"), True)
 ok(msg("Hi Ravi,\n" + " ".join(["word"] * 120) + SIG, "peer"), False, "too long")
 ok(msg(GOOD.replace("linkedin.com/in/asharao", "")), False, "LinkedIn")
-ok(msg(GOOD.replace("Can we have a quick chat?", "- a\n- b\n- c\n- d\n- e\nCan we chat?")), False, "5 bullets")
-ok(msg(GOOD.replace("quick chat?", "quick chat? Or a call?")), False, "question")
+ok(msg(GOOD.replace(ASK, "- a\n- b\n- c\n- d\n- e\n" + ASK)), False, "5 bullets")
+ok(msg(GOOD.replace(ASK, ASK + " Or a call?")), False, "question")
 ok(msg(GOOD, job_link=""), False, "no job link")
 ok(msg(GOOD.replace(JL, "https://other.example/x")), False, "job link missing")
-ok(msg(GOOD, "recruiter"), True)
+REC = GOOD.replace(ASK, "Can we have a quick chat?")  # the recruiter note keeps its own ask
+ok(msg(REC, "recruiter"), True)
 ok(msg(FU, "followup", job_link=""), True)
 ok(msg(GOOD.replace(JL, "https://www.google.com/url?q=" + JL)), False, "redirect link")
 ok(msg(GOOD, linkedin="https://www.google.com/url?q=http://linkedin.com/in/asharao&source=gmail"), False, "not a linkedin.com/in/")
@@ -91,7 +93,18 @@ PH = "+91 98765 43210"
 ok(msg(GOOD.replace("Asha Rao\n", "Asha Rao\n" + PH + "\n"), phone=PH), True)
 ok(msg(GOOD.replace("Asha Rao\nlinkedin.com/in/asharao", "Asha Rao\nlinkedin.com/in/asharao\n" + PH), phone=PH), False, "right after the phone")
 # the right person (fit.py)
-PEER = GOOD.replace("Can we have a quick chat?", "Are you the right person?")
+ME = "I'm a product intern at Lumo Labs, where I cut report time from 14 hours to 3 hours."
+PEER_Q = ("Could you please point me to the right person to contact for this role, or the HR handling it? "
+          "Their name and email would really help.")
+PEER = ("Hi Ravi,\nI saw Zesty is hiring for an Associate Product Manager: " + JL + "\n" + ME + "\n"
+        + PEER_Q + " My resume is attached in case it helps." + SIG)
+_msg = msg
+
+
+def msg(body, typ="pitch", **kw):
+    return with_(_msg(body, typ, **kw), company="Zesty")
+
+
 ok(msg(PEER, "peer"), True)
 ok(with_(msg(PEER, "peer"), person_title="Senior Product Manager"), True)
 ok(with_(msg(PEER, "peer"), person_title="Account Executive", company_size=400), False, "wrong person for a peer")
@@ -108,13 +121,12 @@ ok(bad_m, False, "person_title and job_title are required")
 bad_m = msg(GOOD, "pitch")
 bad_m["job_title"] = ""
 ok(bad_m, False, "person_title and job_title are required")
-ok(with_(msg(GOOD, "recruiter"), person_title="Talent Acquisition Lead"), True)
+ok(with_(msg(REC, "recruiter"), person_title="Talent Acquisition Lead"), True)
 ok(with_(msg(FU, "followup"), person_title="", job_title=""), True)
 # likely manager (0.2.62)
-LIKELY = GOOD.replace("Can we have a quick chat?",
-                      "If this aligns with you, can we have a quick chat, or could you point me to the right person?")
+LIKELY = GOOD.replace(ASK, "Could we grab 15 minutes to discuss the role, or could you point me to the right person?")
 ok(with_(msg(LIKELY), likely=True), True)
-ok(with_(msg(GOOD), likely=True), False, "must ask who the right person is")
+ok(with_(msg(GOOD), likely=True), False, "likely manager's message must ask exactly")
 ok(with_(msg(LIKELY.replace("I am writing", "I hear you are the hiring manager. I am writing")), likely=True), False,
    "never call a likely manager the hiring manager")
 ok(with_(msg(LIKELY.replace("I am writing", "I saw that you’re hiring. I am writing")), likely=True), False,
@@ -231,7 +243,6 @@ ok(note("Hi Ravi, see J003."), False, "J003")
 ok(note("Hi Ravi, can we talk? Or call?"), False, "question")
 ok(note(""), False, "empty")
 ok(note(NOTE, person_title="", job_title=""), True)
-LIM = GOOD.replace("Can we have a quick chat?", "Happy to share my resume. Can we have a quick chat?")
 
 
 def li(body, typ="pitch", **kw):
@@ -241,7 +252,7 @@ def li(body, typ="pitch", **kw):
 
 LIP = ("Hi Ravi,\nI am writing about the Associate Product Manager role at Zesty: " + JL + "\n"
        "At Lumo Labs I built a billing dashboard that cut report time from 14 hours to 3 hours. Happy to share my resume.\n"
-       "Can we have a quick chat?")
+       + ASK)
 ok(li(LIP), True)
 ok(li(LIP, linkedin=""), True)
 ok(li(LIP + SIG), True)
@@ -256,7 +267,7 @@ ok(li(LIP, person_title="Account Executive", company_size=400), False, "wrong pe
 ok(li(LIP, "peer", person_title="Account Executive", company_size=400), False, "wrong person for a peer")
 ok(li(LIP, "peer", person_title="Associate HR Manager"), False, "HR gets")
 ok(li(LIP.replace("Zesty", "Zesty 2024"), "pitch"), False, "number 2024")
-ok(li(LIP.replace("Can we have a quick chat?", "Can we chat? Or call?")), False, "question mark")
+ok(li(LIP.replace(ASK, ASK + " Or call?")), False, "question mark")
 ok(li(LIP.replace("I am writing", "Congrats on the launch. I am writing")), False, "congrats")
 ok(li(LIP.replace("Hi Ravi,", "Hi Ravi, J004")), False, "J004")
 ok(li(LIP.replace("Hi Ravi,\n", "Hi Ravi,\nYour post on 12 Nov caught my eye.\n")), False, "12 Nov")
@@ -301,4 +312,170 @@ n += 1
 code, out = li_hook("", "x" * 900)  # no kind: no length rule (not a LinkedIn call)
 assert code == 0, out
 n += 1
+# ---- a message for each kind of person (0.2.63) ----
+LINK = "https://brightpay.example/jobs/77"
+PFACTS = ("F1. At Beta, I found that half of new users stopped at the address step. Cutting it to one field took activation from 31% to 44%.\n"
+          "F2. I have about 1 year of experience.\n"
+          "F3. I built the weekly activation dashboard in SQL that the growth team used.\n"
+          "F4. At Beta, I interviewed 12 users who had dropped off to learn why they stopped.")
+F3 = "I built the weekly activation dashboard in SQL that the growth team used."
+F4 = "At Beta, I interviewed 12 users who had dropped off to learn why they stopped."
+PSIG = "\n\nRegards,\nAsha Rao\nlinkedin.com/in/asharao"
+ROLE = "Product Analyst"
+CPP = "Analyst (Growth) / C++"
+
+
+def p(body, typ, **kw):
+    d = {"type": typ, "subject": "s", "body": body, "facts": PFACTS, "job_text": ROLE + " at Brightpay. " + CPP + ". 2 years. Job id JR-4821.",
+         "name": "Asha Rao", "linkedin": "https://www.linkedin.com/in/asharao", "first_name": "Priya", "job_link": LINK,
+         "job_title": ROLE, "company": "Brightpay", "person_title": "Head of Product", "company_size": 40}
+    d.update(kw)
+    return d
+
+
+PITCH = ("Hi Priya,\n\nI saw your post about the Product Analyst role at Brightpay: " + LINK + "\n\n"
+         "You wrote that most users quit at the PAN step. At Beta, I found that half of new users stopped at the address step. "
+         "Cutting it to one field took activation from 31% to 44%.\n\n"
+         "I'd start with the PAN step: finding exactly where users stop and what they are asked just before it.\n\n"
+         "To be upfront, I have about 1 year of experience, below the 2 listed; " + F3 + "\n\n"
+         "My resume is attached. " + ASK + PSIG)
+LPITCH = (PITCH.replace("I saw your post about the", "I'd like to apply for the").replace("You wrote", "The job post says")
+          .replace(ASK, "Could we grab 15 minutes to discuss the role, or could you point me to the right person?"))
+CURLY = lambda t: t.replace("'", "\u2019")
+WRAP = lambda t: t.replace(" to ", " to\n")
+for body in (PITCH, CURLY(PITCH), WRAP(PITCH), PITCH.replace("hi ", "Hi ")):
+    ok(p(body, "pitch"), True)
+ok(p(LPITCH, "pitch", likely=True), True)
+ok(p(WRAP(CURLY(LPITCH)), "pitch", likely=True), True)
+ok(p(PITCH.replace("15 minutes", "20 minutes"), "pitch"), False, "must ask exactly")
+ok(p(PITCH.replace(ASK, "Can we have a quick chat?"), "pitch"), False, "must ask exactly")
+ok(p(LPITCH, "pitch"), False, "must ask exactly")
+ok(p(PITCH, "pitch", likely=True), False, "you wrote")
+ok(p(LPITCH.replace("The job post says", "Your post says"), "pitch", likely=True), False, "your post")
+ok(p(PITCH.replace("My resume", "I have 15 ideas. My resume"), "pitch"), False, "number 15")
+ok(p(PITCH.replace("My resume", "I'd start with the sign-up form. My resume"), "pitch"), False, "only once")
+ok(p(PITCH.replace("I'd start with the PAN step:", "I'd start with a 31% lift on the PAN step:"), "pitch"), False, "never promise")
+ok(p(PITCH.replace("just before it.", "just before it, to add\n2 points."), "pitch"), False, "never promise")
+ok(p(CURLY(PITCH).replace("just before it.", "just before it, for 5%."), "pitch"), False, "never promise")
+ok(p(PITCH.replace("My resume", "word " * 60 + "My resume"), "pitch"), False, "at most 140")
+LPI = (PITCH.replace(PSIG, "").replace("My resume is attached.", "Happy to share my resume.")
+       .replace("To be upfront, I have about 1 year of experience, below the 2 listed; " + F3 + "\n\n", ""))
+ok(p(LPI, "pitch", channel="linkedin", subject=""), True)
+ok(p(LPI.replace(ASK, "Can we talk?"), "pitch", channel="linkedin", subject=""), False, "must ask exactly")
+
+# peer ask
+PME = "I'm a product intern at Beta, where I took activation from 31% to 44%."
+PEERB = ("Hi Priya,\n\nI saw Brightpay is hiring for a Product Analyst: " + LINK + "\n\n" + PME + "\n\n"
+         "Could you please point me to the right person to contact for this role, or the HR handling it? "
+         "Their name and email would really help. My resume is attached in case it helps." + PSIG)
+RED = "Meera pointed me to you about this role."
+for body in (PEERB, CURLY(PEERB), WRAP(PEERB), PEERB.replace("for a Product", "for Product"), PEERB.replace("for a Product", "for an Product"),
+             PEERB.replace("Hi Priya,\n\n", "Hi Priya,\n\n" + RED + "\n\n"), PEERB.replace("Hi Priya,", "hi priya,")):
+    ok(p(body, "peer"), True)
+ok(p(PEERB.replace(ROLE, CPP), "peer", role=CPP), True)
+ok(p(PEERB.replace(ROLE, CPP), "peer"), False, "fixed text")
+ok(p(PEERB, "peer", company=""), False, "company is required for peer")
+ok(p(PEERB.replace("I saw Brightpay", "I saw Beta"), "peer"), False, "fixed text")
+ok(p(PEERB.replace("would really help.", "would help."), "peer"), False, "fixed text")
+ok(p(PEERB.replace("My resume", "Also hire me. My resume"), "peer"), False, "fixed text")
+ok(p(PEERB.replace(PME, "I'm new. Please hire me."), "peer"), False, "one sentence")
+ok(p(PEERB.replace(PME, "I'm new, can you hire me?"), "peer"), False, "fixed text")
+ok(p(PEERB.replace("Their name", "Are you the hiring manager? Their name"), "peer"), False, "hiring manager")
+ok(p(PEERB.replace(LINK, LINK + "/x"), "peer"), False, "fixed text")
+ok(p(PEERB.replace(PME, "I'm " + "very " * 30 + "new."), "peer"), False, "at most 70")
+LPEER = PEERB.replace(PSIG, "").replace("My resume is attached in case it helps.", "Happy to share my resume.")
+ok(p(LPEER, "peer", channel="linkedin", subject=""), True)
+ok(p(PEERB.replace(PSIG, ""), "peer", channel="linkedin", subject=""), False, "fixed text")
+
+# referral ask
+REFB = ("Hi Priya,\n\nI'd like to apply for the Product Analyst role at Brightpay (JR-4821): " + LINK + "\n\n" + PME + "\n\n"
+        "Would you be open to referring me for this role, or sharing this with the hiring team? I know a referral is a real favour, "
+        "so I'll keep it simple. If the job link and my attached resume give you enough to go on, that's all I need. "
+        "And if you can't do it right now, that's completely fine." + PSIG)
+for body in (REFB, CURLY(REFB), WRAP(REFB), REFB.replace(" (JR-4821)", ""),
+             REFB.replace("Hi Priya,\n\n", "Hi Priya,\n\n" + RED + "\n\n")):
+    ok(p(body, "referral"), True)
+ok(p(REFB.replace(ROLE, CPP).replace(PME, "I'm a product intern at Beta."), "referral", role=CPP), True)
+ok(p(REFB, "referral", company=""), False, "company is required for referral")
+ok(p(REFB.replace("real favour", "big favour"), "referral"), False, "fixed text")
+ok(p(REFB.replace("completely fine.", "completely fine. Thanks a lot."), "referral"), False, "fixed text")
+ok(p(REFB.replace(PME, "I'm " + "very " * 30 + "new."), "referral"), False, "at most 90")
+
+# follow-ups
+OLD = "Following up on my previous message. Please let me know if this aligns with you."
+
+
+def fu(text, persona, no, **kw):
+    return p("Hi Priya,\n\n" + text + PSIG, "followup", persona=persona, followup_no=no, job_link="", **kw)
+
+
+FRESH = "One more thing that fits this role: " + F4[0].lower() + F4[1:] + " Happy to share what I learned."
+for who in ("manager", "likely"):
+    for no in (1, 2):
+        ok(fu(FRESH, who, no, fact_used=F4, earlier_facts=[F3]), True)
+        ok(fu(OLD, who, no), True)
+ok(fu(WRAP(CURLY(FRESH)), "manager", "1", fact_used=F4), True)
+ok(p("Hi Priya,\n" + FRESH + "\nRegards,\nAsha Rao\nlinkedin.com/in/asharao", "followup", persona="manager", followup_no=1,
+     fact_used=F4), True)
+ok(fu(FRESH, "manager", 1), False, "fact_used is required")
+ok(fu(FRESH, "manager", 1, fact_used="I led a team of users."), False, "not in the facts word for word")
+ok(fu(FRESH, "manager", 2, fact_used=F4, earlier_facts=[F3, F4]), False, "already used")
+ok(fu(FRESH, "manager", 2, fact_used=F4, earlier_facts=[F3 + " | " + F4]), False, "already used")
+ok(fu(FRESH + " Can we talk?", "manager", 1, fact_used=F4), False, "no question")
+ok(fu(FRESH + " word" * 40, "likely", 1, fact_used=F4), False, "at most 50")
+ok(fu(FRESH + " I cut 45%.", "manager", 1, fact_used=F4), False, "number 45")
+ok(fu(FRESH + " You are the hiring manager.", "likely", 1, fact_used=F4), False, "never call a likely manager")
+ok(fu(FRESH, "manager", 3, fact_used=F4), False, "must be exactly")
+M3 = ("Last note from me on the Product Analyst role. My resume is in my first email if it's useful later. "
+      "No worries if the timing isn't right.")
+L3 = ("Last note from me on the Product Analyst role. If someone else is looking after it, their name and email would help. "
+      "No worries if the timing isn't right.")
+P1 = ("Following up on the Product Analyst role at Brightpay. Could you share the name and email of the right person to contact, "
+      "or of the HR handling it?")
+P2 = "If you're not sure who handles the Product Analyst role, an HR email I can write to would help too."
+P3 = "Last note from me on this. If you don't know, or would rather not share it, that's completely fine."
+R1 = ('In case it makes a referral easier, here are two lines you can paste:\n\n'
+      '"Asha Rao, ' + F3 + ' Applying for Product Analyst (JR-4821)."')
+R2 = "If a referral isn't possible, passing my resume to the hiring team for the Product Analyst role would help too."
+R3 = "Last note from me on the Product Analyst role. If it isn't something you can do, that's completely fine."
+FIXED = [("manager", 3, M3), ("likely", 3, L3), ("peer", 1, P1), ("peer", 2, P2), ("peer", 3, P3), ("referral", 1, R1),
+         ("referral", 2, R2), ("referral", 3, R3)] + [("recruiter", i, OLD) for i in (1, 2, 3)]
+for who, no, text in FIXED:
+    ok(fu(text, who, no), True)
+    ok(fu(CURLY(WRAP(text)), who, no), True)
+    ok(fu(text + " One more line.", who, no), False)
+for who, no, text in (("peer", 1, P1), ("manager", 3, M3), ("referral", 2, R2)):
+    ok(fu(text.replace(ROLE, CPP), who, no, role=CPP), True)
+ok(fu(R1.replace(ROLE, CPP), "referral", 1, role=CPP), True)
+ok(fu(R1.replace(" (JR-4821)", ""), "referral", 1), True)
+ok(fu(OLD, "manager", 3), False, "must be exactly")
+ok(fu(OLD, "peer", 1), False, "must be exactly")
+ok(fu(FRESH, "recruiter", 1, fact_used=F4), False, "must be exactly")
+ok(fu(P1, "peer", 1, company=""), False, "company is required")
+ok(fu(R1.replace('"Asha Rao, ', '"Hi, '), "referral", 1), False, "quoted text")
+ok(fu(R1.replace("Applying for Product Analyst", "Applying"), "referral", 1), False, "quoted text")
+ok(fu(R1.replace('"', ""), "referral", 1), False, "quoted text")
+ok(fu(R1.replace("Applying", "word " * 40 + "Applying"), "referral", 1), False, "under 60")
+ok(fu(R1.replace("Applying", "I cut 45%. Applying"), "referral", 1), False, "number 45")
+ok(fu(R1.replace("Applying", "I am passionate. Applying"), "referral", 1), False, "passionate")
+# the name inside the quote is not the signature
+ok(p("Hi Priya,\n" + R1 + "\nAsha Rao\nlinkedin.com/in/asharao", "followup", persona="referral", followup_no=1), True)
+ok(p("Hi Priya,\n" + R1, "followup", persona="referral", followup_no=1, linkedin=""), False, "missing the name")
+ok(p("Hi Priya,\n" + M3 + "\nRegards,\nAsha Rao\nlinkedin.com/in/asharao\nAlso hire me", "followup", persona="manager",
+     followup_no=3), False, "only Regards")
+ok(fu(OLD, "boss", 1), False, "persona must be")
+ok(fu(OLD, "recruiter", 4), False, "followup_no")
+ok(fu(OLD, "recruiter", None), False, "followup_no")
+
+
+def lfu(text, persona, no, **kw):
+    return p("Hi Priya,\n" + text, "followup", persona=persona, followup_no=no, job_link="", channel="linkedin", subject="", **kw)
+
+
+ok(lfu(FRESH, "manager", 1, fact_used=F4), True)
+ok(lfu(P1, "peer", 1), True)
+ok(lfu(P2, "peer", 2), True)
+ok(lfu(M3, "manager", 3), False, "no follow-up 3 on LinkedIn")
+ok(lfu(P3, "peer", 3), False, "no follow-up 3 on LinkedIn")
+ok(lfu(OLD, "likely", 1), False, "only for a hiring manager")
 print(f"ok {n} tests")

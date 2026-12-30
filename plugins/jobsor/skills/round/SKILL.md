@@ -43,7 +43,9 @@ Classify each with `references/reply-rules.md` and act:
 - **Someone else at the company replied** (not the person written to): add them to People with the title from their signature, or
   "not known"; Contact as is left blank unless their title says it. Never guess a role.
 - **Redirected (reply-rules row 10)**: a reply names another person or address for this role (a hiring manager, "contact X", "write to
-  hr@..."): add them to People with the proof "Named by <who> in a reply". If an address is written there, write one first message by who they
+  hr@..."): add them to People with the proof "Named by <who> in a reply". If an address is written there (label it `published`), check it
+  once with find-email step 5 first: if it is invalid, do not send, send no thank-you saying you will write to them, set People Status "Address invalid" with a dated note
+  and tell the user in the report; any other answer is handled as the send skill's address rules say. Then write one first message by who they
   are (write skill) and send it (send skill, no draft), and send the sender a short thank-you reply in the thread. If only a name is
   given, do not guess or run find-email: send the sender one reply in the thread asking for the address, set the person's Status
   "Waiting for address" with Notes "Asked <sender> for the address <date>". When the sender answers with an address, treat it as row 10
@@ -70,7 +72,7 @@ also refuses above those. If gtm-api refuses a limit, stop LinkedIn sends for th
    checked (accept-all) or guessed and checked), write and send the normal email (Channel Email on the new row and the person's Channel
    becomes Email); the request stays open. Without a sendable email, do nothing now: the job follows its normal 3-day rule.
 4. **Follow-ups:** a person who is Connected and was messaged on LinkedIn, no reply after 3 to 4 days, with fewer than 2 LinkedIn follow-ups:
-   send the fixed Follow-up template as a LinkedIn message (same message check, channel linkedin), within the messages a day. After 2
+   send that person's follow-up 1 or 2 (followups.md; never 3) as a LinkedIn message (same message check, channel linkedin), within the messages a day. After 2
    follow-ups with no reply, the person is done; the job's Status becomes "No response" when every person on it is done.
 5. **LinkedIn replies:** read the user's LinkedIn inbox through gtm-api for new messages from the people on the Messages rows (the
    thread id is in the row's Gmail id). A reply from anyone at a company stops the job exactly as an email reply does (section 1: the same
@@ -81,7 +83,8 @@ Every step writes only links, names, titles and dates, never message text.
 
 ## 2. Follow-ups due
 For every Sent message whose Next follow-up date has come, check `skills/write/references/followups.md` rules (via the write skill): no
-reply from the company, fewer than 3 follow-ups so far, 9 AM to 12 midnight in the recipient's time (any day of the week). Fill the profile's fixed Follow-up template (no AI writing),
+reply from the company, fewer than 3 follow-ups so far, 9 AM to 12 midnight in the recipient's time (any day of the week). Write the
+text for that person and number as followups.md says (a manager or likely follow-up 1 or 2 from a fact not used before; the rest fixed),
 then hand to send.
 
 ## 3a. Today's top jobs (the first round after 9 AM each India day; later rounds reuse the day's list)

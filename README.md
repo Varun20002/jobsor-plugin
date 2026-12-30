@@ -12,7 +12,7 @@ JOBSOR is a Claude plugin. Each round it:
 
 You set it up once. After that it runs every hour on a schedule, even with your laptop closed, and reports what it did.
 
-Version **0.2.62** · MIT licence · no server: everything stays in your own Claude account and your own Gmail.
+Version **0.2.63** · MIT licence · no server: everything stays in your own Claude account and your own Gmail.
 
 ---
 
@@ -25,7 +25,7 @@ Version **0.2.62** · MIT licence · no server: everything stays in your own Cla
 | **Find people** | Finds the right people with proof they work there **now**. Proof can be a hiring post, a team page or a recent profile. People who left, people abroad and people in the wrong team are dropped. Shared college or past company ranks first. |
 | **Find email** | Finds or builds each person's email and checks it before use. Every address carries a label: `published`, `checked`, `checked (accept-all)` or `guessed`. A guess is never presented as found. |
 | **Resume** | Makes a one-page PDF resume for each job, built only from your own resume lines. |
-| **Write** | Writes one of these: a researched pitch to a founder or hiring manager (from their recent posts and company news), a recruiter note, a peer or referral ask, a follow-up, a thank-you, or a reply. It uses only facts you confirmed, and checks every message in code before it can go out. |
+| **Write** | Writes one of these: a researched pitch to a founder or hiring manager (from their recent posts and company news), a recruiter note, a peer or referral ask, a follow-up (its text depends on who the person is), a thank-you, or a reply. It uses only facts you confirmed, and checks every message in code before it can go out. |
 | **Send** | Sends from your Gmail within your daily limit (100 at most), 9 AM to midnight India time. If you choose drafts, it leaves Gmail drafts instead. Replies are always drafts for you to send. |
 | **Follow up and stop** | Follows up on a schedule. The moment **anyone** at a company replies, it stops everything to that company. |
 | **Report** | Ends each round with a short report: what was sent, what needs you, and any problem. |
@@ -170,7 +170,7 @@ python3 -I skills/find-people/scripts/test_fit.py
 python3 -I scripts/test_linkedin_guard.py
 ```
 
-At 0.2.62 these are 102, 109, 185 and 134 tests, all passing. Release steps and working rules are in [`CLAUDE.md`](CLAUDE.md); where things stand is in [`docs/HANDOVER.md`](docs/HANDOVER.md); what was decided and why is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+At 0.2.63 these are 102, 237, 185 and 134 tests, all passing. Release steps and working rules are in [`CLAUDE.md`](CLAUDE.md); where things stand is in [`docs/HANDOVER.md`](docs/HANDOVER.md); what was decided and why is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## Licence
 

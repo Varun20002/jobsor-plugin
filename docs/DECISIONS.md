@@ -85,3 +85,14 @@ Newest last. Each line: the decision, the date, the reason. Add to it when the o
   had a few product phrases and no business analyst row), so at 51 people and up everyone was refused. "Director of Product" and "Chief
   Product Officer" were unknown, "Product Manager, Growth" was read as sales (first row that hit), "Vice President" as leadership (the
   word "president"), and a same-level "Associate Product Manager" passed as head of the function (the word "manager").
+- **A message for each kind of person (0.2.63).** The owner chose, per person:
+  - Hiring manager or founder: a short pitch (their problem, one confirmed result, what the user would look at first, a 15-minute ask),
+    because it shows the homework and gives a clear next step.
+  - Likely manager: the same pitch from the job post, also asking to be pointed to the right person, because they are not confirmed.
+  - Peer: ask for the right person or HR, and **always for their name and email**, so JOBSOR can write to that person.
+  - Referrer: ask plainly for a referral, say it is a favour and that not now is fine.
+  - Recruiter: **unchanged**, message and follow-ups.
+  - A company inbox gets the recruiter note.
+  - Follow-ups differ by person and number; days 1, 2 and 4 are kept.
+- **What code cannot check:** whether a sentence means what the confirmed fact says (in a pitch, a fresh follow-up or a referral's quoted
+  lines) is only judged by Claude. Code checks the fixed texts, lengths, numbers, the asks and which fact was used.

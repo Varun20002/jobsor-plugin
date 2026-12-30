@@ -56,6 +56,9 @@ Write the address and its label in the People tab: `published`, `checked`, `chec
      `guessed (checker offline)`. It is **never sent**: send leaves it as a Gmail draft, and a later round checks it again once the checker
      answers, then sends it. Do not fall back to Hunter to send it. The round report says so on its first line (see the round's report).
    A check costs half a Hunter credit, far less than a bounce.
+   **An address given in a reply** (reply-rules row 10) is labelled `published` and still checked once with this step before the first
+   message to it. Invalid: do not send, no thank-you saying you will write to them, People Status "Address invalid" with a dated note, and tell the user in the report. Any other
+   answer: as the send skill's address rules say.
 
 6. **Never stop at "no address found".** If no published or checked address was found, build the best guess from the company's format
    (Hunter's domain search pattern, or two published addresses, or the common formats in order); it is checked by step 5 and written

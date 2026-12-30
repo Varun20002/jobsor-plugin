@@ -292,3 +292,13 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
   also writes to one likely manager: same function, above the job, proof they work there now. The message asks them to chat or point you
   to the right person, never calls them the hiring manager, and goes by email only. The other people numbers are unchanged.
 - Note: the function check now reads product and business analyst jobs correctly, so fitting people are no longer refused for them.
+
+## 0.2.63
+- Step **templates-063**: in the profile, replace the pitch (Founder or hiring manager), Likely manager, Employee ask, Referral ask and
+  Follow-up templates, and the LinkedIn version line, with the plugin's profile template text. Leave the Recruiter template and anything the
+  user wrote themselves; if the user changed one of those templates, show both and ask. Say in one line that it changed.
+- Step **tracker-063**: in the tracker, add the column **Facts used** at the end of the Messages tab, if missing (header only; old rows stay
+  blank). Say in one line that it is done.
+- Note: each kind of person now gets its own message. The pitch is shorter (their problem, one result, what you would look at first) and
+  asks for 15 minutes; peers are asked for the right person's name and email; follow-ups differ by person and number (recruiters' are
+  unchanged). Drafts not sent yet fail the new check and are rewritten before sending.
