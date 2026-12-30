@@ -78,7 +78,7 @@ Claude reads this file when a session starts in this folder. Read it fully, then
    - `rsync -a --delete --exclude evals --exclude '.DS_Store' /Users/varuna.r/jobsor-plugin/plugins/jobsor/ /Users/varuna.r/jobsor/plugin/jobsor/`
    - `cd /Users/varuna.r/jobsor && node scripts/build-plugin.mjs` -> `/Users/varuna.r/jobsor/plugin/jobsor.zip` (do not commit there)
    - **Other apps** (ChatGPT/Codex, Antigravity, Cursor, OpenClaw, GitHub Copilot, Grok Bot, Manus): `python3 -B tools/build_editions.py --zip <scratch folder>`, then `python3 -B
-     tools/test_editions.py`. `editions/` is generated and committed: never edit it by hand. A Claude-only sentence added to a skill stops the build
+     tools/test_editions.py`. `editions/<app>/jobsor` is generated and committed: never edit it by hand. `editions/<app>/README.md` is that app's setup guide, written by hand (`editions/claude` has only the guide). The main README stays short: setup steps go in the app's guide, never there (owner, 30 Dec 2026). A Claude-only sentence added to a skill stops the build
      until `SWAPS` in `tools/build_editions.py` says what the other apps read instead. Attach all seven `jobsor-<app>.zip` files
      to the same GitHub release, and set the new version in `.github/plugin/marketplace.json` too (Copilot CLI installs `editions/copilot/jobsor` from it). `.agents/plugins/marketplace.json` makes ChatGPT and Codex install `editions/chatgpt/jobsor`.
 4. Commit and push **this repo only**, message "JOBSOR plugin 0.2.NN: <what changed>". Then publish a GitHub release with the zip:

@@ -136,3 +136,4 @@ Newest last. Each line: the decision, the date, the reason. Add to it when the o
 - **OpenClaw mail never goes through the `gog` command:** our check cannot see it, and Google stops AI agents using Gmail that way from 1 Feb 2027.
 - **Left out:** Gemini CLI (closed to personal plans, replaced by Antigravity), Meta Muse and Instinct (a user cannot add their own skill or connector),
   Factory Droid (a coding tool with no Gmail). **Possible next:** Hermes Agent (it can block a send; same kind of user as OpenClaw).
+- **Short README, one folder per app** (owner): the main README has one table of apps; each app's steps are in `editions/<app>/README.md`, next to its plugin.

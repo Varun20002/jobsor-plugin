@@ -129,6 +129,16 @@ for host in MANIFEST:
         ok(host + " no page still names SKILL.md", not [f for f in names if f.endswith("GUIDE.md") and "SKILL.md" in open(f).read()])
     if host in ("grokbot", "manus"):
         ok(host + " has no hook files", not [f for f in names if "guard" in f or "hook" in os.path.basename(f)])
+for page in ["README.md"] + [f"editions/{h}/README.md" for h in list(MANIFEST) + ["claude"]]:
+    ok(page + " exists", os.path.exists(os.path.join(TOP, page)))
+    text = open(os.path.join(TOP, page)).read()
+    for link in re.findall(r"\]\(([^)#]+)[^)]*\)", text):
+        if not link.startswith("http"):
+            ok(f"{page} link {link}", os.path.exists(os.path.join(TOP, os.path.dirname(page), link)))
+        elif "/releases/latest/download/" in link:
+            ok(f"{page} zip {link}", re.search(r"/jobsor(-(%s))?\.zip$" % "|".join(MANIFEST), link))
+for h in list(MANIFEST) + ["claude"]:
+    ok("main README links to the guide for " + h, f"(editions/{h}/README.md)" in open(os.path.join(TOP, "README.md")).read())
 mk = json.load(open(os.path.join(TOP, ".github/plugin/marketplace.json")))["plugins"][0]
 ok("Copilot's marketplace points to its version", mk["version"] == VERSION and os.path.exists(os.path.join(TOP, mk["source"], "plugin.json")))
 with tempfile.TemporaryDirectory() as box:
