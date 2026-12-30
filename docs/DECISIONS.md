@@ -96,3 +96,12 @@ Newest last. Each line: the decision, the date, the reason. Add to it when the o
   - Follow-ups differ by person and number; days 1, 2 and 4 are kept.
 - **What code cannot check:** whether a sentence means what the confirmed fact says (in a pitch, a fresh follow-up or a referral's quoted
   lines) is only judged by Claude. Code checks the fixed texts, lengths, numbers, the asks and which fact was used.
+
+## 30 Dec 2026 (owner): messages written for LinkedIn, 0.2.64
+- **LinkedIn messages have their own wording**, not only a shortened email: "Thanks for connecting." first, a short gap line, and a polite close on the
+  second follow-up, because LinkedIn gets only two.
+- **The first message waits 4 hours after the accept** (`jobsor.py accept-wait`), so it does not look automatic. The wait counts from the time gtm-api
+  gives, else from when JOBSOR first saw the accept. It is a judgement: there are no reply numbers for it.
+- **"Thanks for connecting." only when true:** code requires it after an accepted request and refuses it for someone who was already a
+  connection, and in any email.
+- **Unchanged:** who goes on LinkedIn (confirmed managers, founders and peers at the day's top 3 jobs, confidence 80+), 5 requests and 10 messages a day.

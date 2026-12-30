@@ -80,7 +80,7 @@ referrer, likely manager or company inbox, never an InMail, post, comment, react
    characters is allowed: write `message.json` with type `linkedin-note` (facts, job_text, body) and run
    `python3 -I <this skill's folder>/scripts/check_message.py message.json`. A LinkedIn message is the pitch, peer ask or
    follow-up (numbers 1 and 2 only) with `"channel": "linkedin"` in `message.json` (no subject; the job link or post link; at most 600 characters; no
-   "attached": it says "Happy to share my resume."; the function check still applies; fix and re-check at most 3 times as for email).
+   "attached": it says "Happy to share my resume."; a first message opens "Thanks for connecting." unless `already_connected` is true, and goes 4 hours after the accept (round section 1b); the function check still applies; fix and re-check at most 3 times as for email).
 4. **Send in two calls (preview, then confirm):** call gtm-api's `call_tool` with the action's exact name and its arguments; it returns a
    preview and a `commit_token`. Check the preview shows the right person and the same text, then call `call_tool` again with the same action
    name and the `commit_token` to confirm. A preview sends nothing. The hook counts a send only on the confirm call. Never confirm a

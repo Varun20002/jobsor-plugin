@@ -302,3 +302,9 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
 - Note: each kind of person now gets its own message. The pitch is shorter (their problem, one result, what you would look at first) and
   asks for 15 minutes; peers are asked for the right person's name and email; follow-ups differ by person and number (recruiters' are
   unchanged). Drafts not sent yet fail the new check and are rewritten before sending.
+
+## 0.2.64
+- Step **templates-064**: in the profile, replace only the "LinkedIn version of a pitch or peer ask" line under the templates with the plugin's profile
+  template text; if the user changed that line, show both and ask. Skip silently if templates-063 just wrote it. Say in one line that it changed.
+- Note: LinkedIn messages now open "Thanks for connecting.", go about 4 hours after the person accepts, and the second (last) follow-up closes
+  politely. Who gets LinkedIn and the daily limits are unchanged. Email messages are unchanged.

@@ -5,9 +5,10 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
 
 ## Versions
 - **Repo is public** (github.com/Varun20002/jobsor-plugin, 12 Dec 2026): full `README.md`, top-level MIT `LICENSE`, description and topics set,
-  each GitHub release carries that version's `jobsor.zip` (latest: `v0.2.63`). Local-only folders are listed in `.git/info/exclude` and are never committed. Skills
+  each GitHub release carries that version's `jobsor.zip` (latest: `v0.2.64`). Local-only folders are listed in `.git/info/exclude` and are never committed. Skills
   refer only to "an email checker connector (a `verify_email` tool)" in general words.
-- **Plugin 0.2.63** (commit 3f8f1a0, 30 Dec 2026) is the latest: pushed, released, installed on the owner's Mac, zip sent. It follows 0.2.62
+- **Plugin 0.2.64** (30 Dec 2026) is the latest: LinkedIn wording and the 4-hour wait. **No real LinkedIn call has been made yet.**
+- **Plugin 0.2.63** (commit 3f8f1a0, 30 Dec 2026): pushed and released. It follows 0.2.62
   (commit 271a502, same day). What they changed is in the table below; why is in `DECISIONS.md`. **Not confirmed:** the zip upload on
   claude.ai and `/jobsor:update` (steps `templates-063`, `tracker-063`). **No live round has run on either version.**
 - **Plugin 0.2.61** (commit 5a76156, pushed 9 Dec 2026; zip sent; docs and README commit cb4bdc0, 12 Dec 2026) is released. It adds LinkedIn through the gtm-api connector. **No real LinkedIn or gtm-api call has been made or tested** (all tests use fake calls);
@@ -38,6 +39,7 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
 | 0.2.61 | LinkedIn through gtm-api for the best jobs and the surest people only: `jobsor.py top-jobs` (top 3 a day, Match 75+, 3 days old or less, Rank column), `fit.py confidence` (score out of 100 from function, proof, right person, place, shared college; 80+ goes on LinkedIn; Confidence column), `jobsor.py channel` (Email, LinkedIn, LinkedIn tomorrow; 5 requests a day), `check_message.py` types/channel for LinkedIn (note 300 characters, message 600, no "attached"), `scripts/linkedin-guard.sh` (hours, 5/10 a day, InMail and posts refused, counts only on confirm), profile `## LinkedIn`, update steps `linkedin-061` and `tracker-061` |
 | 0.2.62 | A **Likely** level: one likely manager (`fit.py --contact likely`) on startup-no-hm and MNC routes when none is confirmed, email only, its own ask; `jobsor.py people --likely`; `check_message.py` "likely"; function check fixed for product and business analyst jobs and for unknown job functions. Tested by unit tests only, no live round yet |
 | 0.2.63 | A message for each kind of person: a shorter pitch (their problem, one result, "I'd start with ...", a 15-minute ask), a peer ask for the right person's name and email, a new referral ask, follow-ups by person and number, a Facts used column in Messages (update steps `templates-063`, `tracker-063`), addresses given in replies checked once. **Tested by unit tests only, no live round yet** |
+| 0.2.64 | LinkedIn messages in their own words: "Thanks for connecting." (required after an accept, refused otherwise), a short gap line, a polite last follow-up; the first message goes 4 hours after the accept (`jobsor.py accept-wait`); update step `templates-064`. **Unit tests only, no live LinkedIn call yet** |
 
 ## Measured facts worth knowing
 - 24 Nov rounds: 19 messages sent, 0 replies by then; 10 Hunter-checked addresses all delivered; 2 of 10 unchecked guesses bounced
@@ -47,7 +49,7 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
   email, no city). Apollo free plan: people search API refused ("not included in your Free plan").
 
 ## Open items (in order)
-1. **Confirm the 0.2.63 upload** on claude.ai and that `/jobsor:update` ran. Then read the first few pitches of the first live round: code
+1. **Confirm the 0.2.64 upload** on claude.ai and that `/jobsor:update` ran. Then read the first few pitches of the first live round: code
    cannot tell whether a sentence changes the meaning of a confirmed fact.
 2. **Check the next real rounds** in the tracker's debug tabs:
    - each job sent a new message has a `jobsor.py people` row ending Done (0.2.44);

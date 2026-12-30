@@ -50,3 +50,4 @@ Every message passes all of these. Ported from the JOBSOR website (`lib/compose.
     link is enough; else the company's apply link, else where it was found).
 14. **LinkedIn (type linkedin-note or channel linkedin; follow-ups there are numbers 1 and 2 only):** a connection note is at most 300 characters; a LinkedIn message at most 600
     and carries the job or post link; neither says "attached" (say "Happy to share my resume."); no subject or signature is needed.
+    A first message opens "Thanks for connecting." after the greeting, only when they just accepted (an email never says it).

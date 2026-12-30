@@ -12,7 +12,7 @@ JOBSOR is a Claude plugin. Each round it:
 
 You set it up once. After that it runs every hour on a schedule, even with your laptop closed, and reports what it did.
 
-Version **0.2.63** · MIT licence · no server: everything stays in your own Claude account and your own Gmail.
+Version **0.2.64** · MIT licence · no server: everything stays in your own Claude account and your own Gmail.
 
 ---
 
@@ -49,7 +49,9 @@ If you connect the optional **gtm-api** connector, JOBSOR also sends LinkedIn co
 - at most **5 requests and 10 messages a day**;
 - never InMail, posts, comments or reactions.
 
-Recruiters and referrers stay on email. If a request is not accepted in 3 days, the person gets an email instead.
+When someone accepts, JOBSOR waits about 4 hours, then sends a short message: it thanks them for connecting, then makes the same pitch or peer ask as the email, in 600 characters or less. It follows up at most twice, 3 to 4 days apart.
+
+Recruiters, referrers and likely managers stay on email. If a request is not accepted in 3 days, the person gets an email instead.
 
 > LinkedIn's User Agreement forbids automation, so connecting LinkedIn carries a small risk to your account. Leave it off if you do not want that risk. JOBSOR works fully on email alone.
 
@@ -182,7 +184,7 @@ python3 -I skills/find-people/scripts/test_fit.py
 python3 -I scripts/test_linkedin_guard.py
 ```
 
-At 0.2.63 these are 102, 237, 185 and 134 tests, all passing. Release steps and working rules are in [`CLAUDE.md`](CLAUDE.md); where things stand is in [`docs/HANDOVER.md`](docs/HANDOVER.md); what was decided and why is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+At 0.2.64 these are 110, 250, 185 and 134 tests, all passing. Release steps and working rules are in [`CLAUDE.md`](CLAUDE.md); where things stand is in [`docs/HANDOVER.md`](docs/HANDOVER.md); what was decided and why is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## Licence
 

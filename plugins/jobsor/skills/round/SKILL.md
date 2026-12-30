@@ -63,10 +63,13 @@ opening linkedin.com. Find gtm-api's action names once per run as the send skill
 Messages (Channel LinkedIn, Status Sent, today) against the profile's Requests a day (at most 5) and Messages a day (at most 10); a hook
 also refuses above those. If gtm-api refuses a limit, stop LinkedIn sends for this round, add one line to the report, and carry on with email.
 1. **Accept check:** read the user's sent invitations and connections through gtm-api (backup: Gmail mail from LinkedIn that says "accepted
-   your invitation", read for the person's name only). A person with Status "Request sent" who accepted gets Status "Connected".
-2. **Message on accept:** for each person who just became Connected (and has no reply from the company): write the LinkedIn version of
+   your invitation", read for the person's name only). A person with Status "Request sent" who accepted gets Status "Connected" and the
+   accept time in Notes: "Accepted 2026-12-30T10:40" (India time; the time gtm-api gives, else the time now, when JOBSOR first saw it).
+2. **Message 4 hours after the accept:** take every person with Status Connected and no LinkedIn message sent yet (from this round or an
+   earlier one). Run `python3 -I <this skill's folder>/scripts/jobsor.py accept-wait` with `{"people": [{"id", "accepted"}]}` on stdin (the
+   time in Notes; no time there: write the time now). `send` false: leave them for a later round. `send` true (and no reply from the company): write the LinkedIn version of
    their message (write skill: the same pitch or peer ask as the email, no subject, about 600 characters at most, the job or post link,
-   "Happy to share my resume.", never "attached") and send it at once through the send skill, within the messages a day. Messages row: type
+   opening "Thanks for connecting.", "Happy to share my resume.", never "attached") and send it through the send skill, within the messages a day. Messages row: type
    as the email would be, Channel LinkedIn. Person Status "Contacted".
 3. **No accept in 3 days:** a person with Status "Request sent" for 3 days or more: if they have a sendable email (published, checked,
    checked (accept-all) or guessed and checked), write and send the normal email (Channel Email on the new row and the person's Channel

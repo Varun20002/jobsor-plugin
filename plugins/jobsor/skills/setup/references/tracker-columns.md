@@ -59,7 +59,7 @@ the sheet changed, read again and retry once.
 | Next follow-up | Date, or blank when none is due |
 | Facts used | The confirmed fact lines this message used, word for word, separated by ' | '; the next follow-up must use another one |
 
-People Status on LinkedIn: **Request sent** (connection request out), **Connected** (accepted: the message goes now), **Not accepted** (no accept after 21 days, the request was withdrawn). Message Status for a LinkedIn row uses the same words as email (Sent, Replied, Stopped (company replied)); a connection request row is Sent when gtm-api confirmed it.
+People Status on LinkedIn: **Request sent** (connection request out), **Connected** (accepted: the message goes 4 hours later; Notes has "Accepted <time>"), **Not accepted** (no accept after 21 days, the request was withdrawn). Message Status for a LinkedIn row uses the same words as email (Sent, Replied, Stopped (company replied)); a connection request row is Sent when gtm-api confirmed it.
 
 ## Seen
 | Column | What goes in it |

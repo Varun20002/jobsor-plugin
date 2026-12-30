@@ -287,4 +287,20 @@ c, d, m = chan([PE("L1", "J1", "Likely manager", 95)])
 check(m == {"L1": "Email"} and d["requests_left"] == 5, "likely manager is email %s" % m)
 c, _, _ = run(["channel"], "not json")
 check(c == 2, "channel bad input")
+# accept-wait: the first LinkedIn message goes 4 hours after the accept
+def wait(accepted, now):
+    c, d, _ = run(["accept-wait", "--now", now], json.dumps({"people": [{"id": "P1", "accepted": accepted}]}))
+    return c, d["people"][0]
+
+
+c, w = wait("2026-12-30T10:00", "2026-12-30T13:59")
+check(c == 0 and w["send"] is False and w["from"] == "2026-12-30T14:00", "waits 4 hours %s" % w)
+check(wait("2026-12-30T10:00", "2026-12-30T14:00")[1]["send"] is True, "sends at 4 hours")
+check(wait("2026-12-30T04:30:00Z", "2026-12-30T13:59")[1]["send"] is False, "UTC time read as India time")
+check(wait("2026-12-30T04:30:00Z", "2026-12-30T14:00")[1]["send"] is True, "UTC time, 4 hours on")
+check(wait("2026-12-30 23:00", "2026-12-31T09:05")[1]["send"] is True, "accepted at night, sent next morning")
+check(wait("", "2026-12-30T14:00")[1]["send"] is False, "no time: never sends")
+check(wait("yesterday", "2026-12-30T14:00")[1]["send"] is False, "unreadable time: never sends")
+c, _, _ = run(["accept-wait"], "not json")
+check(c == 2, "accept-wait bad input")
 print("ok %d tests" % N)

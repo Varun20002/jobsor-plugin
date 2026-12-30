@@ -250,7 +250,7 @@ def li(body, typ="pitch", **kw):
     return with_(with_(msg(body, typ, subject="", **m), channel="linkedin"), **kw)
 
 
-LIP = ("Hi Ravi,\nI am writing about the Associate Product Manager role at Zesty: " + JL + "\n"
+LIP = ("Hi Ravi,\nThanks for connecting. I am writing about the Associate Product Manager role at Zesty: " + JL + "\n"
        "At Lumo Labs I built a billing dashboard that cut report time from 14 hours to 3 hours. Happy to share my resume.\n"
        + ASK)
 ok(li(LIP), True)
@@ -358,7 +358,8 @@ ok(p(PITCH.replace("I'd start with the PAN step:", "I'd start with a 31% lift on
 ok(p(PITCH.replace("just before it.", "just before it, to add\n2 points."), "pitch"), False, "never promise")
 ok(p(CURLY(PITCH).replace("just before it.", "just before it, for 5%."), "pitch"), False, "never promise")
 ok(p(PITCH.replace("My resume", "word " * 60 + "My resume"), "pitch"), False, "at most 140")
-LPI = (PITCH.replace(PSIG, "").replace("My resume is attached.", "Happy to share my resume.")
+THX = "Thanks for connecting. "
+LPI = (PITCH.replace("Hi Priya,\n\n", "Hi Priya,\n\n" + THX).replace(PSIG, "").replace("My resume is attached.", "Happy to share my resume.")
        .replace("To be upfront, I have about 1 year of experience, below the 2 listed; " + F3 + "\n\n", ""))
 ok(p(LPI, "pitch", channel="linkedin", subject=""), True)
 ok(p(LPI.replace(ASK, "Can we talk?"), "pitch", channel="linkedin", subject=""), False, "must ask exactly")
@@ -383,8 +384,16 @@ ok(p(PEERB.replace(PME, "I'm new, can you hire me?"), "peer"), False, "fixed tex
 ok(p(PEERB.replace("Their name", "Are you the hiring manager? Their name"), "peer"), False, "hiring manager")
 ok(p(PEERB.replace(LINK, LINK + "/x"), "peer"), False, "fixed text")
 ok(p(PEERB.replace(PME, "I'm " + "very " * 30 + "new."), "peer"), False, "at most 70")
-LPEER = PEERB.replace(PSIG, "").replace("My resume is attached in case it helps.", "Happy to share my resume.")
+ok(p(LPI.replace(THX, ""), "pitch", channel="linkedin", subject=""), False, "Thanks for connecting")
+ok(p(LPI.replace(THX, ""), "pitch", channel="linkedin", subject="", already_connected=True), True)
+ok(p(LPI, "pitch", channel="linkedin", subject="", already_connected=True), False, "already a connection")
+ok(p(PITCH.replace("Hi Priya,\n\n", "Hi Priya,\n\n" + THX), "pitch"), False, "only for a LinkedIn message")
+LPEER = PEERB.replace("Hi Priya,\n\n", "Hi Priya,\n\n" + THX).replace(PSIG, "").replace("My resume is attached in case it helps.", "Happy to share my resume.")
 ok(p(LPEER, "peer", channel="linkedin", subject=""), True)
+ok(p(LPEER.replace(THX, THX + RED + " "), "peer", channel="linkedin", subject=""), True)
+ok(p(LPEER.replace(THX, ""), "peer", channel="linkedin", subject=""), False, "Thanks for connecting")
+ok(p(LPEER.replace(THX, ""), "peer", channel="linkedin", subject="", already_connected=True), True)
+ok(p(PEERB.replace("Hi Priya,\n\n", "Hi Priya,\n\n" + THX), "peer"), False, "only for a LinkedIn message")
 ok(p(PEERB.replace(PSIG, ""), "peer", channel="linkedin", subject=""), False, "fixed text")
 
 # referral ask
@@ -474,7 +483,12 @@ def lfu(text, persona, no, **kw):
 
 ok(lfu(FRESH, "manager", 1, fact_used=F4), True)
 ok(lfu(P1, "peer", 1), True)
-ok(lfu(P2, "peer", 2), True)
+ok(lfu(P2, "peer", 2), False, "must be exactly")
+ok(lfu(P2 + " If not, that's completely fine.", "peer", 2), True)
+ok(fu(P2 + " If not, that's completely fine.", "peer", 2), False, "must be exactly")
+ok(lfu(FRESH, "manager", 2, fact_used=F4), False, "timing isn't right")
+ok(lfu(FRESH + " No worries if the timing isn\u2019t right.", "manager", 2, fact_used=F4), True)
+ok(lfu(OLD, "manager", 2), True)
 ok(lfu(M3, "manager", 3), False, "no follow-up 3 on LinkedIn")
 ok(lfu(P3, "peer", 3), False, "no follow-up 3 on LinkedIn")
 ok(lfu(OLD, "likely", 1), False, "only for a hiring manager")

@@ -11,6 +11,8 @@ Usage: python3 -I jobsor.py plan --log "<last 3 Log rows>" --sources apify,indee
        not-looked). The likely manager is not counted in --found. startup-hm and agency never ask.
        python3 -I jobsor.py top-jobs [--now YYYY-MM-DDTHH:MM]   (JSON on stdin: {"jobs": [...]}; ranks the day's top 3 jobs, Match 75 or more)
        python3 -I jobsor.py channel [--now YYYY-MM-DDTHH:MM]    (JSON on stdin: {"top", "people", "linkedin", "counts"}; Email or LinkedIn for each person)
+       python3 -I jobsor.py accept-wait [--now YYYY-MM-DDTHH:MM]  (JSON on stdin: {"people": [{"id", "accepted"}]}; the first LinkedIn message goes
+       4 hours after the person accepted, or after JOBSOR first saw it: "send" true or false, and "from")
        python3 -I jobsor.py indeed-hook   (PreToolUse hook: reads a tool call's JSON on stdin)
        python3 -I jobsor.py stop-hook     (Stop hook: reads the Stop JSON on stdin)
 Prints one JSON object on stdout. Exit 0 = ok/done, 3 = not ok (act on "problems" / "next"), 2 = bad input (hooks: 2 = block).
@@ -27,6 +29,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 PLAN_FILE = os.path.join("~", ".jobsor", "round-plan.json")
 PEOPLE_LOG = os.path.join("~", ".jobsor", "people-log.jsonl")
 TOP_FILE = os.path.join("~", ".jobsor", "top-jobs.json")
+LI_ACCEPT_WAIT = 4  # hours from the accept to the first LinkedIn message
 TOP_MATCH, TOP_SLOTS, TOP_MAX_AGE = 75, 3, 3  # a top job: Match 75 or more, 3 days old or less, at most 3 a day
 TOP_STATUSES = {"found", "contacting", "waiting for email"}
 LI_MIN_CONFIDENCE = 80
@@ -368,6 +371,26 @@ def cmd_channel(a):
     out({"people": [r for r in ordered if r], "requests_left": left, "linkedin_connected": connected})
 
 
+def cmd_accept_wait(a):
+    now = now_ist(a.now)
+    d = read_input_json()
+    if not isinstance(d, dict) or not isinstance(d.get("people"), list):
+        bad('stdin must be {"people": [...]}')
+    res = []
+    for raw in d["people"]:
+        p = lower_keys(raw)
+        at = parse_time(str(p.get("accepted") or "").strip())
+        row = {"id": str(p.get("id") or "")}
+        if at is None:
+            row.update(send=False, why="no accepted time: write the time now in Notes, then wait %d hours" % LI_ACCEPT_WAIT)
+        else:
+            at = at.replace(tzinfo=IST) if at.tzinfo is None else at.astimezone(IST)
+            start = at + timedelta(hours=LI_ACCEPT_WAIT)
+            row.update(send=now >= start, **{"from": start.strftime("%Y-%m-%dT%H:%M")})
+        res.append(row)
+    out({"wait_hours": LI_ACCEPT_WAIT, "people": res})
+
+
 def read_stdin_json():
     try:
         return json.loads(sys.stdin.read())
@@ -544,13 +567,15 @@ def main():
     s.add_argument("--now")
     s = sub.add_parser("channel")
     s.add_argument("--now")
+    s = sub.add_parser("accept-wait")
+    s.add_argument("--now")
     sub.add_parser("indeed-hook")
     sub.add_parser("stop-hook")
     try:
         a = p.parse_args()
     except SystemExit:
         sys.exit(2)
-    fn = {"plan": cmd_plan, "score": cmd_score, "people": cmd_people, "top-jobs": cmd_top_jobs, "channel": cmd_channel, "indeed-hook": cmd_indeed_hook, "stop-hook": cmd_stop_hook}.get(a.cmd)
+    fn = {"plan": cmd_plan, "score": cmd_score, "people": cmd_people, "top-jobs": cmd_top_jobs, "channel": cmd_channel, "accept-wait": cmd_accept_wait, "indeed-hook": cmd_indeed_hook, "stop-hook": cmd_stop_hook}.get(a.cmd)
     if not fn:
         bad("unknown command")
     fn(a)

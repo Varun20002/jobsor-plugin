@@ -23,10 +23,13 @@ them. Pick the type from the person's Contact as and the history:
 ## The LinkedIn version (0.2.61: only for a person whose People Channel is LinkedIn, after they accepted the connection request)
 The same pitch (Hiring manager, Founder) or peer ask (Peer) as the email, written for a LinkedIn message: no subject; the same problem and
 result, shorter, at most about 600 characters; the job link or post link kept; **no attachment**, so the resume line becomes "Happy to share my
-resume."; no sign-off block (no phone, no profile link: the profile is the sender); `"channel": "linkedin"` in `message.json`. Every rule
+resume."; no sign-off block (no phone, no profile link: the profile is the sender); `"channel": "linkedin"` in `message.json`. It opens
+"Hi {first_name}," then "Thanks for connecting." (only because they just accepted; if they were a connection before any request, leave it out and
+set `already_connected` true). The gap line is short here: "I have about {my_years} years of experience, below the {asked} listed." If a pitch is still
+over 600 characters, shorten the "I'd start with" sentence, then drop it. Every rule
 below still applies (facts only, no praise, one ask, the research for a pitch). The connection request itself has no text on a free LinkedIn
 account; with Premium (profile) a note of at most 300 characters: who the user is, the role and one confirmed fact (type `linkedin-note`; no
-link needed, never a question). Follow-ups on LinkedIn are numbers 1 and 2 of that person's follow-ups, never 3. Recruiters, referrers and company
+link needed, never a question). Follow-ups on LinkedIn are numbers 1 and 2, never 3, and number 2 closes politely (followups.md). Recruiters, referrers and company
 inboxes and likely managers are never written for LinkedIn: email only.
 
 ## Steps

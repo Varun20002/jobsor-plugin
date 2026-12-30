@@ -35,6 +35,9 @@ LinkedIn (0.2.61): type linkedin-note is a connection note: at most 300 characte
 "channel": "linkedin" on a pitch, peer, referral or followup message means it goes as a LinkedIn message: no subject needed, no signature
 check, at most 600 characters, the job or post link still required for pitch and peer, and no attachment wording (it may say "happy to
 share my resume", never "attached"); every other check, the function check included, still runs.
+A first LinkedIn message (pitch or peer) starts "Hi {first_name}, Thanks for connecting." (0.2.64), because the person just accepted.
+already_connected (optional): true when they were a connection before any request; then that line is refused. It is never in an email.
+A manager's fresh LinkedIn follow-up 2 ends "No worries if the timing isn't right."; a peer's has its own fixed text (the last ones there).
 In hook mode, the env var JOBSOR_LINKEDIN_KIND=connect|message (set by scripts/linkedin-guard.sh) applies the 300 or 600 character limit
 and the attachment wording check to a LinkedIn tool call.
 The quoted earlier thread (from the line "On ... wrote:", and lines starting with ">") is dropped before checking.
@@ -64,7 +67,7 @@ REFERRAL_ASK = ("Would you be open to referring me for this role, or sharing thi
                 "I know a referral is a real favour, so I'll keep it simple. "
                 "If the job link and my attached resume give you enough to go on, that's all I need. "
                 "And if you can't do it right now, that's completely fine.")
-POINTED_RE = r"(?<=, )[^.?!:,]{1,60}? pointed me to you about this role\."
+POINTED_RE = r"(?<=[,.] )[^.?!:,]{1,60}? pointed me to you about this role\."
 REFERRAL_PASTE = "In case it makes a referral easier, here are two lines you can paste:"
 FOLLOWUPS = {
     ("manager", 3): ("Last note from me on the {role} role. My resume is in my first email if it's useful later. "
@@ -77,6 +80,13 @@ FOLLOWUPS = {
     ("peer", 3): "Last note from me on this. If you don't know, or would rather not share it, that's completely fine.",
     ("referral", 2): "If a referral isn't possible, passing my resume to the hiring team for the {role} role would help too.",
     ("referral", 3): "Last note from me on the {role} role. If it isn't something you can do, that's completely fine.",
+}
+THANKS = "Thanks for connecting."
+TIMING = "No worries if the timing isn't right."
+# LinkedIn has only two follow-ups, so number 2 closes politely
+LINKEDIN_FOLLOWUPS = {
+    ("peer", 2): ("If you're not sure who handles the {role} role, an HR email I can write to would help too. "
+                  "If not, that's completely fine."),
 }
 PERSONAS = ("manager", "likely", "recruiter", "peer", "referral")
 MONTHS = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
@@ -227,6 +237,18 @@ def pitch_checks(m, body, content, problems):
         problems.append("the \"I'd start with\" sentence has a number or %: say what you would look at first, never promise a result")
 
 
+def thanks_checks(m, content, problems):
+    """ "Thanks for connecting." opens a first LinkedIn message to someone who just accepted, and is never said otherwise."""
+    li = str(m.get("channel", "")).strip().lower() == "linkedin"
+    text = norm(" ".join(content))
+    said = THANKS.lower().rstrip(".") in text.lower()
+    if li and not is_true(m.get("already_connected")):
+        if not text.lower().startswith(f"hi {norm(m.get('first_name', ''))}, {THANKS}".lower()):
+            problems.append(f'a first LinkedIn message starts "Hi {norm(m.get("first_name", ""))}, {THANKS}"')
+    elif said:
+        problems.append(f'remove "{THANKS}": ' + ("they were already a connection" if li else "only for a LinkedIn message after they accept"))
+
+
 def fixed_checks(m, content, problems):
     """A peer ask or referral ask is a fixed text: only the name, company, role, link and the "I'm ..." sentence vary."""
     typ = m.get("type")
@@ -239,12 +261,13 @@ def fixed_checks(m, content, problems):
     first = norm(m.get("first_name", ""))
     li = str(m.get("channel", "")).strip().lower() == "linkedin"
     c, r = re.escape(company), re.escape(role)
-    head = r"(?i:hi " + re.escape(first) + r",)(?: [^.?!:,]{1,60}? pointed me to you about this role\.)?"
+    thanks = f" {THANKS}" if li and not is_true(m.get("already_connected")) else ""
+    head = r"(?i:hi " + re.escape(first) + r",)" + re.escape(thanks) + r"(?: [^.?!:,]{1,60}? pointed me to you about this role\.)?"
     me = r" I'm (?P<me>[^?]+?)\. "
     if typ == "peer":
         resume = PEER_RESUME_LINKEDIN if li else PEER_RESUME
         rx = head + f" I saw {c} is hiring for (?:an? )?{r}: (?P<link>\\S+)" + me + re.escape(f"{PEER_ASK} {resume}")
-        shape = f"Hi {first}, I saw {company} is hiring for a {role}: <job link> I'm <one sentence about you>. {PEER_ASK} {resume}"
+        shape = f"Hi {first},{thanks} I saw {company} is hiring for a {role}: <job link> I'm <one sentence about you>. {PEER_ASK} {resume}"
     else:
         rx = (head + f" I'd like to apply for the {r} role at {c}(?: \\([^()]{{1,60}}\\))?: (?P<link>\\S+)" + me
               + re.escape(REFERRAL_ASK))
@@ -293,6 +316,8 @@ def followup_checks(m, content, sig, problems):
     text = norm(" ".join(content[1:]))
     role, company = role_of(m), norm(m.get("company") or "")
     fixed = FOLLOWUP if persona == "recruiter" else FOLLOWUPS.get((persona, number))
+    if li:
+        fixed = LINKEDIN_FOLLOWUPS.get((persona, number), fixed)
     if fixed:
         if "{role}" in fixed and not role:
             problems.append("job_title or role is required for this follow-up")
@@ -316,6 +341,8 @@ def followup_checks(m, content, sig, problems):
             problems.append("the follow-up has no text")
         if words > 50:
             problems.append(f"follow-up too long: {words} words, at most 50")
+        if li and number == 2 and not text.endswith(TIMING):
+            problems.append(f'the last LinkedIn follow-up ends: "{TIMING}"')
         if "?" in text:
             problems.append("no question in this follow-up: remove the \"?\"")
         if persona == "likely" and re.search(r"hiring manager|you are hiring|you're hiring", text, re.I):
@@ -395,6 +422,8 @@ def full_checks(m, subject, body, problems):
     words = len(counted.split())
     if typ in MAX_WORDS and words > MAX_WORDS[typ]:
         problems.append(f"too long: {words} words, at most {MAX_WORDS[typ]}")
+    if typ in ("pitch", "peer"):
+        thanks_checks(m, content, problems)
     if typ == "pitch":
         pitch_checks(m, body, content, problems)
     elif typ in ("peer", "referral"):
@@ -429,8 +458,12 @@ def load_fit():
         return None
 
 
+def is_true(v):
+    return str(v if v is not None else "").strip().lower() in ("true", "yes")
+
+
 def is_likely(m):
-    return str(m.get("likely", "")).strip().lower() in ("true", "yes")
+    return is_true(m.get("likely"))
 
 
 def likely_checks(m, body, problems):
