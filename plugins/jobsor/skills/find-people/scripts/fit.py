@@ -3,12 +3,16 @@
 
 Says whether a person's title is right for a peer ask, a referral ask or a pitch for a job.
 
-Usage: python3 -I fit.py --job "<job title>" --size <employees|mnc|unknown> --contact peer|referrer|pitch --person "<title>"
+Usage: python3 -I fit.py --job "<job title>" --size <employees|mnc|unknown> --contact peer|referrer|pitch|likely --person "<title>"
                          [--person "<title>" ...] [--posted-job <index, 0-based, may repeat>] [--fallback]
-Prints one JSON object: {"job_function", "people": [{"title", "function", "fit", "ok", "why"}], "fallback_order"}.
+Prints one JSON object: {"job_function", "people": [{"title", "function", "fit", "ok", "why", "level"}], "fallback_order"}.
 Exit 0 = every person ok, 3 = at least one is not ok, 2 = bad input.
 --posted-job N means person number N (0-based) posted the job. --fallback means the same-function search is exhausted.
 A company of 51 people and up (and every MNC, and unknown) never leaves the job's function and its neighbours.
+A job title whose function is unknown still matches a person whose title says the same work ("Supply Chain Planner").
+--contact likely: a likely manager, used only when no hiring manager is confirmed. Never confirmed: same function, a level above the
+job, never HR, a founder or a CEO, and not too senior for the size of the company. "level" is 0 intern, 1 junior or associate, 2 plain,
+3 senior, 4 lead or people manager, 5 group or senior manager or AVP, 6 head or director, 7 VP or chief.
 
 Confidence (0.2.61): decides who goes on LinkedIn. It runs the check above first; a person who fails it gets no score.
 Usage: python3 -I fit.py confidence --job "<job title>" --size <employees|mnc|unknown> --contact pitch|peer --person "<title>"
@@ -37,6 +41,9 @@ FUNCTIONS = [
     # "founding engineer" and the like belong to engineering or ai_data: they are cut out before this row is read.
     ("leadership", ["group ceo", "chairman", "board", "founder", "co-founder", "cofounder", "ceo", "managing director",
                     "president"]),
+    ("product", ["product manager", "product management", "product owner", "product analyst", "product lead", "head of product",
+                 "vp product", "cpo"]),
+    ("business_analysis", ["business analyst", "business analysis", "business systems analyst"]),
     ("sales_gtm", ["partner", "partners", "partnership", "partnerships", "alliance", "alliances", "channel", "gtm",
                    "go-to-market", "sales", "account executive", "account manager", "business development", "bdr", "sdr",
                    "growth", "revenue", "customer success"]),
@@ -50,13 +57,15 @@ FUNCTIONS = [
                      "member of technical staff", "mts", "smts", "pmts", "devops", "sre", "platform", "backend", "back-end",
                      "frontend", "front-end", "full stack", "fullstack", "architect", "tech lead", "technical lead", "cto",
                      "qa", "test"]),
-    ("operations", ["operations", "ops", "finance", "legal", "admin", "procurement"]),
+    ("operations", ["operations", "ops", "finance", "financial", "accountant", "accounting", "data entry", "legal", "admin", "procurement"]),
+    ("product", ["product"]),  # last resort: "Director of Product", "Chief Product Officer"
+    ("ai_data", ["data"]),  # last resort: "Head of Data", "Chief Data Officer"
 ]
 FOUNDING = ["founding engineer", "founding ai engineer", "founding member of technical staff", "founding"]
 NEIGHBOURS = [("engineering", "ai_data"), ("engineering", "solutions"), ("ai_data", "solutions"), ("product", "design"),
-              ("sales_gtm", "marketing")]
+              ("sales_gtm", "marketing"), ("business_analysis", "product"), ("business_analysis", "ai_data")]
 FALLBACK_AFTER_NEIGHBOURS = ["product", "ai_data", "solutions", "founders_office", "sales_gtm", "marketing"]
-HEAD_WORDS = ["head", "vp", "vice president", "director", "chief", "cto", "cdo", "engineering manager", "manager", "lead"]
+HEAD_WORDS = ["head", "vp", "vice president", "director", "chief", "cto", "cdo", "cpo", "engineering manager", "manager", "lead"]
 NO_PITCH_LEADERS = ["group ceo", "chairman", "board", "president"]
 SMALL = 50  # a company of this many people or fewer may be asked across teams, after the same-function search
 
@@ -68,8 +77,14 @@ def has(title, words):
     return False
 
 
-def classify(title):
+def norm(title):
+    """Lower case, one space, and "vice president" written as "vp" (so that "president" never matches it)."""
     t = re.sub(r"\s+", " ", str(title or "").lower().replace("’", "'")).strip()
+    return re.sub(r"\bvice[ -]president\b", "vp", t)
+
+
+def classify(title):
+    t = norm(title)
     if has(t, FOUNDING):
         t = re.sub(r"founding(?! office)", " ", t)  # the word "founding" is not a founder; read the rest
     for name, words in FUNCTIONS:
@@ -99,15 +114,93 @@ def parse_size(size):
     return max(nums) if nums else None
 
 
+SENIORITY_WORDS = {"intern", "trainee", "junior", "jr", "associate", "assistant", "senior", "sr", "lead", "principal", "staff",
+                   "head", "manager", "director", "vp", "chief", "i", "ii", "iii", "of", "the", "and", "for", "a"}
+GENERIC_WORDS = {"analyst", "specialist", "coordinator", "consultant", "officer", "advisor", "expert", "executive", "professional",
+                 "engineer"}
+# In these job names "manager" is the name of the job, not a people manager.
+JOB_NAME_MANAGER = r"\b(product|project|program|programme|account|community|customer success) manager\b"
+
+
+def same_title(job_title, person_title):
+    """True when two titles name the same work, for a job whose function is not in the table."""
+    a, b = (set(re.findall(r"[a-z0-9]+", norm(t))) - SENIORITY_WORDS for t in (job_title, person_title))
+    shared = a & b - GENERIC_WORDS
+    return bool(shared) and (a <= b or b <= a or len(shared) >= 2)
+
+
+def level(title):
+    """0 intern, 1 junior or associate, 2 plain, 3 senior, 4 lead or people manager, 5 group, 6 head or director, 7 VP or chief."""
+    t = re.sub(r"\blead generation\b", " ", norm(title))
+    found = []
+    if has(t, ["principal group product manager"]):
+        found.append(5)
+    elif has(t, ["principal product manager"]):
+        found.append(4)
+    avp = r"\b(avp|(assistant|associate) vp)\b"
+    if re.search(avp, t):
+        found.append(5)
+        t = re.sub(avp, " ", t)
+    people = re.sub(JOB_NAME_MANAGER, r"\1", t)
+    senior = has(people, ["senior", "sr"])
+    if has(people, ["manager"]):
+        found.append(5 if senior else 4)
+    for points, words in ((7, ["vp", "chief", "cto", "cdo", "cpo"]), (6, ["head", "director"]), (5, ["group"]), (4, ["lead"]),
+                          (3, ["senior", "sr", "staff", "architect", "principal"])):
+        if has(people, words):
+            found.append(points)
+    if has(people, ["intern", "trainee"]):
+        found.append(0)
+    if found:
+        return max(found)
+    return 1 if has(people, ["associate", "junior", "jr", "assistant"]) else 2
+
+
+def job_level(job_title):
+    """The job's level, where an analyst title with no seniority word counts as 1."""
+    lv = level(job_title)
+    if lv == 2 and has(norm(job_title), ["analyst"]) and not has(norm(job_title), ["ii", "iii"]):
+        return 1
+    return lv
+
+
+def likely_check(job_title, n, person_title, same, posted_job):
+    """(ok, fit, why) for a likely manager: nobody is confirmed, and this person's title is the closest above the job."""
+    pf = classify(person_title)
+    fit = "same" if same else "neighbour" if pf in neighbours_of(classify(job_title)) else "other"
+    if posted_job:
+        return False, fit, "posted the job: confirmed, use pitch"
+    if pf == "leadership":
+        return False, "never", "a founder or CEO is never a likely manager: the founder rule applies"
+    if not same:
+        return False, fit, "a likely manager must be in the same function as the job"
+    lv, jl = level(person_title), job_level(job_title)
+    senior_pm = lv == 3 and jl <= 1 and has(norm(person_title), ["product manager"])
+    if lv <= jl or (lv < 4 and not senior_pm):
+        return False, fit, "same level as the job: a colleague, not the manager"
+    if n is not None and n <= SMALL:
+        top = 7
+    elif n is not None and n <= 1000:
+        top = 7 if jl >= 4 else 6
+    else:
+        top = 5 if jl <= 2 else 6 if jl == 3 else 7
+    if lv > top:
+        return False, fit, "too senior for this job at a company this size"
+    return True, fit, "works above this job in the same function"
+
+
 def check(job_title, size, contact, person_title, posted_job=False, fallback=False):
-    """Returns (ok, fit, why). contact is peer, referrer or pitch. size is a number, 'mnc' or 'unknown'."""
+    """Returns (ok, fit, why). contact is peer, referrer, pitch or likely. size is a number, 'mnc' or 'unknown'."""
     jf = classify(job_title)
     pf = classify(person_title)
     n = parse_size(size)
     small = n is not None and n <= SMALL
-    t = str(person_title or "").lower()
+    t = norm(person_title)
     if pf == "hr":
         return False, "never", "HR gets the recruiter note, never a peer ask, referral ask or pitch"
+    same = (pf == jf and pf != "unknown") or (jf == "unknown" and pf != "leadership" and same_title(job_title, person_title))
+    if contact == "likely":
+        return likely_check(job_title, n, person_title, same, posted_job)
     if contact == "pitch":
         if posted_job:
             return True, "same" if pf == jf else "other", "posted the job: they know the context"
@@ -117,13 +210,16 @@ def check(job_title, size, contact, person_title, posted_job=False, fallback=Fal
             if small:
                 return True, "other", "founder or CEO at a company of 50 people or fewer"
             return False, "other", "a founder or CEO is pitched only at 50 people or fewer, or if they posted the job"
-        mine = (pf == jf and pf != "unknown") or pf in neighbours_of(jf)
+        mine = same or pf in neighbours_of(jf)
         if mine and has(t, HEAD_WORDS):
-            return True, "same" if pf == jf else "neighbour", "head of the job's function"
+            # "manager" in "product manager" and the like heads nothing: it counts only above the job's level.
+            if not has(re.sub(JOB_NAME_MANAGER, r"\1", t), HEAD_WORDS) and level(person_title) <= job_level(job_title):
+                return False, "same" if same else "neighbour", "a colleague at the same level, not a head of the function"
+            return True, "same" if same else "neighbour", "head of the job's function"
         if mine:
-            return False, "same" if pf == jf else "neighbour", "not a head of the function: pitch the poster or the head"
+            return False, "same" if same else "neighbour", "not a head of the function: pitch the poster or the head"
         return False, "other", "pitch goes to the poster or the head of the job's function"
-    if pf == jf and pf != "unknown":
+    if same:
         return True, "same", "same function"
     if pf in neighbours_of(jf):
         return True, "neighbour", "neighbouring function"
@@ -223,7 +319,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--job", required=True)
     p.add_argument("--size", default="unknown")
-    p.add_argument("--contact", choices=["peer", "referrer", "pitch"], required=True)
+    p.add_argument("--contact", choices=["peer", "referrer", "pitch", "likely"], required=True)
     p.add_argument("--person", action="append", required=True)
     p.add_argument("--posted-job", type=int, action="append", default=[])
     p.add_argument("--fallback", action="store_true")
@@ -243,7 +339,7 @@ def main():
     for i, title in enumerate(a.person):
         ok, fit, why = check(a.job, a.size, a.contact, title, i in a.posted_job, a.fallback)
         all_ok = all_ok and ok
-        people.append({"title": title, "function": classify(title), "fit": fit, "ok": ok, "why": why})
+        people.append({"title": title, "function": classify(title), "fit": fit, "ok": ok, "why": why, "level": level(title)})
     print(json.dumps({"job_function": jf, "people": people, "fallback_order": fallback_order(jf)}, ensure_ascii=False))
     return 0 if all_ok else 3
 

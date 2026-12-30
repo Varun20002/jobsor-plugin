@@ -1,4 +1,4 @@
-# The researched pitch (founder or hiring manager, cold)
+# The researched pitch (founder, hiring manager or likely manager, cold)
 
 From the JOBSOR website (`docs/PITCH_FRAMEWORK.md`, owner's rules 4 to 7 Nov 2026). The goal: a stranger, with no meeting and nobody to
 name, reads it, can tell the user did their homework, sees one real thing the user has done that fits, and replies.
@@ -36,7 +36,9 @@ name, reads it, can tell the user did their homework, sees one real thing the us
 6. **Gap line (only if needed), after the bullets:** the profile's gap line, and if a confirmed fact allows, an offer such as "happy to show
    this in a technical round".
 7. **"My resume is attached."**
-8. **Ask:** "If this aligns with you, can we have a quick chat?"
+8. **Ask:** "If this aligns with you, can we have a quick chat?" For a **Likely manager** (not confirmed as hiring) the ask is exactly:
+   "If this aligns with you, can we have a quick chat, or could you point me to the right person?" Never call them the hiring manager or
+   say they are hiring; the purpose line is the "I'd like to apply for..." one.
 9. **Signature:** the user's sign-off, name, phone (only if the profile has one), then the LinkedIn link from the profile on the next line.
 
 About 120 to 180 words. One resume per company. Subject: "{role} at {company} – {user name}" (add the city when the post names one).

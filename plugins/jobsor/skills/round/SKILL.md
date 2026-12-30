@@ -99,7 +99,7 @@ profile), "counts": {"requests_today": today's LinkedIn connection request rows}
 Channel column. **Email:** the normal email steps. **LinkedIn:** send the connection request through the send skill (a note only with
 Premium, checked as type linkedin-note; Status "Request sent"; Messages row type Connection request, Channel LinkedIn); no email to this person
 today. **LinkedIn tomorrow:** nothing today; run `channel` again for these people first thing tomorrow. One person, one channel at a time.
-Recruiters, referrers and company inboxes are always Email.
+Recruiters, referrers, likely managers and company inboxes are always Email.
 
 ## 3. New jobs (every round)
 Run find-jobs in every round (9 AM to 12 midnight): new alert emails and unfinished alert emails each round; jobs with Status
@@ -151,4 +151,4 @@ setup skill says (a cloud schedule first, so it runs with the laptop closed).
 - Never send outside 9 AM to 12 midnight India time or above the cap.
 - Never copy mail text into the tracker; one line in your own words.
 - Never log in to LinkedIn and never open a linkedin.com page; only the gtm-api connector acts on LinkedIn, only when the profile says `Connected: yes (gtm-api)`, and only for the actions in section 1b.
-- Never put a recruiter, referrer or company inbox on LinkedIn, and never send an InMail, post, comment, reaction or endorsement.
+- Never put a recruiter, referrer, likely manager or company inbox on LinkedIn, and never send an InMail, post, comment, reaction or endorsement.

@@ -40,15 +40,15 @@ Ported from the JOBSOR website: MASTER decisions 9 and 38, Journeys 5 and 6, and
 
 **Startup** (reach the person who decides):
 - Hiring manager confirmed (own post, named in the post or job page, LinkedIn's hiring team box, or named by someone at the company; a
-  title alone is never enough): the hiring manager (pitch) + one recruiter + 2 peers asked to refer or share with the hiring team.
-- The pitch goes to the person who posted the job (if they are not HR or recruiting; HR gets the recruiter note), else to the head of
-  the job's function. A founder or CEO who did not post the job is pitched only at 50 people or fewer. Never HR, a recruiter or a
-  group CEO.
+  title alone never makes someone confirmed): the hiring manager (pitch) + one recruiter + 2 peers asked to refer or share with the hiring team.
+- The full pitch goes to a confirmed hiring manager (the person who posted the job comes first, if they are not HR or recruiting; HR
+  gets the recruiter note). With none confirmed, one likely manager gets the likely pitch (find-people step 4a). A founder or CEO who did
+  not post the job is pitched only at 50 people or fewer, and only when confirmed. Never HR, a recruiter or a group CEO.
 - No confirmed hiring manager: up to 10 peers in the same team, asked only who to contact for the role (a founder gets that question only
-  when no peer can be found, and only at 50 people or fewer) + the recruiter who posted, if any.
+  when no peer can be found, and only at 50 people or fewer) + the recruiter who posted, if any + one likely manager.
 
-**MNC** (referral and recruiter first; never hunt the hiring manager): up to 3 recruiters for this kind of role (the poster first) +
-up to 10 referrers in the same function in India. No founders and no general HR at an MNC.
+**MNC** (referral and recruiter first; do not spend extra searches hunting the hiring manager; add one likely manager): up to 3 recruiters for this kind of role (the poster first) +
+up to 10 referrers in the same function in India + one likely manager when none is confirmed. No founders and no general HR at an MNC.
 
 **Agency:** only the posting recruiter, and only if the agency is legitimate (own website and LinkedIn company page, no fee asked); with a named client, also the client's people as above.
 
@@ -72,7 +72,7 @@ The exact numbers and order are in the find-people skill ("How many").
 - A managing director is not always a founder: write their real title.
 
 ## 3b. Channel (0.2.61)
-Recruiters, referrers and company inboxes are always email. A hiring manager, founder or peer at one of the day's top jobs may go on LinkedIn instead, only when their confidence (find-people) is 80 or more and LinkedIn is connected; the round's `jobsor.py channel` step decides, within 5 connection requests a day. Everyone else is email, as before.
+Recruiters, referrers, likely managers and company inboxes are always email. A hiring manager, founder or peer at one of the day's top jobs may go on LinkedIn instead, only when their confidence (find-people) is 80 or more and LinkedIn is connected; the round's `jobsor.py channel` step decides, within 5 connection requests a day. Everyone else is email, as before.
 
 ## 4. Write it
 Write Size in the Jobs tab, and in Next step: "Startup: find the hiring manager (data team)" or "MNC: recruiter, then 2 referrers".

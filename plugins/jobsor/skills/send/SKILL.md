@@ -46,7 +46,7 @@ never left with a duplicate to send by mistake.
 ## Check every message before it goes out (code, not judgement)
 - Before each send or draft, write `message.json` (type, subject, body, facts = the profile's Confirmed facts and Resume source, job_text =
   the job's row (role, must-haves, notes) plus the description read this round and the person's post if the message uses it, name,
-  linkedin, first_name, job_link = the job's link (for a message from a hiring post, the post link is enough), phone = the profile's phone if it has one; for a peer ask, referral ask or pitch also job_title, person_title, company_size (the job's Size: a number, "mnc" or "unknown"), posted_job (true if this person posted the job), fallback (true only if the people command said to try other teams)) and run `python3 -I <this skill's folder>/scripts/check_message.py message.json`.
+  linkedin, first_name, job_link = the job's link (for a message from a hiring post, the post link is enough), phone = the profile's phone if it has one; for a peer ask, referral ask or pitch also job_title, person_title, company_size (the job's Size: a number, "mnc" or "unknown"), posted_job (true if this person posted the job), fallback (true only if the people command said to try other teams), likely (true for a person with Contact as "Likely manager")) and run `python3 -I <this skill's folder>/scripts/check_message.py message.json`.
 - Pass: send. Fail: fix exactly the problems it prints (the write skill's rules), run it again; at most 3 tries, then leave the message as
   a draft with the problems in Notes. Never send a message that failed, and never edit the script's output.
 - Every run writes a debug row (Step "Check", Item the message id, Result Pass/Fail, Why the problems).
@@ -67,7 +67,7 @@ never left with a duplicate to send by mistake.
 
 ## LinkedIn (only when the profile says `Connected: yes (gtm-api)`; otherwise nothing goes on LinkedIn)
 For a person whose People Channel is LinkedIn (round section 3a) or a Connected person due a message (round section 1b). Never for a recruiter,
-referrer or company inbox, never an InMail, post, comment, reaction or endorsement. Claude never opens linkedin.com: only gtm-api acts.
+referrer, likely manager or company inbox, never an InMail, post, comment, reaction or endorsement. Claude never opens linkedin.com: only gtm-api acts.
 1. **Find the action names once per run, never guess them:** call gtm-api's `list_toolsets`, then `get_toolset_tools` for `linkedin.network`
    and `linkedin.messaging`, and note the exact names for: send a connection request, send a message, read sent invitations and connections,
    read the inbox, withdraw a request. If a name is missing, do not send; write a debug row and leave the person on email.

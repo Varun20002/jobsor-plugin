@@ -26,6 +26,7 @@ Every message passes all of these. Ported from the JOBSOR website (`lib/compose.
    text. Written short, never cut.
 6. **One ask:** exactly one question asking for something. A pitch may say "My resume is attached." plus the one ask; follow-ups use the
    fixed text. Default ask: "If this aligns with you, can we have a quick chat?". Never invent a new ask (a "15-minute call this week").
+   One exception: a Likely manager gets "If this aligns with you, can we have a quick chat, or could you point me to the right person?"
 6b. **Proof:** 2 to 4 bullets, each one confirmed fact matched to one need the job states.
 7. **The opening is real:** when a pitch has an opening, it is a real item with a date and a link the user can open (in the Messages
    row), and it passes the "so what" test: the next sentence connects it to the job's work or a confirmed fact of the user's, and the
@@ -35,7 +36,8 @@ Every message passes all of these. Ported from the JOBSOR website (`lib/compose.
 8. **Reads as a person wrote it:** plain sentences, no headings, no bullet walls (at most 4 bullets in a pitch or recruiter note), no emoji, no
    "In today's fast-paced world".
 9. **Right person, right type:** a peer gets only the peer ask; a recruiter is not pitched as if they were the hiring manager; an MNC
-   person is never asked who the hiring manager is or who to contact.
+   person is never asked who the hiring manager is or who to contact. One exception: an MNC likely manager may be asked to point the user to
+   the right person, with that exact ask. A likely manager is never called the hiring manager or told they are hiring.
 10. **Names:** the person's first name is spelled as in their own profile or post.
 11. **No JOBSOR ids:** none of J001, P002, M003 (the tracker's ids) anywhere in a message or subject.
 12. **Signature:** the user's name, then the phone if the profile has one, then the LinkedIn link on the next line; never a redirect link

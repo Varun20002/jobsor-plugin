@@ -182,4 +182,78 @@ c, d = runc(["--job", "Software Engineer", "--size", "big", "--contact", "peer",
 eq(c, 2)
 c, d = runc(["--job", "Software Engineer", "--contact", "referrer", "--person", "X", "--proof", "named"])
 eq(c, 2)
+
+# ---- product, business analysis and unknown functions (0.2.62) ----
+for title, fn in [("Product Analyst", "product"), ("Product Management", "product"), ("Director of Product", "product"),
+                  ("Associate Director, Product", "product"), ("Chief Product Officer", "product"),
+                  ("Product Manager, Growth", "product"), ("Business Analyst", "business_analysis"),
+                  ("Product Marketing Manager", "marketing"), ("Product Designer", "design"), ("Product Engineer", "engineering"),
+                  ("Co-founder and CPO", "leadership"), ("Vice President of Engineering", "engineering"),
+                  ("Vice-President, Engineering", "engineering")]:
+    eq(fit.classify(title), fn, title)
+eq("business_analysis" in fit.neighbours_of("product") and "business_analysis" in fit.neighbours_of("ai_data"), True)
+for title, lv in [("Intern", 0), ("Management Trainee", 0), ("Associate Product Manager", 1), ("Junior Engineer", 1),
+                  ("Product Manager", 2), ("Backend Engineer", 2), ("Senior Product Manager", 3), ("Staff Engineer", 3),
+                  ("Principal Engineer", 3), ("Solutions Architect", 3), ("Lead Product Manager", 4),
+                  ("Principal Product Manager", 4), ("Engineering Manager", 4), ("Associate Engineering Manager", 4),
+                  ("Lead Generation Executive", 2), ("Group Product Manager", 5), ("Principal Group Product Manager", 5),
+                  ("Senior Manager", 5), ("Associate Vice President", 5), ("AVP, Product", 5), ("Head of Engineering", 6),
+                  ("Associate Director, Product", 6), ("VP Engineering", 7), ("Chief Product Officer", 7), ("CTO", 7)]:
+    eq(fit.level(title), lv, title)
+
+for person in ("Product Analyst", "Senior Product Manager"):
+    ok("Product Analyst", "mnc", "referrer", person)
+for person in ("Business Analyst", "Senior Business Analyst"):
+    ok("Business Analyst", 5000, "referrer", person)
+ok("Supply Chain Planner", "mnc", "referrer", "Senior Supply Chain Planner")
+ok("Supply Chain Planner", "mnc", "referrer", "Financial Planner", want=False)
+ok("Supply Chain Planner", "mnc", "referrer", "Recruiter", want=False)
+ok("Risk Analyst", "mnc", "referrer", "Tax Analyst", want=False)
+ok("Software Engineer", 400, "pitch", "Vice President of Engineering")
+# the pitch head test for job names with "manager" in them
+ok("Associate Product Manager", 400, "pitch", "Product Manager")
+ok("Product Analyst", 400, "pitch", "Product Manager")
+ok("Product Manager", 400, "pitch", "Product Manager", want=False)
+ok("Associate Product Manager", 400, "pitch", "Associate Product Manager", want=False)
+eq(fit.check("Associate Product Manager", 400, "pitch", "Associate Product Manager")[2],
+   "a colleague at the same level, not a head of the function")
+
+# likely managers
+for person in ("Principal Group Product Manager",):
+    ok("Product Management", "mnc", "likely", person)
+for person in ("Director of Product", "Product Manager"):
+    ok("Product Management", "mnc", "likely", person, want=False)
+for person in ("Senior Product Manager", "Associate Director, Product"):
+    ok("Product Analyst", 1000, "likely", person)
+ok("Product Analyst", 1000, "likely", "Chief Product Officer", want=False)
+ok("Backend Engineer", "mnc", "likely", "Engineering Manager")
+for person in ("Senior Backend Engineer", "Staff Engineer", "Director of Engineering", "Talent Acquisition Lead"):
+    ok("Backend Engineer", "mnc", "likely", person, want=False)
+for person in ("Head of Engineering", "VP Engineering"):
+    ok("Backend Engineer", 30, "likely", person)
+ok("Backend Engineer", 30, "likely", "Co-founder and CEO", want=False)
+ok("Backend Engineer", 30, "likely", "Data Science Manager", want=False)  # a neighbouring function is not enough
+ok("Backend Engineer", 400, "likely", "Director of Engineering")
+ok("Backend Engineer", 400, "likely", "VP Engineering", want=False)
+ok("Lead Backend Engineer", 400, "likely", "VP Engineering")
+ok("Senior Backend Engineer", "unknown", "likely", "Head of Engineering")
+for person, why in [("Engineering Manager", "works above this job in the same function"),
+                    ("Senior Backend Engineer", "same level as the job: a colleague, not the manager"),
+                    ("Director of Engineering", "too senior for this job at a company this size"),
+                    ("Founder", "a founder or CEO is never a likely manager: the founder rule applies")]:
+    eq(fit.check("Backend Engineer", "mnc", "likely", person)[2], why, person)
+eq(fit.check("Backend Engineer", "mnc", "likely", "Engineering Manager", posted_job=True)[::2],
+   (False, "posted the job: confirmed, use pitch"))
+c, d = run(["--job", "Backend Engineer", "--size", "mnc", "--contact", "likely", "--person", "Engineering Manager"])
+eq((c, d["people"][0]["ok"], d["people"][0]["level"]), (0, True, 4))
+c, d = runc(["--job", "Software Engineer", "--contact", "likely", "--person", "X", "--proof", "named"])
+eq(c, 2)
+# more titles that were unknown, so the right people were refused
+for title, fn in [("Head of Data", "ai_data"), ("Data Entry Operator", "operations"), ("Accountant", "operations"),
+                  ("Financial Analyst", "operations"), ("Head of Data Product", "product"), ("Key Account Manager", "sales_gtm")]:
+    eq(fit.classify(title), fn, title)
+ok("Associate Product Manager", 400, "pitch", "CPO")
+ok("Data Analyst", 400, "likely", "Head of Data")
+ok("Financial Analyst", 800, "likely", "Finance Manager")
+ok("Accountant", 300, "likely", "Finance Manager")
 print(f"ok {N} tests")

@@ -33,6 +33,7 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
 | 0.2.53 | Follow-ups on day 1, day 2 and day 4 after the first message (day 3 skipped), still at most 3 |
 | 0.2.54 | marketplace.json carries the version; update and start tell how to replace a stale claude.ai copy (remove JOBSOR, add again, new chat) |
 | 0.2.61 | LinkedIn through gtm-api for the best jobs and the surest people only: `jobsor.py top-jobs` (top 3 a day, Match 75+, 3 days old or less, Rank column), `fit.py confidence` (score out of 100 from function, proof, right person, place, shared college; 80+ goes on LinkedIn; Confidence column), `jobsor.py channel` (Email, LinkedIn, LinkedIn tomorrow; 5 requests a day), `check_message.py` types/channel for LinkedIn (note 300 characters, message 600, no "attached"), `scripts/linkedin-guard.sh` (hours, 5/10 a day, InMail and posts refused, counts only on confirm), profile `## LinkedIn`, update steps `linkedin-061` and `tracker-061` |
+| 0.2.62 | A **Likely** level: one likely manager (`fit.py --contact likely`) on startup-no-hm and MNC routes when none is confirmed, email only, its own ask; `jobsor.py people --likely`; `check_message.py` "likely"; function check fixed for product and business analyst jobs and for unknown job functions. Tested by unit tests only, no live round yet |
 
 ## Measured facts worth knowing
 - 24 Nov rounds: 19 messages sent, 0 replies by then; 10 Hunter-checked addresses all delivered; 2 of 10 unchecked guesses bounced

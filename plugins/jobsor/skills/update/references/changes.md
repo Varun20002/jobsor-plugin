@@ -286,3 +286,9 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
   accepted in 3 days gets the normal email; one channel per person at a time; requests not accepted in 21 days are withdrawn. A new guard
   (`linkedin-guard.sh`) refuses LinkedIn sends before 9 AM India time, above 5 requests or 10 messages a day, and any InMail, post,
   comment, reaction or endorsement.
+
+## 0.2.62
+- Note: there is now a **Likely** level. When nobody is confirmed as the hiring manager at a startup or MNC (never an agency), JOBSOR
+  also writes to one likely manager: same function, above the job, proof they work there now. The message asks them to chat or point you
+  to the right person, never calls them the hiring manager, and goes by email only. The other people numbers are unchanged.
+- Note: the function check now reads product and business analyst jobs correctly, so fitting people are no longer refused for them.

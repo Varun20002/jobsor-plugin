@@ -73,3 +73,15 @@ Newest last. Each line: the decision, the date, the reason. Add to it when the o
 - **Git history is not rewritten.** Earlier commits were scanned for keys and secret addresses and hold none; rewriting needs a
   force-push, which the rules forbid.
 - **Each release also gets a GitHub release** (tag `v0.2.NN`, `jobsor.zip` attached) so the README's download link stays current.
+
+## 30 Dec 2026 (owner)
+- **A "Likely" level was added** between Confirmed and Unknown. A likely manager has proof they work there now, is in the same function
+  and above the job, and passes `fit.py --contact likely`. They are never called the hiring manager.
+- **The people numbers are unchanged, by the owner's choice.** One likely manager is added to each route except agency, only when no
+  hiring manager is confirmed.
+- **Email only for now** (a building choice, to keep the scarce LinkedIn requests for the surest people).
+- **Product analyst is a product function** (owner, Oct 2026).
+- **Function check bug and cause:** "Product Analyst", "Business Analyst" and "Product Management" classified as unknown (the table only
+  had a few product phrases and no business analyst row), so at 51 people and up everyone was refused. "Director of Product" and "Chief
+  Product Officer" were unknown, "Product Manager, Growth" was read as sales (first row that hit), "Vice President" as leadership (the
+  word "president"), and a same-level "Associate Product Manager" passed as head of the function (the word "manager").

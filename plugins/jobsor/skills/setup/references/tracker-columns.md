@@ -32,12 +32,12 @@ the sheet changed, read again and retry once.
 | Job ID | |
 | Name | |
 | Title | |
-| Contact as | Hiring manager, Founder, Recruiter, Referrer, Peer (to ask), Company inbox |
+| Contact as | Hiring manager, Likely manager, Founder, Recruiter, Referrer, Peer (to ask), Company inbox |
 | LinkedIn | Profile link, if found |
 | Proof | Why we know they work there now: "Posted about this job on 10 Nov", "Headline: PM at Acme", "On acme.com/team", "Named by P004 in a reply" |
 | Email | |
 | Email label | published, checked, checked (accept-all), guessed (not checked) |
-| Confidence | Hiring manager, Founder and Peer only: the score from `fit.py confidence`, then the reasons: "85: same function, profile shows company, India". Blank for Recruiter, Referrer and Company inbox |
+| Confidence | Hiring manager, Founder and Peer only: the score from `fit.py confidence`, then the reasons: "85: same function, profile shows company, India". Blank for Recruiter, Referrer, Likely manager and Company inbox |
 | Channel | Email, LinkedIn, or LinkedIn tomorrow (from `jobsor.py channel`). One channel per person at a time |
 | Status | To contact, Draft made, Request sent, Connected, Not accepted, Contacted, Replied, Bounced, Do not contact, Stopped (company replied), Waiting for address, No address given, Skipped (other function) |
 | Notes | |

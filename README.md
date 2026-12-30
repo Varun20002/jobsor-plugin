@@ -12,7 +12,7 @@ JOBSOR is a Claude plugin. Each round it:
 
 You set it up once. After that it runs every hour on a schedule, even with your laptop closed, and reports what it did.
 
-Version **0.2.61** · MIT licence · no server: everything stays in your own Claude account and your own Gmail.
+Version **0.2.62** · MIT licence · no server: everything stays in your own Claude account and your own Gmail.
 
 ---
 
@@ -21,7 +21,7 @@ Version **0.2.61** · MIT licence · no server: everything stays in your own Cla
 | Step | What happens |
 |---|---|
 | **Find jobs** | Reads your job-alert emails (LinkedIn, Naukri, Indeed, Instahyre, Hirist, Cutshort and more) and hiring posts on LinkedIn and X. It also checks company career boards. Each job gets a **Match score out of 100** against your own resume. Old, closed, wrong-city and wrong-level jobs are dropped. |
-| **Route** | Decides whether the company is a startup, an MNC or a recruitment agency, and so who to contact: founder, hiring manager, recruiter or a referrer. |
+| **Route** | Decides whether the company is a startup, an MNC or a recruitment agency, and so who to contact: founder, hiring manager, recruiter or a referrer (plus one likely manager when none is confirmed). |
 | **Find people** | Finds the right people with proof they work there **now**. Proof can be a hiring post, a team page or a recent profile. People who left, people abroad and people in the wrong team are dropped. Shared college or past company ranks first. |
 | **Find email** | Finds or builds each person's email and checks it before use. Every address carries a label: `published`, `checked`, `checked (accept-all)` or `guessed`. A guess is never presented as found. |
 | **Resume** | Makes a one-page PDF resume for each job, built only from your own resume lines. |
@@ -170,7 +170,7 @@ python3 -I skills/find-people/scripts/test_fit.py
 python3 -I scripts/test_linkedin_guard.py
 ```
 
-At 0.2.61 these are 77, 100, 96 and 134 tests, all passing. Release steps and working rules are in [`CLAUDE.md`](CLAUDE.md); where things stand is in [`docs/HANDOVER.md`](docs/HANDOVER.md); what was decided and why is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+At 0.2.62 these are 102, 109, 185 and 134 tests, all passing. Release steps and working rules are in [`CLAUDE.md`](CLAUDE.md); where things stand is in [`docs/HANDOVER.md`](docs/HANDOVER.md); what was decided and why is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## Licence
 

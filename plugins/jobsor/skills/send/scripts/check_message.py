@@ -15,6 +15,8 @@ phone (the user's phone, optional: if given and in the signature, the LinkedIn l
 For peer, referral and pitch (the right person): job_title, person_title, company_size (a number, "mnc" or "unknown"), posted_job (true if
 this person posted the job), fallback (true if the same-function search is done and other teams are allowed). They run
 skills/find-people/scripts/fit.py; a wrong function (or HR) fails the check.
+likely (optional, type pitch): true for a person with Contact as "Likely manager". fit.py then checks them as likely; the body must ask
+for the "right person" and must never say "hiring manager" or "you are hiring". Likely managers go by email only.
 Both modes refuse a redirect link (google.com/url?, safelinks.protection.outlook.com, urldefense): use the real link.
 Hook mode also refuses a new email that mentions the resume and has no job link (an http(s) link that is not a LinkedIn link).
 LinkedIn (0.2.61): type linkedin-note is a connection note: at most 300 characters, no placeholders, no banned phrases, no attached-file wording.
@@ -241,6 +243,25 @@ def load_fit():
         return None
 
 
+def is_likely(m):
+    return str(m.get("likely", "")).strip().lower() in ("true", "yes")
+
+
+def likely_checks(m, body, problems):
+    """A likely manager is not confirmed: ask who the right person is, never say they are hiring, and use email."""
+    if not is_likely(m):
+        return
+    if str(m.get("channel", "")).strip().lower() == "linkedin":
+        problems.append("likely managers go by email only")
+    if m.get("type") != "pitch":
+        return
+    text = re.sub(r"\s+", " ", body.lower().replace("’", "'"))
+    if "right person" not in text:
+        problems.append("a likely manager's message must ask who the right person is")
+    if re.search(r"hiring manager|you are hiring|you're hiring", text):
+        problems.append("never call a likely manager the hiring manager")
+
+
 def fit_checks(m, problems):
     typ = m.get("type", "")
     if typ not in FIT_CONTACT:
@@ -255,7 +276,8 @@ def fit_checks(m, problems):
         return
     try:
         size = m.get("company_size", "unknown")
-        ok, _, why = fit.check(job, size if size is not None else "unknown", FIT_CONTACT[typ], person,
+        contact = "likely" if typ == "pitch" and is_likely(m) else FIT_CONTACT[typ]
+        ok, _, why = fit.check(job, size if size is not None else "unknown", contact, person,
                                bool(m.get("posted_job")), bool(m.get("fallback")))
     except Exception:
         return
@@ -435,6 +457,7 @@ def main():
     elif m is not None:
         full_checks(m, subject, body, problems)
         fit_checks(m, problems)
+        likely_checks(m, body, problems)
     print(json.dumps({"pass": not problems, "problems": problems}, ensure_ascii=False))
     return 0 if not problems else 3
 

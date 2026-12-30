@@ -110,6 +110,20 @@ bad_m["job_title"] = ""
 ok(bad_m, False, "person_title and job_title are required")
 ok(with_(msg(GOOD, "recruiter"), person_title="Talent Acquisition Lead"), True)
 ok(with_(msg(FU, "followup"), person_title="", job_title=""), True)
+# likely manager (0.2.62)
+LIKELY = GOOD.replace("Can we have a quick chat?",
+                      "If this aligns with you, can we have a quick chat, or could you point me to the right person?")
+ok(with_(msg(LIKELY), likely=True), True)
+ok(with_(msg(GOOD), likely=True), False, "must ask who the right person is")
+ok(with_(msg(LIKELY.replace("I am writing", "I hear you are the hiring manager. I am writing")), likely=True), False,
+   "never call a likely manager the hiring manager")
+ok(with_(msg(LIKELY.replace("I am writing", "I saw that you’re hiring. I am writing")), likely=True), False,
+   "never call a likely manager the hiring manager")
+ok(with_(msg(LIKELY), likely=True, person_title="Product Manager", company_size=400), False, "wrong person for a pitch")
+ok(with_(msg(LIKELY), likely=True, person_title="Co-founder and CEO", company_size=30), False, "the founder rule applies")
+ok(with_(msg(LIKELY), likely=True, posted_job=True), False, "posted the job")
+ok(with_(msg(LIKELY), likely=True, channel="linkedin"), False, "likely managers go by email only")
+ok(with_(msg(FU, "followup"), likely=True), True)
 code, out = run(["--hook"], json.dumps({"tool_name": "mcp__Gmail__send_message", "tool_input": {"to": "r@zesty.com", "subject": "Role at Zesty", "body": "Hi Ravi,\nMy resume is attached. https://www.linkedin.com/in/asharao"}}))
 assert code == 3 and "no job link" in out["problems"][0], out
 n += 1

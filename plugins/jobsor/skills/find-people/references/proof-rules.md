@@ -46,11 +46,12 @@ company).
 - **Surname equals the company:** "Steffy Kulfi" does not work at Kulfi because of her name.
 - **"at scale", "at speed"** in a headline are not employers.
 - **"Building in Stealth"** headline with a current "Managing Director" job at the company on the profile: listed (as their real title).
-  Contact as "Founder" only when a source says they founded the company; a Managing Director or CEO without that is "Hiring manager"
-  (company leader), and the message uses their real title.
+  Contact as "Founder" only when a source says they founded the company; a Managing Director or CEO without that is not a
+  "Founder" (they are "Hiring manager" only when confirmed), and the message uses their real title.
 - **A peer is not the hiring manager** (same title as the job, or "Senior <same title>"): list them as Peer (to ask) or Referrer. The
   hiring manager is a lead, group or principal, head, director, VP or founder in the same function ("Engineering Manager" or "Head of
-  Engineering" for a "Backend Engineer" job).
+  Engineering" for a "Backend Engineer" job). Such a leader is **Likely**, not the hiring manager, unless one of the proofs in the
+  find-people skill confirms them.
 - **A founder found on the company's own team page** ("Co-founder & CEO" on lumenci.com/about) is listed as Founder.
 - **The user's own LinkedIn connection** from an export under 90 days old is listed (as Referrer at an MNC); older needs another proof.
 - **Abroad:** "Location: London" for an India job: not listed.

@@ -4,9 +4,11 @@
 Usage: python3 -I jobsor.py plan --log "<last 3 Log rows>" --sources apify,indeed [--now YYYY-MM-DDTHH:MM]
        python3 -I jobsor.py score --work W --must M --user-years U [--job-min-years Y] [--duties-above]
        python3 -I jobsor.py people --job J019 --route startup-hm|startup-no-hm|mnc|agency --found N --searches S --empty-in-row E
-                                   [--size <employees>|mnc|unknown]
+                                   [--size <employees>|mnc|unknown] [--likely found|none|not-looked]
        people: done when found reaches the target. Above 50 people (or mnc, or unknown size) it is not done until 14 searches and 3 empty in a
        row: search harder, never other teams. At 50 people or fewer, after 8 searches and 2 empty it says "fallback": other teams, in order.
+       For startup-no-hm and mnc it does not say done until one likely manager was looked for (--likely found or none; default
+       not-looked). The likely manager is not counted in --found. startup-hm and agency never ask.
        python3 -I jobsor.py top-jobs [--now YYYY-MM-DDTHH:MM]   (JSON on stdin: {"jobs": [...]}; ranks the day's top 3 jobs, Match 75 or more)
        python3 -I jobsor.py channel [--now YYYY-MM-DDTHH:MM]    (JSON on stdin: {"top", "people", "linkedin", "counts"}; Email or LinkedIn for each person)
        python3 -I jobsor.py indeed-hook   (PreToolUse hook: reads a tool call's JSON on stdin)
@@ -29,7 +31,7 @@ TOP_MATCH, TOP_SLOTS, TOP_MAX_AGE = 75, 3, 3  # a top job: Match 75 or more, 3 d
 TOP_STATUSES = {"found", "contacting", "waiting for email"}
 LI_MIN_CONFIDENCE = 80
 LI_REQUESTS, LI_MESSAGES = 5, 10  # the gtm-api free plan's own daily caps; the profile may set lower, never higher
-LI_EMAIL_ONLY = ("recruiter", "referrer", "company inbox")
+LI_EMAIL_ONLY = ("recruiter", "referrer", "company inbox", "likely manager")
 LI_FIRST = ("hiring manager", "founder")
 LEVEL_WORDS = ["entry level", "entry-level", "fresher", "freshers", "0-1 year", "0 to 1 year", "graduate trainee"]
 TARGETS = {"startup-hm": 4, "startup-no-hm": 10, "mnc": 13, "agency": 1}
@@ -49,6 +51,8 @@ NEXT = [
 ]
 HARD_SEARCHES, HARD_EMPTY = 14, 3  # above 50 people: the least searching before "same function exhausted"
 SMALL = 50
+LIKELY_ROUTES = ("startup-no-hm", "mnc")
+LIKELY_NEXT = "look for one likely manager (find-people step 4a), then run this again with --likely found or --likely none"
 FALLBACK_AT_SEARCHES, FALLBACK_AT_EMPTY = 8, 2
 FALLBACK_ORDER = "neighbouring functions, then product, data, solutions or presales, founder's office, then sales or partnerships, then marketing (never HR)"
 
@@ -148,31 +152,33 @@ def size_number(s):
 
 def cmd_people(a):
     t = TARGETS[a.route]
-    rec = {"job": a.job, "route": a.route, "found": a.found, "target": t, "searches": a.searches}
+    rec = {"job": a.job, "route": a.route, "found": a.found, "target": t, "searches": a.searches, "likely": a.likely}
     size = str(a.size or "unknown").strip().lower()
     if size not in ("mnc", "unknown") and size_number(size) is None:
         bad("--size must be a number, mnc or unknown")
     n = size_number(size)
     rec["size"] = size
     nxt = NEXT[a.searches % len(NEXT)]
+
+    def finish(**extra):
+        if a.route in LIKELY_ROUTES and a.likely == "not-looked":
+            log_people(dict(rec, done=False, next=LIKELY_NEXT))
+            out({"done": False, "target": t, "found": a.found, "next": LIKELY_NEXT}, 3)
+        log_people(dict(rec, done=True, **extra))
+        out(dict({"done": True, "target": t, "found": a.found}, **extra))
+
     if a.found >= t:
-        log_people(dict(rec, done=True))
-        out({"done": True, "target": t, "found": a.found})
+        finish()
     if a.route == "agency":
         if a.empty_in_row >= 2 or a.searches >= 8:
-            log_people(dict(rec, done=True))
-            out({"done": True, "target": t, "found": a.found})
+            finish()
     elif a.route == "mnc" or n is None or n > SMALL:
         # 51 people and up, every MNC, size unknown: never other teams; search harder with more methods.
         if a.searches >= HARD_SEARCHES and a.empty_in_row >= HARD_EMPTY:
-            note = "same function exhausted; contact only the people found"
-            log_people(dict(rec, done=True, note=note))
-            out({"done": True, "target": t, "found": a.found, "note": note})
+            finish(note="same function exhausted; contact only the people found")
     else:
         if a.searches >= HARD_SEARCHES:
-            note = "other teams tried; contact only the people found"
-            log_people(dict(rec, done=True, note=note))
-            out({"done": True, "target": t, "found": a.found, "note": note})
+            finish(note="other teams tried; contact only the people found")
         if a.searches >= FALLBACK_AT_SEARCHES and a.empty_in_row >= FALLBACK_AT_EMPTY:
             nxt = "same function exhausted: now other teams, in this order: %s; run fit.py with --fallback" % FALLBACK_ORDER
             log_people(dict(rec, done=False, next=nxt, fallback=True))
@@ -533,6 +539,7 @@ def main():
     s.add_argument("--searches", type=int, required=True)
     s.add_argument("--empty-in-row", type=int, required=True)
     s.add_argument("--size", default="unknown")
+    s.add_argument("--likely", choices=["found", "none", "not-looked"], default="not-looked")
     s = sub.add_parser("top-jobs")
     s.add_argument("--now")
     s = sub.add_parser("channel")

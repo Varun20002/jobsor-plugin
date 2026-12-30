@@ -11,6 +11,7 @@ them. Pick the type from the person's Contact as and the history:
 | Contact as | First message | Rules |
 |---|---|---|
 | Hiring manager, Founder | **Researched pitch** (`references/pitch-framework.md`) | Research first; purpose, relevant opening only if found, 2 to 4 proof bullets |
+| Likely manager | **Researched pitch**, same rules, with the ask changed to exactly: "If this aligns with you, can we have a quick chat, or could you point me to the right person?" | Never call them the hiring manager; purpose line "I'd like to apply for the {role} role at {company}: {job link}"; Messages Type stays Pitch; email only |
 | Recruiter | Recruiter template from the profile | 2 to 4 proof bullets matched to the job's needs; company's job id |
 | Peer (to ask) | Peer ask: are you the right person, or who should I contact | Peer ask with one line about the user; never a pitch, never a referral ask |
 | Referrer (MNC, or a startup peer once the hiring manager is confirmed) | Referral ask template: refer me, or share this with the hiring team | Company job id and link; one line about the user |
@@ -26,7 +27,7 @@ resume."; no sign-off block (no phone, no profile link: the profile is the sende
 below still applies (facts only, no praise, one ask, the research for a pitch). The connection request itself has no text on a free LinkedIn
 account; with Premium (profile) a note of at most 300 characters: who the user is, the role and one confirmed fact (type `linkedin-note`; no
 link needed, never a question). Follow-ups on LinkedIn are the fixed Follow-up template, at most 2. Recruiters, referrers and company
-inboxes are never written for LinkedIn: email only.
+inboxes and likely managers are never written for LinkedIn: email only.
 
 ## Steps
 1. **Facts only.** Pick the confirmed fact lines that fit this job (the must-haves met). Every claim about the user in the message must be
@@ -40,7 +41,7 @@ inboxes are never written for LinkedIn: email only.
    brackets with no id);
    peer ask "Quick question about the {role} role"; follow-ups keep the thread's subject.
 5. **Run every check** in `references/message-checks.md`. The send skill's `message.json` for the code check carries job_title, person_title,
-   company_size, posted_job and fallback as well, so a message to the wrong function or to HR is refused. Fix and re-check until all pass. If one cannot pass (for example no true opening
+   company_size, posted_job and fallback as well (and `likely` true for a Likely manager), so a message to the wrong function or to HR is refused. Fix and re-check until all pass. If one cannot pass (for example no true opening
    fact was found), keep it as a draft with the reason in Notes, never send it.
 6. **Write a Messages row**: type, subject, the opening fact with its date and link, Status "Draft ready". Then hand over to send.
 

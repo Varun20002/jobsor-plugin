@@ -68,9 +68,9 @@ Claude reads this file when a session starts in this folder. Read it fully, then
 
 ## 5. Tests and release (every change)
 1. Tests, from `plugins/jobsor/`:
-   - `python3 -I skills/round/scripts/test_jobsor.py` (77 at 0.2.61)
-   - `python3 -I skills/send/scripts/test_check_message.py` (100 at 0.2.61)
-   - `python3 -I skills/find-people/scripts/test_fit.py` and `python3 -I scripts/test_linkedin_guard.py`, and `bash -n` on every `.sh` file
+   - `python3 -I skills/round/scripts/test_jobsor.py` (102 at 0.2.62)
+   - `python3 -I skills/send/scripts/test_check_message.py` (109 at 0.2.62)
+   - `python3 -I skills/find-people/scripts/test_fit.py` (185 at 0.2.62) and `python3 -I scripts/test_linkedin_guard.py` (134 at 0.2.62), and `bash -n` on every `.sh` file
 2. Bump `plugins/jobsor/.claude-plugin/plugin.json`, set the same version in `.claude-plugin/marketplace.json` (plugin entry), and add an entry to `skills/update/references/changes.md` ("No step to run." unless
    the user must answer something new).
 3. Copy into the main folder and build the zip (the build checks that no skill description has angle brackets, which claude.ai refuses):

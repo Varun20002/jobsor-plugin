@@ -87,6 +87,7 @@ Until the line above says `Connected: yes (gtm-api)`, nothing goes on LinkedIn. 
 
 ## Templates (the same for every user; setup does not ask about them. Placeholders are filled only from the job, the person and the confirmed facts; a line whose placeholder is empty is dropped)
 - Founder or hiring manager: the researched pitch (JOBSOR write skill), ending "If this aligns with you, can we have a quick chat?"
+- Likely manager (not confirmed as hiring): the same researched pitch, ending "If this aligns with you, can we have a quick chat, or could you point me to the right person?"
 - Recruiter:
   Hi {first_name},
   I'd like to apply for the {role} role at {company} ({company_job_id}): {job_link}
