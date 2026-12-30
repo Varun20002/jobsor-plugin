@@ -4,14 +4,16 @@ JOBSOR is a Claude plugin for people looking for a job in India.
 
 When you apply on a portal, your resume goes into a pile with hundreds of others. A mail to the right person in the company has a better chance of being read. But finding that person, getting their email, writing to them and then remembering to follow up takes hours for every job. JOBSOR does this work for you.
 
-You give it your resume once. After that it runs every hour from 9 AM to midnight. It finds new jobs, finds whom to write to, sends a short mail from your own Gmail with your resume, and follows up. If you set it up on claude.ai, it runs even when your laptop is closed.
+You give it your resume once. After that it runs every hour from 9 AM to midnight. It finds new jobs, finds whom to write to, sends a short mail from your own Gmail with your resume, and follows up.
+
+**It works even when your laptop is closed.**
 
 Current version: **0.2.65**. It is free and open source (MIT licence).
 
 ## What it does in every round
 
 1. **Finds jobs.** It reads the job alert mails you already get (LinkedIn, Naukri, Indeed, Instahyre, Hirist, Cutshort and others), and also looks at hiring posts on LinkedIn and X and the career pages of companies you name. Each job gets a match score out of 100 against your resume. Jobs which are old, in the wrong city or too senior for you are left out.
-2. **Finds the right person.** This can be the hiring manager, founder, recruiter or someone in the team. JOBSOR needs some proof that they work there now, like a recent post or the company's team page. If it is not sure, it leaves them out.
+2. **Finds the right person.** This can be the hiring manager, founder, recruiter or someone in the team.
 3. **Finds their email.** It checks the address before using it, wherever a check is possible. If an address is only a guess, the tracker clearly says so.
 4. **Makes your resume for that job.** One page, in PDF. It only picks and arranges lines from your own resume. It does not write new ones.
 5. **Writes and sends the mail.** It goes from your Gmail. If you don't want it to send by itself, choose drafts and send them yourself.
@@ -93,17 +95,32 @@ You need the first three. The rest are up to you.
 | **Exa** (needed) | Searches the web for jobs and people |
 | **Firecrawl** (needed) | Reads job pages and public hiring posts |
 | Hunter | Finds and checks emails. The free plan is enough to start |
-| Apify | Gets more jobs from LinkedIn. Costs about $0.20 a day at most, on your own Apify account |
+| Apify | Gets more jobs from LinkedIn. Costs about $0.20 a day at most, on your own Apify account. See the steps below |
 | Indeed | Gets jobs from Indeed |
 | Vibe Prospecting | Backup for when your Hunter credits get over |
 | gtm-api | Sends LinkedIn requests and messages |
-| Any connector with a `verify_email` tool | Checks email addresses before Hunter does |
 
-For Apify, don't use Claude's own Apify connector, as it cannot run the LinkedIn jobs search. Add a custom connector with this address:
+### How to connect Apify
 
-```
-https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper
-```
+This is optional. It brings you more jobs from LinkedIn. It takes about 5 minutes, and you have to do it only once.
+
+Claude already has an Apify connector in its list, but please don't use that one, as it cannot search LinkedIn jobs. Add your own like this:
+
+1. Go to [apify.com](https://apify.com) and make a free account.
+2. Open [claude.ai](https://claude.ai) and go to **Settings > Connectors**.
+3. Click **Add custom connector**.
+4. In **Name**, type `Apify JOBSOR`.
+5. In **URL**, copy and paste this full address:
+
+   ```
+   https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper
+   ```
+
+6. If you see boxes for OAuth, leave them empty. Click **Add**.
+7. Now click **Connect** next to it, sign in with your Apify account, and allow access.
+8. Go to your JOBSOR chat, click the **+** button, open **Connectors**, and switch on **Apify JOBSOR**.
+
+To check if it is working, type "is Apify ready for JOBSOR?" in the chat. If it is, JOBSOR will search LinkedIn jobs through it once every morning.
 
 ## Commands
 
