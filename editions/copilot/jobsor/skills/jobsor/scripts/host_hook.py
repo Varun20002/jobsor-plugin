@@ -7,7 +7,8 @@
 It runs before every connector call, so the Gmail search that starts a round already proves the app runs it; "ready" reads that proof.
 
 Each app names tools and answers hooks differently. This file turns the call into the shape the guards read ({tool_name, tool_input}) and
-turns their answer (exit 2 + stderr) into the app's. A send that cannot be checked is refused; any other tool is never touched.
+turns their answer (exit 2 + stderr) into the app's. A send that cannot be checked is refused; any other tool is never touched. These apps give no transcript, so the permission a JOBSOR
+email needs (jobsor.py can-send) is looked up in ~/.jobsor/permissions.jsonl.
 """
 import json
 import os
@@ -22,9 +23,9 @@ HOSTS = ("antigravity", "chatgpt", "cursor", "openclaw", "copilot")
 FRESH = 30 * 60  # the proof must come from this run
 KINDS = [
     ("send_draft", r"send_drafts?$"),
-    ("send_message", r"send_(?:e?mails?|messages?|gmail_message)$"),
-    ("reply", r"reply(?:_all)?(?:_to_(?:e?mail|message|thread))?$"),
-    ("forward", r"forward(?:_(?:e?mails?|messages?))?$"),
+    ("send_message", r"(?:send_(?:e?mails?|messages?|gmail_message|email_draft)|batch_send|schedule_send|create_and_send)$"),
+    ("reply", r"reply(?:_all|_to_\w+)?$"),
+    ("forward", r"forward(?:_\w+)?$"),
 ]
 
 
@@ -55,12 +56,18 @@ def call_of(d):
     return server, tool, args  # Copilot: server-tool or mcp_server_tool, judged by how the name ends
 
 
-MAIL_KEYS = {"to", "cc", "bcc", "recipient", "recipients", "subject", "draftid", "messageid", "threadid", "replythreadid"}
+MAIL_KEYS = {"subject", "draftid", "messageid", "threadid", "replythreadid", "replytomessageid", "htmlbody", "cc", "bcc"}
+TO_KEYS = {"to", "recipient", "recipients", "toemail", "recipientemail"}
 
 
 def is_mail(server, tool, args):
-    """False for a send in another kind of app (Slack and others): JOBSOR's email rules are not for those."""
-    return "mail" in (server + tool).lower() or any(str(k).lower().replace("_", "") in MAIL_KEYS for k in args)
+    """False for a send in another kind of app (Slack and others): JOBSOR's email rules are not for those. Judged by field names."""
+    fields = {str(k).lower().replace("_", "").replace("-", ""): v for k, v in args.items()}
+    if set(fields) & {"channel", "channelid", "chatid"}:
+        return False
+    if "mail" in (server + tool).lower() or set(fields) & MAIL_KEYS:
+        return True
+    return any(re.search(r"[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}", str(fields[k])) for k in TO_KEYS & set(fields))
 
 
 def guard_for(server, tool, args):
@@ -83,7 +90,8 @@ def check(d):
         return None
     cmd = [sys.executable, "-I", os.path.join(ROOT, "skills", "round", "scripts", "jobsor.py"), "indeed-hook"] if guard == "indeed" \
         else ["bash", os.path.join(ROOT, "scripts", guard)]
-    env = dict(os.environ, CLAUDE_PLUGIN_ROOT=ROOT, CLAUDE_PLUGIN_DATA=DATA)
+    # STRICT: when the message check cannot run, nothing is sent from here.
+    env = dict(os.environ, CLAUDE_PLUGIN_ROOT=ROOT, CLAUDE_PLUGIN_DATA=DATA, JOBSOR_STRICT="1")
     try:
         r = subprocess.run(cmd, input=json.dumps({"tool_name": name, "tool_input": args}), capture_output=True, text=True, env=env,
                            timeout=20)
@@ -169,7 +177,7 @@ def main():
         why = check(json.loads(raw))
     except Exception:
         # Unreadable call: refuse only what looks like a send, never the user's other tools.
-        why = "JOBSOR could not read this call, so it is not sent." if re.search(r"send_|reply|forward|call_tool", raw[:4000]) else None
+        why = "JOBSOR could not read this call, so it is not sent." if re.search(r"(?i)send|reply|forward|call_tool", raw[:4000]) else None
     return answer(host, why)
 
 

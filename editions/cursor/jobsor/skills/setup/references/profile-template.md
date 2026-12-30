@@ -81,7 +81,7 @@ Until the line above says `Connected: yes (gtm-api)`, nothing goes on LinkedIn. 
 - Gap line (job asks for more years than I have): "To be upfront, I have about {my_years} years of experience, below the {asked} listed; {one confirmed fact that shows I can do the work}."
 - Location line (job is in another city): "I'm in {my_city} and happy to move to {job_city}."
 - Remote abroad: "Would you consider hiring remotely from India?"
-- One line about me: the user's latest role or project and its main result, from one confirmed fact, in one sentence ("I'm a product intern at Beta, where I took activation from 31% to 44%.").
+- One line about me (a role that has ended is "I'm a former ..."; the templates already say "I'm", so it is written once): the user's latest role or project and its main result, from one confirmed fact, in one sentence ("I'm a product intern at Beta, where I took activation from 31% to 44%.").
 - {company_job_id}: the company's own job id or requisition number from the job page or link; if there is none, drop the brackets. Never JOBSOR's tracker id (J001...).
 - {job_link}: never empty and never dropped: if the job came from a hiring post, the post link is enough (it shows the context); else the company's own apply link if known, else the link where the job was found (Indeed, Naukri, LinkedIn are fine). Never "found on <site>" in place of the link.
 

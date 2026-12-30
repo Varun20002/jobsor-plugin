@@ -2,9 +2,13 @@
 """Tests for jobsor.py. Run: python3 -I test_jobsor.py"""
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "jobsor.py")
@@ -365,4 +369,322 @@ check(wait("", "2026-12-30T14:00")[1]["send"] is False, "no time: never sends")
 check(wait("yesterday", "2026-12-30T14:00")[1]["send"] is False, "unreadable time: never sends")
 c, _, _ = run(["accept-wait"], "not json")
 check(c == 2, "accept-wait bad input")
+
+# ---- people --size, dates, requests_a_day 0, bad shapes (0.2.66) ----
+for size in ("50", "11-50", "51-200", "1,001-5,000", "mnc", "unknown"):
+    check(P("startup-no-hm", 4, 1, 0, size)[0] == 3, "size %s" % size)
+for size in ("5k", "10K+", "1.2 lakh", "1.5k", "about 30", "200+"):
+    check(P("startup-no-hm", 4, 1, 0, size)[0] == 2, "size %s refused" % size)
+for i, posted in enumerate(("29 Dec 2026", "29/12/2026", "2026-12-29", "29-December-2026")):
+    c, d, _ = top("2026-12-%d" % (30), [J("D%d" % i, 90, posted)])
+    check(c == 0 and "D%d" % i in [r for r in d["ranked"]], "date %s" % posted)
+    os.remove(os.path.join(HOME, ".jobsor", "top-jobs.json"))
+c, d, _ = top("2026-12-20", [J("F", 90, "2027-03-01"), J("G", 90, "2026-12-21")])
+check(d["ranked"] == ["G"], "a date far in the future is not fresh; tomorrow is (time zones)")
+for zero in (0, "0"):
+    c, d, m = chan(ppl, li=dict(LIC, requests_a_day=zero))
+    check("LinkedIn" not in m.values(), "requests_a_day 0 means none")
+c, d, _ = chan([PE("P1", "J1", "Founder", 90), PE("P1", "J1", "Recruiter", 90)])
+check([p["channel"] for p in d["people"]] == ["LinkedIn", "Email"], "same id twice: one answer each")
+for cmd, x in (("channel", {"top": 5}), ("channel", {"people": 3}), ("top-jobs", {"jobs": [{"id": 1, "match": []}], "top": 1}),
+               ("can-send", 5), ("can-send", {"mode": "send", "cap": "x", "never_contact": [], "today": {}, "sends": []})):
+    c, d, e = run([cmd], json.dumps(x))
+    check(c in (0, 2) and "Traceback" not in e, "bad shape %s %s %s" % (cmd, x, e[-200:]))
+for status in ("Do not contact", "Stopped (company replied)"):
+    check(not one("request", status)["ok"] and not one("email", status)["ok"], "one-channel %s" % status)
+
+# ---- can-send and the send guard: one permission per email (0.2.66) ----
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+GUARD = os.path.join(ROOT, "scripts", "send-guard.sh")
+NOW = datetime.now(timezone(timedelta(hours=5, minutes=30)))
+BOX = None
+
+
+def box():
+    """A fresh computer: its own HOME (permissions) and guard data folder."""
+    global BOX
+    BOX = tempfile.mkdtemp()
+    os.makedirs(os.path.join(BOX, "data"))
+    return BOX
+
+
+def env(hour="11", **kw):
+    e = dict(os.environ, HOME=BOX, CLAUDE_PLUGIN_DATA=os.path.join(BOX, "data"), CLAUDE_PLUGIN_ROOT=ROOT, JOBSOR_TEST_HOUR=hour)
+    e.update(kw)
+    return e
+
+
+def send(i="P1", email="ravi@zesty.example", **kw):
+    d = {"id": i, "email": email, "company": "Zesty", "kind": "first", "type": "Pitch", "job": "J1", "email_label": "published",
+         "person_status": "To contact", "job_status": "Found", "company_jobs": [{"id": "J1", "status": "Found"}], "messages": [],
+         "company_replied": False}
+    d.update(kw)
+    return d
+
+
+def can(*sends, mode="send", cap=40, never=(), today=0, hour="11"):
+    r = subprocess.run([sys.executable, "-I", SCRIPT, "can-send"], capture_output=True, text=True, env=env(hour), input=json.dumps(
+        {"mode": mode, "cap": cap, "never_contact": list(never), "today": {"sent": today}, "sends": list(sends)}))
+    return r.returncode, r.stdout, json.loads(r.stdout)
+
+
+def one_can(cond_ok, msg, *sends, **kw):
+    c, _, d = can(*sends, **kw)
+    p = d["people"][-1]
+    check(p["ok"] == cond_ok and c == (0 if all(x["ok"] for x in d["people"]) else 3), "%s %s" % (msg, d))
+    return p
+
+
+def fresh(cond_ok, msg, **kw):
+    box()
+    extra = {k: kw.pop(k) for k in ("mode", "cap", "never", "today", "hour") if k in kw}
+    return one_can(cond_ok, msg, send(**kw), **extra)
+
+
+p = fresh(True, "a first mail")
+check(p["permission"].startswith("JP-") and len(p["permission"]) == 15 and p["address"] and p["at"], "permission shape")
+check("zesty" not in open(os.path.join(BOX, ".jobsor", "permissions.jsonl")).read(), "hashes only")
+fresh(False, "drafts", mode="drafts")
+fresh(True, "thankyou in drafts mode", mode="drafts", kind="thankyou", type="Thank-you", person_status="Replied", company_replied=True)
+fresh(True, "address ask", kind="address-ask", type="Address ask", company_jobs=[{"id": "J1", "status": "Replied"}])
+fresh(False, "night", hour="03")
+fresh(False, "cap", today=40)
+fresh(True, "under cap", today=39)
+for n in ("zesty", "Zesty Pvt. Ltd.", "ZESTY Technologies Private Limited", "Zesty, Inc."):
+    fresh(False, "never %s" % n, never=[n])
+for st_ in ("Do not contact", "Bounced", "Stopped (company replied)", "Replied", "Address invalid"):
+    fresh(False, st_, person_status=st_)
+fresh(False, "company replied", company_replied=True)
+fresh(True, "named in a reply", company_replied=True, named_in_reply=True)
+fresh(False, "named needs a checked address", company_replied=True, named_in_reply=True, email_label="guessed (not checked)")
+fresh(False, "other job interview", company_jobs=[{"id": "J2", "status": "Interview"}])
+fresh(False, "job skipped", job_status="Skipped")
+fresh(False, "job no response", job_status="No response")
+fresh(False, "guess, checker offline", email_label="guessed (checker offline)")
+fresh(True, "guess not checked", email_label="guessed (not checked)")
+m = lambda typ="Pitch", status="Sent", sent=(NOW - timedelta(days=5)).strftime("%Y-%m-%d"), nxt="", job="J1": {
+    "job": job, "type": typ, "channel": "Email", "status": status, "sent": sent, "next_follow_up": nxt}
+fresh(False, "same type sent", messages=[m()])
+fresh(False, "one-channel: on LinkedIn", messages=[dict(m("LinkedIn message"), channel="LinkedIn")])
+due = NOW.strftime("%Y-%m-%d")
+later = (NOW + timedelta(days=1)).strftime("%Y-%m-%d")
+fu = dict(kind="followup", type="Follow-up 1", number=1, messages=[m(nxt=due)])
+fresh(True, "follow-up due", **fu)
+fresh(False, "follow-up early", **dict(fu, messages=[m(nxt=later)]))
+fresh(False, "follow-up no date", **dict(fu, messages=[m()]))
+fresh(False, "follow-up skips a number", **dict(fu, number=2, type="Follow-up 2"))
+fresh(False, "follow-up without a first mail", **dict(fu, messages=[]))
+fresh(False, "a fourth follow-up", kind="followup", type="Follow-up 4", number=4,
+      messages=[m()] + [m("Follow-up %d" % i, nxt=due) for i in (1, 2, 3)])
+fresh(True, "follow-up 3", kind="followup", type="Follow-up 3", number=3,
+      messages=[m()] + [m("Follow-up %d" % i, nxt=due) for i in (1, 2)])
+box()
+for k in ("email", "company", "kind", "type", "job", "email_label", "person_status", "job_status", "company_jobs", "messages",
+          "company_replied"):
+    d = send()
+    del d[k]
+    check(k in one_can(False, "missing " + k, d)["why"], "names the field " + k)
+# several people in one call count toward the cap; one address once
+box()
+c, _, d = can(*[send("P%d" % i, "p%d@z.example" % i) for i in range(5)], cap=3)
+check([x["ok"] for x in d["people"]] == [True, True, True, False, False], "cap within one call %s" % d)
+c, _, d = can(send("P9", "p9@z.example"), cap=3)
+check(d["people"][0]["ok"] is False, "cap across calls")
+box()
+c, _, d = can(send(), send("P2", job="J2"))
+check([x["ok"] for x in d["people"]] == [True, False], "same address twice in one call")
+# retry after an unclear send
+box()
+first = one_can(True, "first try", send())
+retry = one_can(True, "retry", send(in_sent=False))
+check(retry["permission"] != first["permission"], "a retry has its own key")
+one_can(False, "only one retry", send(in_sent=False))
+one_can(False, "found in Sent", send(in_sent=True))
+
+
+def tr(*entries):
+    p = os.path.join(BOX, "t%d.jsonl" % len(os.listdir(BOX)))
+    with open(p, "w") as f:
+        for e in entries:
+            f.write(json.dumps(e) + "\n")
+    return p
+
+
+def bash_use(i, command):
+    return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": i, "name": "Bash", "input": {"command": command}}]}}
+
+
+def result(i, text):
+    return {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": i, "content": text}]}}
+
+
+def said(text):
+    return {"type": "user", "message": {"role": "user", "content": text}}
+
+
+SKILL = {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "s", "name": "Skill", "input": {"skill": "jobsor:send"}}]}}
+CAN_CMD = 'python3 -I "/x/skills/round/scripts/jobsor.py" can-send <<EOF'
+MAIL = {"to": ["ravi@zesty.example"], "subject": "Role at Zesty", "body": "Hi Ravi,\nThe role: https://zesty.example/jobs/1"}
+PLAIN = {"to": ["mum@home.example"], "subject": "Sunday", "body": "Lunch on Sunday?"}
+TOOL = "mcp__abc__send_message"
+
+
+def guard(ti, transcript=None, hour="11", tool=TOOL, raw=None, **kw):
+    d = {"tool_name": tool, "tool_input": ti}
+    if transcript:
+        d["transcript_path"] = transcript
+    r = subprocess.run(["bash", GUARD], input=raw or json.dumps(d), capture_output=True, text=True, env=env(hour, **kw))
+    return r.returncode, r.stderr
+
+
+def counted():
+    d = os.path.join(BOX, "data")
+    return sum(len(open(os.path.join(d, f)).read().splitlines()) for f in os.listdir(d) if f.startswith("sends-"))
+
+
+def seed(n):
+    with open(os.path.join(BOX, "data", "sends-%s.log" % NOW.strftime("%Y-%m-%d")), "w") as f:
+        f.write("x\n" * n)
+
+
+# the permission in the transcript: found, used once
+box()
+_, printed, _ = can(send())
+ok_tr = tr(SKILL, bash_use("c1", CAN_CMD), result("c1", printed))
+os.remove(os.path.join(BOX, ".jobsor", "permissions.jsonl"))  # the transcript alone is enough
+c, e = guard(MAIL, ok_tr)
+check(c == 0 and counted() == 1, "permission from the transcript %s" % e)
+c, e = guard(MAIL, ok_tr)
+check(c == 2 and "already sent or tried" in e and counted() == 1, "used once %s" % e)
+# one person refused marks the whole answer as an error (exit 3): the other one's permission still counts
+box()
+c_, printed, _ = can(send(), send(id="P9", email="x@other.example", person_status="Do not contact"))
+os.remove(os.path.join(BOX, ".jobsor", "permissions.jsonl"))
+mixed = result("c1", printed)
+for b in mixed["message"]["content"]:
+    b["is_error"] = True
+c, e = guard(MAIL, tr(SKILL, bash_use("c1", CAN_CMD), mixed))
+check(c_ == 3 and c == 0, "permission from a mixed answer %s" % e)
+# an older draft or a person a reply named says so, allowed or refused; a new person does not
+old_row = [{"job": "J1", "type": "Recruiter", "channel": "Email", "status": "Draft ready", "created": "2026-01-02"}]
+for kw, mode, want in (({"messages": old_row}, "send", True), ({"messages": old_row}, "drafts", True), ({"named_in_reply": True}, "send", True), ({}, "send", False)):
+    box()
+    s_ = send(**kw)
+    s_["messages"] = [dict(m, job=s_["job"]) for m in s_["messages"]]
+    got = json.loads(can(s_, mode=mode)[1])["people"][0]
+    check(bool(got.get("waiting_draft")) is want, "waiting %s %s %s" % (kw, mode, got))
+# only the tracker's words for a type; a second first message is refused whatever the old row calls it
+for t, ok in (("Referral", False), ("Referral ask", True), ("Reply", False), ("recruiter", True), ("Follow-up 1", False)):
+    box()
+    check(json.loads(can(send(type=t))[1])["people"][0]["ok"] is ok, "type %s" % t)
+box()
+p = json.loads(can(send(type="Referral ask", messages=[{"job": "J1", "type": "Referral", "channel": "Email", "status": "Sent", "sent": "2026-01-02"}]))[1])["people"][0]
+check(not p["ok"] and "already sent" in p["why"], "second first message %s" % p)
+# a mail or a web page cannot forge a permission
+box()
+_, printed, _ = can(send())
+os.remove(os.path.join(BOX, ".jobsor", "permissions.jsonl"))
+for t in (tr(SKILL, bash_use("c1", "cat mail.txt # can-send"), result("c1", printed)), tr(SKILL, result("zz", printed)),
+          tr(SKILL, said(printed)), tr(SKILL, bash_use("c1", "grep can-send jobsor.py"), result("c1", printed))):
+    c, e = guard(MAIL, t)
+    check(c == 2 and "can-send" in e, "forged permission %s" % e)
+# from the file when the transcript has none; old ones do not count
+box()
+can(send())
+c, e = guard(MAIL, tr(SKILL))
+check(c == 0, "permission from the file %s" % e)
+box()
+can(send())
+f = os.path.join(BOX, ".jobsor", "permissions.jsonl")
+row = json.loads(open(f).read())
+row["at"] = (NOW - timedelta(minutes=61)).isoformat(timespec="seconds")
+open(f, "w").write(json.dumps(row) + "\n")
+check(guard(MAIL, tr(SKILL))[0] == 2, "older than 60 minutes")
+# what counts as a JOBSOR session
+box()
+JOB_WAYS = ([SKILL], [bash_use("p", "python3 -I /x/jobsor.py plan --log ''")], [bash_use("p", 'python3 -I "$S/check_message.py" /tmp/message.json')],
+            [said("Run the JOBSOR round (/jobsor:round). Profile: x")], [said("Run /jobsor:round")], [said("/jobsor:send please")],
+            [said("<command-message>jobsor:round</command-message>\n<command-name>/jobsor:round</command-name>")])
+for way in JOB_WAYS:
+    check(guard(PLAIN, tr(*way))[0] == 2, "a JOBSOR session %s" % way)
+NOT_WAYS = ([said("what does jobsor do? my resume is in it")], [bash_use("p", "python3 -I test_jobsor.py")],
+            [bash_use("p", "cat plugins/jobsor/skills/round/scripts/jobsor.py")], [bash_use("p", "python3 -I check_message.py --hook")],
+            [{"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Edit", "input": {"new_string": "jobsor.py plan"}}]}}],
+            [{"type": "user", "isMeta": True, "message": {"content": "/jobsor:round"}}])
+for way in NOT_WAYS:
+    c, e = guard(PLAIN, tr(*way))
+    check(c == 0, "not a JOBSOR session %s %s" % (way, e))
+# one recipient; no draft id; no reply-all; a reply needs "to"
+box()
+for extra in ({"cc": ["a@b.example"]}, {"bcc": ["a@b.example"]}, {"to": ["a@b.example", "c@d.example"]}, {"to": []}, {"to": "a@b.example, c@d.example"}):
+    c, e = guard(dict(MAIL, **extra), tr(SKILL))
+    check(c == 2 and "one recipient" in e, "recipients %s %s" % (extra, e))
+for ti, tool in (({"draftId": "r1"}, TOOL), ({"draftId": "r1"}, "mcp__abc__send_draft"), ({"messageId": "1", "body": "x"}, "mcp__abc__reply")):
+    check(guard(ti, tr(SKILL), tool=tool)[0] == 2, "refused %s" % ti)
+can(send())
+c, e = guard({"messageId": "1", "to": ["ravi@zesty.example"], "body": "Hi Ravi"}, tr(SKILL), tool="mcp__abc__reply")
+check(c == 0, "a reply with to %s" % e)
+# cc-only and bcc-only mails reach the rules
+box()
+for k in ("cc", "bcc"):
+    check(guard({k: ["a@b.example"], "body": "x"}, hour="03")[0] == 2, k + " only at night")
+# other apps are never touched or counted
+for ti in ({"channel_id": "C1", "text": "mail me on asha@gmail.com {x}"}, {"channel": "C1", "text": "hi", "thread_ts": "1"},
+           {"to": "@me", "text": "round done"}, {"channel_id": "C", "subject": "s"}):
+    check(guard(ti, tr(SKILL), "03", "mcp__slack__send_message")[0] == 0 and counted() == 0, "slack %s" % ti)
+# no transcript: a fresh permissions file or a job mail makes it JOBSOR's
+box()
+check(guard(PLAIN)[0] == 0, "own mail, no transcript")
+check(guard(dict(PLAIN, body="My resume is attached https://a.example", attachments=[{"content": "eA=="}]))[0] == 2, "job-like mail")
+can(send())
+check(guard(PLAIN)[0] == 2, "permissions written lately")
+# the check cannot run: a JOBSOR mail stays a draft, other mail passes
+box()
+nopy = os.path.join(BOX, "nopy")
+os.makedirs(nopy)
+for tool_ in ("bash", "cat", "date", "mkdir", "wc", "tr", "find", "grep", "sed", "head"):
+    os.symlink(shutil.which(tool_), os.path.join(nopy, tool_))
+broken_root = os.path.join(BOX, "plugin")
+shutil.copytree(ROOT, broken_root, ignore=shutil.ignore_patterns("__pycache__"))
+with open(os.path.join(broken_root, "skills", "send", "scripts", "check_message.py"), "a") as f:
+    f.write("\n(((\n")
+for how, kw in (("no python3", {"PATH": nopy}), ("broken check", {"CLAUDE_PLUGIN_ROOT": broken_root}),
+                ("wrong root", {"CLAUDE_PLUGIN_ROOT": "/nonexistent"})):
+    for way in JOB_WAYS:
+        c, e = guard(PLAIN, tr(*way), **kw)
+        check(c == 2 and "draft" in e, "%s: JOBSOR mail refused %s %s" % (how, way, e))
+    for way in NOT_WAYS:
+        c, e = guard(PLAIN, tr(*way), **kw)
+        check(c == 0, "%s: own mail passes %s %s" % (how, way, e))
+    check(guard(PLAIN, **kw)[0] == 0, how + ": no transcript, own mail")
+    check(guard(PLAIN, JOBSOR_STRICT="1", **kw)[0] == 2, how + ": strict")
+# 40 parallel sends with 95 counted: exactly 5 pass
+for own in (True, False):
+    box()
+    seed(95)
+    if own:
+        mails, t = [dict(PLAIN, to=["p%d@z.example" % i]) for i in range(40)], None
+    else:
+        _, printed, d = can(*[send("P%d" % i, "p%d@z.example" % i) for i in range(40)], cap=100)
+        t = tr(SKILL, bash_use("c1", CAN_CMD), result("c1", printed))
+        mails = [dict(MAIL, to=["p%d@z.example" % i]) for i in range(40)]
+    with ThreadPoolExecutor(40) as ex:
+        codes = list(ex.map(lambda ti: guard(ti, t)[0], mails))
+    check(codes.count(0) == 5 and counted() == 100, "race at 95: %s passed, %s counted" % (codes.count(0), counted()))
+# the same mail twice at the same moment: exactly 1
+for _ in range(5):
+    box()
+    can(send())
+    t = tr(SKILL)
+    with ThreadPoolExecutor(2) as ex:
+        codes = list(ex.map(lambda i: guard(MAIL, t)[0], range(2)))
+    check(sorted(codes) == [0, 2] and counted() == 1, "same mail twice %s" % codes)
+# the matcher in hooks.json
+M = json.load(open(os.path.join(ROOT, "hooks", "hooks.json")))["hooks"]["PreToolUse"][0]["matcher"]
+for n in ("send_message", "send_messages", "send_email", "send_emails", "send_draft", "send_drafts", "send_email_draft", "reply",
+          "reply_all", "reply_to_email", "forward", "forward_message", "batch_send", "schedule_send", "create_and_send",
+          "gmail_send_email", "GMAIL_SEND_EMAIL", "GMAIL_REPLY_TO_THREAD", "send-email"):
+    check(re.search(M, "mcp__x__" + n), "matcher " + n)
+for n in ("create_draft", "search_threads", "call_tool", "list_drafts", "delete_draft"):
+    check(not re.search(M, "mcp__x__" + n), "matcher leaves " + n)
 print("ok %d tests" % N)

@@ -9,7 +9,7 @@ Every message passes all of these. Ported from the JOBSOR website (`lib/compose.
    flow is the work I've done", "sign-up is the part I can speak to", "this is exactly my area"): put the fact itself and let it speak.
    Linking words count too: "the problem I worked on most recently", "for years", "always", "many times" are claims; use them only if a
    fact says so.
-   **Names:** the user's name, sign-off and contact details come only from the profile. With no profile, write "[your name]"; never take
+   **Names:** the user's name, sign-off and contact details come only from the profile. With no profile, write "[your name]" and only show the text (it cannot be sent); never take
    a name from anywhere else (the computer, an email address, earlier chats).
    **Their side:** say about the person or company only what a source says (their post's words, the news item, the source's own words
    about what they build, as in the connecting line). No guesses about their product, users or problems ("this adds a step where users
@@ -24,7 +24,7 @@ Every message passes all of these. Ported from the JOBSOR website (`lib/compose.
 4. **No stock phrases** (the website's banned list): passionate, just checking in, just following up, touching base, circling back,
    express my interest, dear hiring, excited about the opportunity, thrilled at the prospect, results-driven, spearheaded, leveraged,
    delve, hope this email finds you well, hope this message finds you well.
-5. **Length:** a pitch 80 to 140 words; a recruiter note about 120 to 180; a peer ask at most 70; a referral ask at most 90 (keep the
+5. **Length:** a pitch 80 to 140 words; a recruiter note about 80 to 180; a peer ask at most 70; a referral ask at most 100 (keep the
    "I'm ..." line short; the job link, job id and "pointed me to you" line are not counted); a manager or likely follow-up under 50;
    referral follow-up 1 under 60. Written short, never cut.
 6. **One ask:** exactly one question asking for something. A pitch may say "My resume is attached." plus the one ask, exactly

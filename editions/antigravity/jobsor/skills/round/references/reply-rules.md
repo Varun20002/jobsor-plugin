@@ -9,7 +9,7 @@ with ">"), so the user's own words are never read as theirs.
 | 1 | Not a person | From a no-reply, alerts, notifications, digest, newsletter address, or a job site's bulk mail (naukri.com, instahyre.com, cutshort.io, wellfound.com, hirist, foundit.in, internshala.com, indeed.com, glassdoor.com (glassdoor.co.in), jobsora.com); an unsubscribe link with a "view in browser" or "manage preferences" footer; "You applied to ..." receipts; LinkedIn "accepted your invitation" (read only by the round's LinkedIn accept check, never as a reply) | Ignore. Follow-ups go on |
 | 2 | Auto-reply | "Out of office", "automatic reply", "thank you for your interest", "thank you for applying", "application has been received" | Ignore; never answer it. Follow-ups go on. If an out-of-office gives a return date, move the next follow-up to the day after it |
 | 3 | Bounce | From mailer-daemon or postmaster, naming one of the user's sent addresses | Bounced: clear the address, try the next format or person |
-| 4 | Do not contact | "stop messaging", "do not contact", "don't email me", "remove me", "not interested in this role", "not hiring" | Person: Do not contact on every job. Job: Rejected if it is about this job |
+| 4 | Do not contact | "stop messaging", "do not contact", "don't email me", "remove me", "not interested in this role", "not hiring" | Person: Do not contact on every job. Job: Rejected if they say the job is closed to the user, else Replied |
 | 5 | Rejection | "regret to inform", "not moving forward", "application unsuccessful", "decided to go with other candidates" | Job: Rejected. Stop follow-ups. No draft |
 | 6 | Asks for the resume | "share/send/attach your resume or CV" | Job: Replied. Reply draft with the resume attached |
 | 7 | Asks CTC | "current/expected CTC or salary", "salary expectation" | Job: Replied. Reply draft with the reply facts |
@@ -31,5 +31,5 @@ with these same rules. The thank-you and the address ask are the only replies JO
 Gmail draft for the user. If the sender's reply also asks something (rows 6 to 8, 11), make the reply draft for the user instead, with
 the thank-you or address ask inside it.
 
-Reply drafts use only the profile's reply facts (current and expected CTC, notice period, city, relocation) and confirmed facts. If the
+Each reply draft is a Messages row of type "Reply draft", Status "Draft ready". Reply drafts use only the profile's reply facts (current and expected CTC, notice period, city, relocation) and confirmed facts. If the
 reply asks for something the profile does not have, the draft leaves a clear blank ("[your expected CTC]") and the report tells the user.

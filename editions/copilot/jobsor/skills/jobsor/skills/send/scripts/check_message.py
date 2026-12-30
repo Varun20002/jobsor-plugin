@@ -7,7 +7,8 @@ Hook mode also refuses a new email (not a reply) to an address that a checker ca
 An address that was never checked, or whose check said unknown, passes.
 Prints {"pass": true|false, "problems": ["..."]}. Exit 0 = pass, 3 = fail, 2 = bad input.
 
-message.json: type (pitch | recruiter | peer | referral | followup | thankyou | reply | linkedin-note), subject, body,
+message.json: type (pitch | recruiter | peer | referral | followup | thankyou | reply | linkedin-note | linkedin-late; anything else is
+refused), subject, body, named_in_reply (optional: true only when a reply named this person; then "X suggested I contact you" passes),
 facts (confirmed facts and resume source), job_text (job row, description, the person's post if used),
 name (the user's name), linkedin (may be empty), first_name (the recipient's first name),
 job_link (the job's link: required for pitch, recruiter, peer and referral, and it must be in the body),
@@ -19,7 +20,7 @@ likely (optional, type pitch): true for a person with Contact as "Likely manager
 the likely ask, and must never say "hiring manager", "you are hiring", "you wrote" or "your post". Likely managers go by email only.
 pitch: at most 140 words, the exact ask ("Could we grab 15 minutes to discuss the role?", or the longer likely one; the 15 is allowed
 only there), and "I'd start with" at most once, in a sentence with no number and no %.
-peer (at most 70 words) and referral (at most 90) are a fixed text: only the name, company, role, link and the "I'm ..." sentence vary
+peer (at most 70 words) and referral (at most 100) are a fixed text: only the name, company, role, link and the "I'm ..." sentence vary
 (peer: optional a/an; referral: optional "({id})"; both: an optional "{Name} pointed me to you about this role." after the greeting).
 The job link, the "({id})" and that optional line are not counted as words.
 company: the company's name (required for peer and referral; peer follow-up 1).
@@ -42,22 +43,46 @@ already_connected (optional): true when they were a connection before any reques
 A manager's fresh LinkedIn follow-up 2 ends "No worries if the timing isn't right."; a peer's has its own fixed text (the last ones there).
 In hook mode, the env var JOBSOR_LINKEDIN_KIND=connect|message (set by scripts/linkedin-guard.sh) applies the 300 or 600 character limit
 and the attachment wording check to a LinkedIn tool call.
+Hook mode reads every subject and body-like field (body, text, html, htmlBody, forwardText, message ...), HTML as the reader sees it.
+Placeholders: any [bracketed] text, {..}, <first name>, ___, %NAME%, $first_name, (your name), INSERT .. HERE, TBD, TODO, FIXME, XX.
+Only a reply draft may leave "[your ...]" blanks for the user. A greeting name must equal first_name.
 The quoted earlier thread (from the line "On ... wrote:", and lines starting with ">") is dropped before checking.
 """
+import html
 import json
 import os
 import re
 import sys
+import unicodedata
 
-BANNED = [
-    "great", "amazing", "inspiring", "impressive", "loved", "fascinating", "brilliant", "kudos", "congrats", "congratulations",
-    "hit home", "resonated",
-    "passionate", "just checking in", "just following up", "touching base", "circling back", "express my interest", "dear hiring",
-    "excited about the opportunity", "thrilled at the prospect", "results-driven", "spearheaded", "leveraged", "delve",
-    "hope this email finds you well", "hope this message finds you well", "in today's fast-paced world",
-    "we met", "we spoke", "as discussed", "following our chat", "suggested i reach out", "referred me", "great to connect again",
+# Praise, by word stem and common rewordings (regular expressions, matched as whole words).
+PRAISE = [
+    r"great", r"amazing(?:ly)?", r"inspiring", r"inspirational", r"inspired (?:me|by your|by what)", r"(?:am|was|i'm) inspired",
+    r"impress(?:ed|ive|ively)?", r"loved", r"lov(?:e|ing) (?:what|your|how|the way)", r"enjoy(?:ed|ing) (?:your|reading|watching|listening)",
+    r"fascinat(?:ing|ed|es?)", r"brilliant(?:ly)?", r"kudos", r"congrat(?:s|z|ulations?|ulate[sd]?|ulating)?", r"hits? home",
+    r"resonat(?:e|es|ed|ing)", r"(?:huge|big) fan", r"remarkabl[ey]", r"awesome",
+    r"outstanding(?! (?:invoices?|payments?|dues?|balances?|amounts?|receivables?|tickets?|loans?|shares?|orders?))",
+    r"fantastic", r"excellent", r"admir(?:e|ed|es|ing|able|ation)",
 ]
-MAX_WORDS = {"pitch": 140, "recruiter": 200, "peer": 70, "referral": 90, "thankyou": 60}
+STOCK = [
+    "passionate", "just checking in", "just following up", "touching base", "circling back", "express my interest", "dear hiring",
+    "excited about the opportunity", "thrilled at the prospect", "results-driven", "spearheaded", "leveraged", r"delv(?:e|es|ed|ing)",
+    r"i hope (?:this|you)[^.?!\n]{0,40}?\bwell", r"hope this (?:e-?mail|message|note) finds you", "in today's fast-paced world",
+    "we met", "we spoke", r"as (?:we )?(?:discussed|spoke|talked)", r"following our (?:chat|call|conversation)", "great to connect again",
+]
+# "X suggested I contact you": allowed only when the message data says this person was named in a reply.
+INTRO = [
+    r"(?:recommended|suggested|advised|referred)(?: that)? i (?:should )?(?:contact|reach|write|get in touch|connect|speak|talk|e-?mail|message)",
+    r"(?:recommended|suggested|advised|asked|told) me to (?:contact|reach|write|get in touch|connect|speak|talk|e-?mail|message)",
+    "suggested i reach out", "referred me",
+]
+ZERO_WIDTH = re.compile("[\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
+# Cyrillic and Greek letters that look like Latin ones
+LOOKALIKES = str.maketrans("\u0430\u0435\u043e\u0440\u0441\u0445\u0443\u0456\u0455\u0458\u0501\u04bb\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0425\u0406"
+                           "\u03b1\u03bf\u03b5\u03b9\u03c1\u03bd\u0391\u0392\u0395\u0397\u0399\u039a\u039c\u039d\u039f\u03a1\u03a4\u03a7",
+                           "aeopcxyisjdhABEKMHOPCTXIaoeipvABEHIKMNOPTX")
+TYPES = ("pitch", "recruiter", "peer", "referral", "followup", "thankyou", "reply", "linkedin-note", "linkedin-late")
+MAX_WORDS = {"pitch": 140, "recruiter": 200, "peer": 70, "referral": 100, "thankyou": 60}
 FOLLOWUP = "Following up on my previous message. Please let me know if this aligns with you."
 LATE = ("Hi {first}, Thanks for connecting. I emailed you about the {role} role at {company}: {link} "
         "Happy to share my resume here too. No worries if the timing isn't right.")
@@ -105,7 +130,8 @@ REDIRECT_RE = r"google\.com/url\?|safelinks\.protection\.outlook\.com|urldefense
 JOB_LINK_TYPES = ("pitch", "recruiter", "peer", "referral")
 FIT_CONTACT = {"peer": "peer", "referral": "referrer", "pitch": "pitch"}
 NOTE_MAX, LINKEDIN_MAX = 300, 600
-ATTACH_RE = r"\battach(?:ed|es|ing|ment|ments)?\b|\benclos(?:ed|ing|ure)\b|\bplease find (?:my|the) (?:resume|cv)\b"
+ATTACH_RE = (r"\battach(?:ed|es|ing|ment|ments)?\b|\benclos(?:ed|ing|ure)\b|\bpfa\b"
+             r"|\bplease find\b[^.\n]{0,40}?\b(?:resume|r\u00e9sum\u00e9|cv)\b")
 CLOSINGS = ("regards", "warm regards", "best regards", "thanks", "thank you", "best", "sincerely", "cheers", "with thanks")
 
 
@@ -134,10 +160,103 @@ def role_of(m):
     return norm(m.get("role") or m.get("job_title") or "")
 
 
-def banned_in(text, problems):
-    for phrase in BANNED:
-        if re.search(r"(?<![\w'-])" + re.escape(phrase) + r"(?![\w-])", text.lower()):
-            problems.append(f"banned phrase: {phrase}")
+def fold(text):
+    """How the content checks read a text: NFKC, no zero-width characters, lookalike letters as Latin, straight apostrophes."""
+    text = ZERO_WIDTH.sub("", unicodedata.normalize("NFKC", str(text)))
+    return text.translate(LOOKALIKES).replace("\u2019", "'")
+
+
+def in_name(text, mm, subject):
+    """Hook mode: a capitalised word beside another capitalised word, inside a sentence or in the subject, is a name ("Great Learning")."""
+    if not mm.group(0)[0].isupper():
+        return False
+    before, after = text[:mm.start()], text[mm.end():]
+    nxt = re.match(r"[ \t]+([A-Z][\w'&.-]*)", after)
+    prev = re.search(r"\b([A-Z][\w'&.-]*)[ \t]+$", before)
+    start = not before.strip() or re.search(r"(?:[.!?:]|\n)[ \t\"(]*$", before)
+    if not subject and start:
+        return False
+    return bool((nxt and nxt.group(1) != "I") or (prev and prev.group(1) not in ("I", "Hi", "Hello", "Dear", "Hey")
+                                                  and not re.search(r"(?:^|[.!?\n])[ \t]*" + re.escape(prev.group(1)) + r"[ \t]+$", before)))
+
+
+def users_own(text, mm, own):
+    """The word with the word before or after it is in the user's own facts or the job title."""
+    prev = re.search(r"[\w'-]+\W+$", text[:mm.start()])
+    nxt = re.match(r"\W+[\w'-]+", text[mm.end():])
+    for piece in ((prev.group(0) if prev else "") + mm.group(0), mm.group(0) + (nxt.group(0) if nxt else "")):
+        piece = norm(piece).lower().strip(" .,;:!?")
+        if " " in piece and re.search(r"(?<![\w'-])" + re.escape(piece) + r"(?![\w-])", own):
+            return True
+    return False
+
+
+def banned_in(text, problems, m=None, subject=False):
+    """m is the message data in full mode, None in hook mode."""
+    text = fold(text)
+    own, patterns = "", PRAISE + STOCK
+    if not (m and is_true(m.get("named_in_reply"))):
+        patterns = patterns + INTRO
+    if m is not None:
+        own = norm(fold(" \n ".join(str(m.get(k) or "") for k in ("facts", "job_title", "role")))).lower()
+        for name in sorted((norm(fold(m.get(k) or "")) for k in ("company", "job_title", "role")), key=len, reverse=True):
+            if name:
+                text = re.sub(r"(?<!\w)" + r"\s+".join(map(re.escape, name.split())) + r"(?!\w)", " , ", text, flags=re.I)
+    for pattern in patterns:
+        for mm in re.finditer(r"(?<![\w'-])(?:" + pattern + r")(?![\w-])", text, re.I):
+            # with no company given (a pitch may have none), full mode reads names the way hook mode does
+            if (m is None or not m.get("company")) and pattern in PRAISE and in_name(text, mm, subject):
+                continue
+            if m is not None and users_own(text, mm, own):
+                continue
+            said = f"banned phrase: {norm(mm.group(0)).lower()}"
+            if said not in problems:
+                problems.append(said)
+
+
+FIELD = (r"(?:name|company|role|link|title|date|city|email|phone|position|manager|job|team|product|result|number|first|last|insert|add"
+         r"|your|their|recipient|sender|college|skill|project)")
+PLACEHOLDERS = [
+    r"\{\{[^{}\n]*\}\}",
+    r"\{[ \t]*[A-Za-z][A-Za-z0-9 _.'/-]*\}",
+    r"<<[^<>\n]*>>",
+    r"(?<![A-Za-z0-9_<])<[ \t]*(?=[^<>\n]*(?<![A-Za-z])" + r"(?i:" + FIELD + r")(?![A-Za-z]))[A-Za-z][A-Za-z0-9 _'/.-]{0,60}>",
+    r"(?<=\S[ \t])_{3,}|_{3,}(?=[ \t]*[^\s_])",  # a blank beside words, not a rule line on its own
+    r"%[A-Za-z][A-Za-z_]+%",
+    r"\$\{?(?:[A-Za-z]+_[A-Za-z_]+|(?i:name|company|role|firstname|lastname))\b\}?",
+    r"(?i:\((?:your|their|insert|add)[ \t]+(?:first |last |full )?(?:name|company|phone|number|e-?mail|role|link|title|result|city|signature"
+    r"|linkedin)[^()\n]{0,20}\)|\((?:name|first name|company name|job link)\))",
+    r"\bINSERT\b[^\n]{0,40}?\bHERE\b",
+    r"(?i:\binsert (?:your |the )?(?:name|company|role|link|result|number|detail)s?\b[^.\n]{0,20}?\bhere\b)",
+    r"\bTODO\b|(?i:\btodo[ \t]*:)|(?i:\bfixme\b)|(?i:\btbd\b)|(?i:\blorem ipsum\b)",
+    r"\bXX+\b",
+]
+# square brackets that are part of a job title, not a blank
+BRACKET_OK = ("remote", "hybrid", "onsite", "on-site", "contract", "intern", "internship", "full-time", "full time", "part-time",
+              "m/f/d", "f/m/x", "india")
+
+
+def placeholder_in(text, known, blanks_ok):
+    """The first unfilled placeholder, or None. known: the facts and job text (full mode); blanks_ok: a reply draft may
+    leave "[your ...]" for the user to fill."""
+    text = re.sub(r"https?://\S+|www\.\S+|[\w.+-]+@[\w-]+\.[\w.-]+", " ", text)
+    found = [mm.group(0) for rx in PLACEHOLDERS for mm in re.finditer(rx, text)]
+    for mm in re.finditer(r"(?<![\w\]])\[([^\[\]\n]{0,80})\]", text):
+        inner = mm.group(1).strip().lower()
+        if not re.search(r"[^\W\d]", inner) or inner in BRACKET_OK or inner.startswith(("cid:", "image:")):
+            continue
+        if blanks_ok and inner.startswith("your "):
+            continue
+        found.append(mm.group(0))
+    return next((x for x in found if x.lower() not in known), None)
+
+
+def jobsor_ids(text, known):
+    """J, P or M and a number starting with 0 is a tracker id. In full mode any other such number not in the facts or job is too."""
+    out = set(re.findall(r"(?<![\w-])[JPMjpm]-?0\d\d(?![\w])", text))
+    if known:
+        out |= {x for x in re.findall(r"(?<![\w-])[JPM]-?\d{3,4}(?![\w])", text) if x.lower() not in known}
+    return sorted(out)
 
 
 def lines_of(text):
@@ -181,15 +300,16 @@ def split_signature(lines, name):
     return lines[:start], lines[start:]
 
 
-def common_checks(subject, body, problems):
-    both = subject + "\n" + body
-    for m in sorted(set(re.findall(r"\b[JPM]\d{3}\b", both))):
-        problems.append(f"JOBSOR id {m} in the message")
-    if re.search(r"\{[^{}]*\}|\bTODO\b|\bXX+\b", both) or re.search(r"\[\s*your [^\]]*\]", both, re.I):
-        problems.append("unfilled placeholder in the message")
-    elif any("@" not in t and "://" not in t for t in re.findall(r"<[^<>\n]+>", both)):
-        problems.append("unfilled placeholder in the message")
-    banned_in(strip_quotes(both), problems)
+def common_checks(subject, body, problems, m=None, blanks_ok=False):
+    both = fold(subject + "\n" + body)
+    known = "" if m is None else fold(" \n ".join(str(m.get(k) or "") for k in ("facts", "job_text", "job_title", "role", "company"))).lower()
+    for x in jobsor_ids(both, known):
+        problems.append(f"JOBSOR id {x} in the message")
+    blank = placeholder_in(both, known, blanks_ok)
+    if blank:
+        problems.append(f"unfilled placeholder in the message: {blank[:40]}")
+    banned_in(strip_quotes(fold(subject)), problems, m, subject=True)
+    banned_in(strip_quotes(fold(body)), problems, m)
     if re.search(REDIRECT_RE, both, re.I):
         problems.append("redirect link in the message: use the real link")
     if "JOBSOR-HOOK-TEST" in subject:
@@ -208,6 +328,21 @@ def li_length(body, limit, problems):
         problems.append(f"too long for LinkedIn: {n} characters, at most {limit}")
 
 
+def greeting_check(m, body, problems):
+    """The greeting names the person: exactly first_name, when it is given."""
+    first = norm(m.get("first_name") or "")
+    lines = lines_of(body)
+    line = norm(lines[0]) if lines else ""
+    if first and re.match(r"(?i)(?:hi|hello|hey|dear)\b", line):
+        if not re.match(r"(?i)(?:hi|hello|hey|dear)[ ,]+" + re.escape(first) + r"[ ]*(?:[,!:;.]|[-\u2013\u2014] |$)", line):
+            problems.append(f'the greeting must be "Hi {first},": the name does not match first_name')
+
+
+def questions(text):
+    """Question marks the person reads; one inside a link ("viewjob?jk=1") is not a question."""
+    return re.sub(r"https?://\S+|www\.\S+", " ", strip_quotes(text)).count("?")
+
+
 def note_checks(m, body, problems):
     """A LinkedIn connection note: at most 300 characters, one ask, numbers from the facts."""
     text = body.strip()
@@ -215,7 +350,7 @@ def note_checks(m, body, problems):
         problems.append("the note is empty")
     li_length(body, NOTE_MAX, problems)
     attach_problem(text, problems)
-    if strip_quotes(text).count("?") > 1:
+    if questions(text) > 1:
         problems.append("more than one question mark: one ask only")
     plain = re.sub(r"https?://\S+|www\.\S+|\b[JPM]\d{3}\b", " ", text)
     known = numbers_in(m.get("facts", "") + "\n" + m.get("job_text", ""))
@@ -349,7 +484,7 @@ def followup_checks(m, content, sig, problems):
         if not (mm and name and role and quote.startswith(norm(name)) and f"Applying for {role}" in quote and "?" not in quote):
             problems.append(f'referral follow-up 1 must be: "{REFERRAL_PASTE}" then one quoted text "{name}, <one confirmed fact '
                             f'or two>. Applying for {role} (<job id, if any>)."')
-        banned_in(quote, problems)
+        banned_in(quote, problems, m)
         if len(norm(" ".join(content)).split()) >= 60:
             problems.append("referral follow-up 1 must be under 60 words")
     elif text != FOLLOWUP:
@@ -360,7 +495,7 @@ def followup_checks(m, content, sig, problems):
             problems.append(f"follow-up too long: {words} words, at most 50")
         if li and number == 2 and not text.endswith(TIMING):
             problems.append(f'the last LinkedIn follow-up ends: "{TIMING}"')
-        if "?" in text:
+        if questions(text):
             problems.append("no question in this follow-up: remove the \"?\"")
         if persona == "likely" and re.search(r"hiring manager|you are hiring|you're hiring", text, re.I):
             problems.append("never call a likely manager the hiring manager")
@@ -388,6 +523,8 @@ def full_checks(m, subject, body, problems):
     if typ == "followup" and str(m.get("persona") or "").strip():
         followup_checks(m, content, sig, problems)
     elif typ == "followup":
+        if str(m.get("followup_no") or "").strip() not in ("", "1", "2", "3"):
+            problems.append("followup_no must be 1, 2 or 3")
         flat = [re.sub(r"\s+", " ", l.strip()) for l in lines]
         ok = len(flat) >= 2 and flat[0].lower() == f"hi {first},".lower() and flat[1] == FOLLOWUP
         if ok:
@@ -424,11 +561,14 @@ def full_checks(m, subject, body, problems):
                 if i + 1 >= len(sig) or norm_link(linkedin) not in norm_link(sig[i + 1]):
                     problems.append("LinkedIn link must be on the line right after the phone number")
                 break
+    if typ in JOB_LINK_TYPES and not li and not subject.strip():
+        problems.append("the subject is empty")
     # job link
     if typ in JOB_LINK_TYPES:
         if not job_link:
             problems.append("no job link given: every first message carries the job link")
-        elif squash(job_link).rstrip("/") not in squash(body):
+        elif not re.search(r"(?<![\w.-])" + re.escape(squash(job_link).rstrip("/")) + r"/?(?=[.,;:!?)\]>\"'\u2019\u201d]*(?:\s|$))",
+                           squash(body)):
             problems.append("job link missing from the message")
     # 8 length
     counted = " ".join(content)
@@ -448,7 +588,7 @@ def full_checks(m, subject, body, problems):
     elif typ in ("peer", "referral"):
         fixed_checks(m, content, problems)
     # 9 one ask
-    if strip_quotes("\n".join(content)).count("?") > 1:
+    if questions("\n".join(content)) > 1:
         problems.append("more than one question mark: one ask only")
     # 10 bullets
     bullets = [l for l in content if re.match(r"^(?:[-*•]|\d+[.)])\s", l)]
@@ -506,6 +646,8 @@ def fit_checks(m, problems):
         return
     person = str(m.get("person_title") or "").strip()
     job = str(m.get("job_title") or "").strip()
+    if job and is_true(m.get("named_in_reply")):
+        return  # a reply named them for this role, so their title does not matter
     if not person or not job:
         problems.append(f"person_title and job_title are required for {typ}")
         return
@@ -514,6 +656,8 @@ def fit_checks(m, problems):
         return
     try:
         size = m.get("company_size", "unknown")
+        if not fit.valid_size(size):
+            problems.append("company_" + fit.SIZE_ERROR)
         contact = "likely" if typ == "pitch" and is_likely(m) else FIT_CONTACT[typ]
         ok, _, why = fit.check(job, size if size is not None else "unknown", contact, person,
                                bool(m.get("posted_job")), bool(m.get("fallback")))
@@ -523,42 +667,57 @@ def fit_checks(m, problems):
         problems.append(f"wrong person for a {typ}: {why}")
 
 
-def walk(obj, found):
+# every field a mail or message text may travel in (compared without case and underscores)
+BODY_KEYS = ("body", "message", "text", "content", "html", "htmlbody", "bodyhtml", "htmlcontent", "plaintext", "plaintextbody", "textbody",
+             "bodytext", "textcontent", "forwardtext", "replytext", "messagetext", "messagebody", "msg", "comment", "note",
+             "invitationnote", "invitationmessage")
+HTML_TAGS = (r"(?:!doctype|html|head|body|meta|style|title|p|div|br|hr|span|a|b|i|u|s|em|strong|small|sup|sub|font|center|pre|code|img|ul|ol|li"
+             r"|table|tbody|thead|tr|td|th|h[1-6]|blockquote|o:p)")
+
+
+def plain(text, is_html):
+    """HTML as the reader sees it: tags out (a link keeps its address), entities decoded."""
+    if is_html or re.search(r"</?" + HTML_TAGS + r"(?:\s[^<>]*)?/?>", text, re.I):
+        text = re.sub(r"(?is)<(style|script)\b.*?</\1\s*>|<!--.*?-->", " ", text)
+        text = re.sub(r"(?i)<a\s[^<>]*?href\s*=\s*[\"']([^\"']*)[\"'][^<>]*>", r" \1 ", text)
+        text = re.sub(r"(?i)<br\s*/?>|</(?:p|div|li|tr|h[1-6]|blockquote)\s*>", "\n", text)
+        text = re.sub(r"(?i)</?" + HTML_TAGS + r"(?:\s[^<>]*)?/?>", "", text)
+    return html.unescape(text)
+
+
+def walk(obj, subjects, bodies, key=""):
+    """Every subject and every body-like text in a tool call; attachments are left alone."""
     if isinstance(obj, dict):
         for k, v in obj.items():
-            if isinstance(v, str):
-                found.setdefault(k.lower(), []).append(v)
-            else:
-                walk(v, found)
+            k = str(k).lower().replace("_", "")
+            if "attach" not in k:
+                walk(v, subjects, bodies, k)
     elif isinstance(obj, list):
         for v in obj:
-            walk(v, found)
+            walk(v, subjects, bodies, key)
+    elif isinstance(obj, str) and obj.strip():
+        if key == "subject":
+            subjects.append(obj)
+        elif key in BODY_KEYS and not (key == "content" and re.fullmatch(r"sha256:.*|[A-Za-z0-9+/_-]{60,}={0,2}", obj)):
+            bodies.append(plain(obj, "html" in key))
 
 
 def hook_parts(data):
-    found = {}
-    walk(data, found)
-    subject = (found.get("subject") or [""])[0]
-    body = ""
-    for k in ("body", "message", "text", "content", "htmlbody", "html_body", "plaintextbody", "plain_text_body", "note",
-              "invitation_note", "invitation_message"):
-        if found.get(k):
-            body = found[k][0]
-            break
-    if "<" in body and re.search(r"</?(p|div|br|html|body)\b", body, re.I):
-        body = re.sub(r"<br\s*/?>|</p>|</div>", "\n", body, flags=re.I)
-        body = re.sub(r"<[^>]+>", "", body)
-    return subject, body
+    subjects, bodies = [], []
+    walk(data.get("tool_input", data), subjects, bodies)
+    return "\n".join(subjects), bodies
 
 
-def recipients_of(ti):
+def recipients_of(ti, keys=("to", "recipient", "recipients", "cc", "bcc")):
     out = []
-    for k in ("to", "recipient", "recipients"):
-        v = ti.get(k)
-        vals = v if isinstance(v, list) else [v]
-        for x in vals:
+    for k, v in ti.items():
+        if str(k).lower() not in keys:
+            continue
+        for x in v if isinstance(v, list) else [v]:
+            if isinstance(x, dict):
+                x = x.get("email") or x.get("address")
             if isinstance(x, str):
-                for part in x.split(","):
+                for part in re.split(r"[,;]", x):
                     part = part.strip().lower()
                     mm = re.search(r"<([^<>]+)>", part)
                     part = mm.group(1).strip() if mm else part
@@ -592,13 +751,19 @@ def all_strings(node, out):
             all_strings(v, out)
 
 
-def invalid_addresses(data, subject, addrs):
+def invalid_addresses(data, subject):
     """Addresses a checker called invalid in this transcript (and not called valid later). Any failure to read it means no problem."""
     try:
         name = str(data.get("tool_name", "")).lower()
         if not (name.endswith("send_message") or name.endswith("send_email")):
             return []
-        if subject.strip().lower().startswith("re:") or not addrs:
+        ti = data.get("tool_input") or {}
+        # a reply's "to" is someone who wrote to the user; anyone added in cc or bcc is still checked
+        if subject.strip().lower().startswith("re:"):
+            addrs = recipients_of(ti, ("cc", "bcc"))
+        else:
+            addrs = recipients_of(ti)
+        if not addrs:
             return []
         path = data.get("transcript_path")
         if not path:
@@ -676,7 +841,7 @@ def hook_attachment(data, body):
         return []
     says = False
     for s in re.split(r"(?<=[.!?])\s+|\n", body):
-        if re.search(r"\b(?:resume|résumé|cv)\b", s, re.I) and re.search(ATTACH_RE, s, re.I) \
+        if (re.search(r"\b(?:resume|résumé|cv)\b|\battached (?:is|are) my profile\b", s, re.I)) and re.search(ATTACH_RE, s, re.I) \
                 and not re.search(r"\b(?:first|last|previous|earlier) (?:e-?mail|message|note)\b", s, re.I):
             says = True
     if says and not has_attachment(data.get("tool_input")):
@@ -707,40 +872,50 @@ def main():
     try:
         if args == ["--hook"]:
             data = json.loads(sys.stdin.read() or "{}")
-            subject, body = hook_parts(data)
+            if not isinstance(data, dict):
+                raise ValueError("not an object")
+            subject, bodies = hook_parts(data)
             m = None
-            try:
-                addrs = recipients_of(data.get("tool_input") or {})
-            except Exception:
-                addrs = []
         elif len(args) == 1:
             with open(args[0], encoding="utf-8") as f:
                 m = json.load(f)
-            subject, body = str(m.get("subject", "")), str(m.get("body", ""))
+            if not isinstance(m, dict):
+                raise ValueError("not an object")
+            for k in ("type", "subject", "body", "facts", "job_text", "name", "linkedin", "first_name"):
+                m[k] = str(m.get(k) or "")
+            subject, bodies = m["subject"], [m["body"]]
         else:
             raise ValueError("usage")
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         print("usage: check_message.py message.json | --hook", file=sys.stderr)
         return 2
-    body = drop_quote(body)
+    bodies = [drop_quote(b) for b in bodies]
+    body = "\n".join(bodies)
     problems = []
-    common_checks(subject, body, problems)
     if m is None:
+        tool = str(data.get("tool_name", "")).lower()
+        common_checks(subject, body, problems, blanks_ok="draft" in tool and "send" not in tool)
         kind = os.environ.get("JOBSOR_LINKEDIN_KIND", "")
         if kind in ("connect", "message"):
-            li_length(body, NOTE_MAX if kind == "connect" else LINKEDIN_MAX, problems)
+            longest = max(bodies, key=len, default="")
+            li_length(longest, NOTE_MAX if kind == "connect" else LINKEDIN_MAX, problems)
             attach_problem(body, problems)
-        for a in invalid_addresses(data, subject, addrs):
+        for a in invalid_addresses(data, subject):
             problems.append(f"address {a} was checked and is invalid: do not send it; try the next email format")
         problems.extend(hook_job_link(data, subject, body))
         if kind not in ("connect", "message"):
             problems.extend(hook_attachment(data, body))
-    if m is not None and m.get("type") == "linkedin-note":
-        note_checks(m, body, problems)
-    elif m is not None:
-        full_checks(m, subject, body, problems)
-        fit_checks(m, problems)
-        likely_checks(m, body, problems)
+    else:
+        common_checks(subject, body, problems, m, blanks_ok=m["type"] == "reply")
+        greeting_check(m, body, problems)
+        if m["type"] not in TYPES:
+            problems.append("unknown or missing type: use one of " + ", ".join(TYPES))
+        if m["type"] == "linkedin-note":
+            note_checks(m, body, problems)
+        else:
+            full_checks(m, subject, body, problems)
+            fit_checks(m, problems)
+            likely_checks(m, body, problems)
     print(json.dumps({"pass": not problems, "problems": problems}, ensure_ascii=False))
     return 0 if not problems else 3
 

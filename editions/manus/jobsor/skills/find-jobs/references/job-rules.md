@@ -70,5 +70,5 @@ Score three parts separately and write each in Notes, for example "Work 30/45, M
 4. **Generic words do not inflate.** User: sales associate. Job: "Junior Analyst"; must-haves "communication, analytical mind, MS Office,
    team player" and nothing specific; daily work: build financial models in Excel for loan files. Work 0 of 3 = 0; no specific
    must-haves, so this part takes the work-fit fraction = 0; level 15. **Match 15.**
-5. **A real stretch.** User: entry-level mobile developer, 1 year. Job: "Android Developer", 4+ years, leads two developers. Years are
-   3 more than the user has: stretch, Match capped at 60 even if the skills all fit.
+5. **A real stretch.** User: entry-level mobile developer, 1 year. Job: "Android Developer", 3+ years, leads two developers. Years are
+   2 more than the user has: stretch, Match capped at 60 even if the skills all fit.

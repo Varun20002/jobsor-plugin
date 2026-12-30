@@ -3,6 +3,7 @@ Nothing is sent: only the check that runs before a send is started, with made-up
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -42,7 +43,7 @@ def shape(host, server, tool, args):
 
 
 def run(host, what, data, box, hour="11"):
-    env = dict(os.environ, JOBSOR_GUARD_DIR=box, JOBSOR_TEST_HOUR=hour)
+    env = dict(os.environ, HOME=box, JOBSOR_GUARD_DIR=box, JOBSOR_TEST_HOUR=hour)
     r = subprocess.run([sys.executable, "-I", os.path.join(ed(host), "scripts", "host_hook.py"), host, what],
                        input=data if isinstance(data, str) else json.dumps(data), capture_output=True, text=True, env=env)
     return r
@@ -59,6 +60,15 @@ def verdict(host, r):
     return r.returncode != (3 if host == "openclaw" else 2), r.stderr
 
 
+def permit(host, box):
+    """What the send skill does right before a send: these apps give no transcript, so the guard reads the permissions file."""
+    row = {"id": "P1", "email": "r@zesty.com", "company": "Zesty", "kind": "first", "type": "Pitch", "job": "J1", "email_label": "published",
+           "person_status": "To contact", "job_status": "Found", "company_jobs": [], "messages": [], "company_replied": False}
+    return subprocess.run([sys.executable, "-I", os.path.join(ed(host), "skills", "round", "scripts", "jobsor.py"), "can-send"],
+                          input=json.dumps({"mode": "send", "cap": 40, "never_contact": [], "today": {"sent": 0}, "sends": [row]}),
+                          capture_output=True, text=True, env=dict(os.environ, HOME=box, JOBSOR_TEST_HOUR="11"))
+
+
 BODY = "Hi Ravi,\nMy resume is attached. Job: https://zesty.com/careers/apm\nThanks"
 MAIL = {"to": "r@zesty.com", "subject": "Role at Zesty", "body": BODY, "attachments": [{"filename": "r.pdf", "content": "JVBERi0="}]}
 NOFILE = {k: v for k, v in MAIL.items() if k != "attachments"}
@@ -73,13 +83,19 @@ for host in HOSTS:
         ok(host + " a Gmail read passes", go("gmail", "search_threads", {"query": "x"})[0])
         ok(host + " ready is on after a real call", run(host, "ready", "", box).stdout.strip() == "guard: on")
         a, w = go("gmail", "send_message", MAIL)
+        ok(host + " a JOBSOR mail without a permission is refused", not a and "can-send" in w, w)
+        permit(host, box)
+        a, w = go("gmail", "send_message", MAIL)
         ok(host + " a good mail passes", a, w)
         ok(host + " and is counted once", sent() == 1, sent())
+        a, w = go("gmail", "send_message", MAIL)
+        ok(host + " the same mail again is refused", not a and "already sent or tried" in w, w)
         a, w = go("gmail", "send_message", NOFILE)
         ok(host + " no file is refused", not a and "no file is attached" in w, w)
         a, w = go("gmail", "send_message", MAIL, "03")
         ok(host + " 3 AM is refused", not a and "9 AM" in w, w)
-        for tool in ("send_email", "gmail_send_email", "send_draft", "reply", "reply_to_email", "forward", "forward_message", "send-email"):
+        for tool in ("send_email", "gmail_send_email", "send_draft", "reply", "reply_to_email", "forward", "forward_message", "send-email",
+                     "send_email_draft", "batch_send", "schedule_send", "create_and_send", "reply_all", "GMAIL_SEND_EMAIL"):
             ok(f"{host} {tool} is judged", not go("codex_apps", tool, MAIL, "03")[0])
         ok(host + " Slack is left alone", go("slack", "send_message", {"channel": "C1", "text": "hi"}, "03")[0])
         ok(host + " making a draft is allowed at night", go("gmail", "create_draft", MAIL, "03")[0])
@@ -148,6 +164,21 @@ with tempfile.TemporaryDirectory() as box:
            and json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny")
     for name in ("Bash", "Edit", "github-mcp-server-reply_to_comment", "send_to_terminal"):
         ok(f"copilot {name} is left alone", run("copilot", "tool", {"tool_name": name, "tool_input": {"command": "ls", "body": "x"}}, box, "03").returncode == 0)
+for host in HOSTS:  # the message check cannot run: nothing is sent from these apps
+    for how in ("broken", "missing"):
+        with tempfile.TemporaryDirectory() as box:
+            copy = os.path.join(box, "plugin")
+            shutil.copytree(ed(host), copy)
+            check = os.path.join(copy, "skills", "send", "scripts", "check_message.py")
+            if how == "broken":
+                with open(check, "a") as f:
+                    f.write("\n(((\n")
+            else:
+                os.remove(check)
+            r = subprocess.run([sys.executable, "-I", os.path.join(copy, "scripts", "host_hook.py"), host, "tool"],
+                               input=json.dumps(shape(host, "gmail", "send_message", MAIL)), capture_output=True, text=True,
+                               env=dict(os.environ, HOME=box, JOBSOR_GUARD_DIR=box, JOBSOR_TEST_HOUR="11"))
+            ok(f"{host} check {how}: the send is refused", not verdict(host, r)[0], r.stdout + r.stderr)
 with tempfile.TemporaryDirectory() as box:
     e = {"toolCall": {"name": "mcp_gmail_send_message", "args": json.dumps(NOFILE)}}
     ok("antigravity direct tool name is judged", not verdict("antigravity", run("antigravity", "tool", e, box))[0])

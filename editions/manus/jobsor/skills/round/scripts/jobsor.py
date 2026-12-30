@@ -16,22 +16,37 @@ Usage: python3 -I jobsor.py plan --log "<last 3 Log rows>" --sources apify,indee
        4 hours after the person accepted, or after JOBSOR first saw it: "send" true or false, and "from")
        python3 -I jobsor.py one-channel [--now YYYY-MM-DDTHH:MM]  (JSON on stdin: {"people": [{"id", "via": email|request|linkedin, "status",
        "messages": [{"type", "channel", "status", "sent", "next_follow_up"}]}]}; never email and LinkedIn at once. Exit 3 = at least one no)
+       python3 -I jobsor.py can-send [--now YYYY-MM-DDTHH:MM]   (JSON on stdin: {"mode": "send"|"drafts", "cap", "never_contact": [],
+       "today": {"sent"}, "sends": [{"id", "email", "company", "kind": "first"|"followup"|"thankyou"|"address-ask", "number" (follow-ups),
+       "type", "job", "named_in_reply", "email_label", "person_status", "job_status", "company_jobs": [{"id", "status"}],
+       "messages": [...], "company_replied", "in_sent" (only after an unclear send)}]}. The send guard refuses a JOBSOR email without
+       the permission this gives. Output {"people": [{"id", "ok", "why", "permission", "address", "at"}]}; exit 3 = at least one no)
+       python3 -I jobsor.py send-guard    (used by scripts/send-guard.sh: a Gmail tool call's JSON on stdin; 0 go, 3 refused)
+       python3 -I jobsor.py count --log FILE --cap N [--add]   (used by the guards: one locked day count; 3 = full)
        python3 -I jobsor.py indeed-hook   (PreToolUse hook: reads a tool call's JSON on stdin)
        python3 -I jobsor.py stop-hook     (Stop hook: reads the Stop JSON on stdin)
 Prints one JSON object on stdout. Exit 0 = ok/done, 3 = not ok (act on "problems" / "next"), 2 = bad input (hooks: 2 = block).
 All times are India time (UTC + 5:30, fixed offset). --now overrides the clock, for tests.
 """
 import argparse
+import contextlib
+import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 
 IST = timezone(timedelta(hours=5, minutes=30))
 PLAN_FILE = os.path.join("~", ".jobsor", "round-plan.json")
 PEOPLE_LOG = os.path.join("~", ".jobsor", "people-log.jsonl")
 TOP_FILE = os.path.join("~", ".jobsor", "top-jobs.json")
+PERMIT_FILE = os.path.join("~", ".jobsor", "permissions.jsonl")  # hashes only, no addresses
+MAIL_CAP = 100  # the most emails in an India day, whatever the profile says
+PERMIT_MINUTES, KEEP_DAYS = 60, 90
+LABELS = ("published", "checked", "checked (accept-all)", "guessed (not checked)")
 LI_ACCEPT_WAIT = 4  # hours from the accept to the first LinkedIn message
 LATE_AFTER = 3  # days after the last email before the one LinkedIn message to someone who accepted late
 TOP_MATCH, TOP_SLOTS, TOP_MAX_AGE = 75, 3, 3  # a top job: Match 75 or more, 3 days old or less, at most 3 a day
@@ -107,7 +122,16 @@ def cmd_plan(a):
                     due.append("apify")
                 due.append("cant-read-retry")
         res = {"quiet": False, "window": window, "date": date, "due": due, "log_marker": marker}
-    saved = dict(res, made_at=datetime.now(timezone.utc).astimezone(IST).isoformat(timespec="seconds"))
+    made = datetime.now(timezone.utc).astimezone(IST)
+    try:  # the plan run again in the same round keeps its start time, so the searches already done still count
+        with open(plan_file()) as f:
+            old = json.load(f)
+        was = parse_time(old.get("made_at"))
+        if old.get("log_marker") == res.get("log_marker") and old.get("due") == res["due"] and timedelta(0) <= made - was < timedelta(minutes=20):
+            made = was
+    except Exception:
+        pass
+    saved = dict(res, made_at=made.isoformat(timespec="seconds"))
     try:
         p = plan_file()
         os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -152,9 +176,10 @@ def log_people(rec):
 
 
 def size_number(s):
-    """Employees as a number (top of a band), or None for mnc and unknown."""
-    nums = [int(x) for x in re.findall(r"\d+", str(s or "").replace(",", ""))]
-    return max(nums) if nums and str(s).strip().lower() not in ("mnc", "unknown") else None
+    """Employees from a plain number or a band like 11-50 (its top); None for anything else."""
+    num = r"(?:\d{1,3}(?:,\d{3})+|\d+)"
+    m = re.fullmatch(r"(%s)(?:\s*[-\u2013]\s*(%s))?" % (num, num), str(s or "").strip())
+    return int((m.group(2) or m.group(1)).replace(",", "")) if m else None
 
 
 def cmd_people(a):
@@ -162,7 +187,7 @@ def cmd_people(a):
     rec = {"job": a.job, "route": a.route, "found": a.found, "target": t, "searches": a.searches, "likely": a.likely}
     size = str(a.size or "unknown").strip().lower()
     if size not in ("mnc", "unknown") and size_number(size) is None:
-        bad("--size must be a number, mnc or unknown")
+        bad('--size must be a number, a band like "11-50", mnc or unknown')
     n = size_number(size)
     rec["size"] = size
     nxt = NEXT[a.searches % len(NEXT)]
@@ -202,12 +227,26 @@ def first_number(v):
     return float(m.group(0)) if m else None
 
 
+MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+
+
 def first_date(v):
-    m = re.search(r"(\d{4})-(\d{2})-(\d{2})", str(v or ""))
-    if not m:
-        return None
+    """2026-12-29, 29 Dec 2026 or 29/12/2026 (day first)."""
+    v = str(v or "")
+    m = re.search(r"(\d{4})-(\d{2})-(\d{2})", v)
+    if m:
+        y, mo, d = m.groups()
+    else:
+        m = re.search(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b", v) or re.search(r"\b(\d{1,2})[ -]([A-Za-z]{3,9})\.?,?[ -](\d{4})\b", v)
+        if not m:
+            return None
+        d, mo, y = m.groups()
+        if not mo.isdigit():
+            if mo[:3].lower() not in MONTHS:
+                return None
+            mo = MONTHS.index(mo[:3].lower()) + 1
     try:
-        return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3))).date()
+        return datetime(int(y), int(mo), int(d)).date()
     except ValueError:
         return None
 
@@ -266,7 +305,7 @@ def cmd_top_jobs(a):
             why = "status %s" % (j.get("status") or "unknown")
         elif not chosen and (match is None or match < TOP_MATCH):
             why = "Match below %d" % TOP_MATCH
-        elif not chosen and (posted is None or (today - posted).days > TOP_MAX_AGE):
+        elif not chosen and (posted is None or not -1 <= (today - posted).days <= TOP_MAX_AGE):
             why = "older than %d days or no Posted date" % TOP_MAX_AGE
         is_post = " post by " in source or source.startswith("post")
         rows[jid] = {"id": jid, "match": match, "posted": posted.isoformat() if posted else "", "source": j.get("source", ""),
@@ -326,7 +365,8 @@ def cmd_channel(a):
     li = lower_keys(d.get("linkedin"))
     counts = lower_keys(d.get("counts"))
     connected = li_connected(li.get("connected"))
-    cap = min(int(first_number(li.get("requests_a_day")) or LI_REQUESTS), LI_REQUESTS)
+    own = first_number(li.get("requests_a_day"))
+    cap = LI_REQUESTS if own is None else min(int(own), LI_REQUESTS)  # 0 means none
     left = max(0, cap - int(first_number(counts.get("requests_today")) or 0))
     top = [lower_keys(t) for t in (d.get("top") or [])]
     top_pos = {str(t.get("id")): n for n, t in enumerate(top)}
@@ -342,7 +382,7 @@ def cmd_channel(a):
         link = str(p.get("linkedin") or "").lower()
         # Someone told "LinkedIn tomorrow" keeps their turn while the job is still fresh, though today has its own top jobs.
         waited = first_date(p.get("posted")) if str(p.get("channel") or "").strip().lower() == "linkedin tomorrow" else None
-        if waited is not None and job not in top_pos and (now.date() - waited).days <= TOP_MAX_AGE:
+        if waited is not None and job not in top_pos and -1 <= (now.date() - waited).days <= TOP_MAX_AGE:
             top_pos[job], top_posted[job] = -1, waited
         why = None
         if any(kind.startswith(k) for k in LI_EMAIL_ONLY):
@@ -356,24 +396,22 @@ def cmd_channel(a):
         elif "linkedin.com/in/" not in link:
             why = "no linkedin.com/in/ link"
         if why:
-            results[pid] = {"id": pid, "channel": "Email", "why": why}
+            results[n] = {"id": pid, "channel": "Email", "why": why}
         else:
             first = 0 if any(kind.startswith(k) for k in LI_FIRST) else 1
             cands.append((top_pos[job], first, -conf, n, pid, job))
     cands.sort()
-    for _, _, _, _, pid, job in cands:
+    for _, _, _, n, pid, job in cands:
         if left > 0:
             left -= 1
-            results[pid] = {"id": pid, "channel": "LinkedIn", "why": "top job, confidence 80 or more, a request is free today"}
+            results[n] = {"id": pid, "channel": "LinkedIn", "why": "top job, confidence 80 or more, a request is free today"}
             continue
         posted = top_posted.get(job)
         if posted is not None and (tomorrow - posted).days <= TOP_MAX_AGE:
-            results[pid] = {"id": pid, "channel": "LinkedIn tomorrow", "why": "all of today's requests are used"}
+            results[n] = {"id": pid, "channel": "LinkedIn tomorrow", "why": "all of today's requests are used"}
         else:
-            results[pid] = {"id": pid, "channel": "Email", "why": "all of today's requests are used and the job will be too old tomorrow"}
-    ordered = [results[str(p.get("id") or p.get("person_id") or "")] if isinstance(p, dict) else None
-               for p in [lower_keys(x) for x in people]]
-    out({"people": [r for r in ordered if r], "requests_left": left, "linkedin_connected": connected})
+            results[n] = {"id": pid, "channel": "Email", "why": "all of today's requests are used and the job will be too old tomorrow"}
+    out({"people": [results[n] for n in sorted(results)], "requests_left": left, "linkedin_connected": connected})
 
 
 def cmd_accept_wait(a):
@@ -396,6 +434,489 @@ def cmd_accept_wait(a):
     out({"wait_hours": LI_ACCEPT_WAIT, "people": res})
 
 
+def st(m):
+    return str(m.get("status") or "").strip().lower()
+
+
+def ch(m):
+    return str(m.get("channel") or "email").strip().lower()
+
+
+def channel_why(via, status, rows, today):
+    """(why not, or None; True for the one late LinkedIn message). Shared by one-channel and can-send."""
+    status = str(status or "").strip().lower()
+    req = lambda m: str(m.get("type") or "").strip().lower().startswith("connection")
+    emails = [m for m in rows if ch(m) == "email" and st(m) == "sent"]
+    drafts = [m for m in rows if ch(m) == "email" and st(m) == "draft ready"]
+    li_sent = [m for m in rows if ch(m) == "linkedin" and not req(m) and st(m) == "sent"]
+    open_req = [m for m in rows if ch(m) == "linkedin" and req(m) and st(m) == "sent"]
+    why, late = None, False
+    if status == "do not contact" or status.startswith("stopped"):
+        why = "their status is %s" % status
+    elif any(st(m) == "replied" for m in rows):
+        why = "they replied"
+    elif via == "email":
+        if li_sent:
+            why = "already written to on LinkedIn: LinkedIn only"
+        elif status == "connected":
+            why = "they accepted on LinkedIn: the LinkedIn message goes, no email"
+        elif open_req or status == "request sent":
+            why = "a LinkedIn request is open: withdraw it first (round section 1b step 3)"
+    elif via == "request":
+        if emails or drafts:
+            why = "already on email: no LinkedIn request"
+        elif li_sent or open_req or status in ("request sent", "connected"):
+            why = "already on LinkedIn: no second request"
+    elif emails:  # a LinkedIn message to someone who was emailed: one, and only after the emails are finished
+        dates = [first_date(m.get("sent")) for m in emails]
+        if li_sent:
+            why = "the one LinkedIn message was already sent"
+        elif any(str(m.get("next_follow_up") or m.get("next_follow-up") or "").strip() for m in emails) or drafts:
+            why = "email follow-ups are still going: wait until they are finished"
+        elif None in dates or (today - max(dates)).days < LATE_AFTER:
+            why = "the last email is less than %d days old, or its date is unreadable" % LATE_AFTER
+        else:
+            late = True
+    elif drafts:
+        why = "an email draft to them is waiting: delete it first"
+    return why, late
+
+
+# ---- one permission per email (can-send), and the send guard that asks for it ----
+@contextlib.contextmanager
+def locked(folder):
+    """A lock that works on macOS and Linux: mkdir is atomic. Waits 5 s at most; a lock older than 30 s was left behind."""
+    path = os.path.join(folder, "lock")
+    os.makedirs(folder, exist_ok=True)
+    end = time.time() + 5
+    while True:
+        try:
+            os.mkdir(path)
+            break
+        except FileExistsError:
+            try:
+                if time.time() - os.path.getmtime(path) > 30:
+                    os.rmdir(path)
+                    continue
+            except OSError:
+                pass
+            if time.time() > end:
+                raise TimeoutError("lock busy")
+            time.sleep(0.02)
+    try:
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            os.rmdir(path)
+
+
+def read_jsonl(path):
+    rows = []
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                    if isinstance(r, dict):
+                        rows.append(r)
+                except ValueError:
+                    pass
+    except OSError:
+        pass
+    return rows
+
+
+def keep_recent(path, rows):
+    """Writes the rows of the last 90 days."""
+    old = datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)
+    good = [r for r in rows if (parse_time(r.get("at")) or old).astimezone(timezone.utc) > old]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".new", "w", encoding="utf-8") as f:
+        f.writelines(json.dumps(r) + "\n" for r in good)
+    os.replace(path + ".new", path)
+
+
+def address_hash(email):
+    return hashlib.sha256(str(email).strip().lower().encode()).hexdigest()[:16]
+
+
+def company_key(name):
+    words = re.sub(r"[^\w]+", " ", str(name or "").lower().replace("_", " ")).split()
+    while len(words) > 1 and words[-1] in ("pvt", "private", "ltd", "limited", "inc", "technologies"):
+        words.pop()
+    return "".join(words)
+
+
+NEEDED = ("id", "email", "company", "kind", "type", "job", "email_label", "person_status", "job_status", "company_jobs", "messages",
+          "company_replied")
+
+
+def send_why(s, top, now):
+    """Why this one email may not go, or None. s and top have lower-case keys."""
+    for k in NEEDED:
+        if s.get(k) is None:
+            return "missing field %s" % k
+    for k in ("id", "email", "company", "kind", "type", "job"):
+        if not str(s[k]).strip():
+            return "missing field %s" % k
+    for k in ("messages", "company_jobs"):
+        if not isinstance(s[k], list) or not all(isinstance(x, dict) for x in s[k]):
+            return "%s must be a list of rows" % k
+    replied = str(s["company_replied"]).strip().lower()
+    if replied not in ("true", "false", "yes", "no"):
+        return "company_replied must be true or false"
+    kind = str(s["kind"]).strip().lower()
+    if kind not in ("first", "followup", "thankyou", "address-ask"):
+        return "kind must be first, followup, thankyou or address-ask"
+    words = {"first": FIRST_TYPES, "followup": ("Follow-up 1", "Follow-up 2", "Follow-up 3"), "thankyou": ("Thank-you",),
+             "address-ask": ("Address ask",)}[kind]
+    if str(s["type"]).strip().lower() not in [w.lower() for w in words]:
+        return "type must be the tracker's word: %s (use it in the Messages row too)" % ", ".join(words)
+    answer = kind in ("thankyou", "address-ask")  # the two replies JOBSOR sends itself
+    named = truthy(s.get("named_in_reply"))
+    email = str(s["email"]).strip()
+    if not re.fullmatch(r"[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+", email):
+        return "email must be one plain address"
+    if top["mode"] == "drafts" and not answer:
+        return "the profile says drafts: make a Gmail draft, do not send"
+    if now.hour < 9:
+        return "no sending between 12 midnight and 9 AM India time"
+    company = company_key(s["company"])
+    if any(company_key(n) == company for n in top["never_contact"]):
+        return "the company is on the never-contact list"
+    person = str(s["person_status"]).strip().lower()
+    if person in ("do not contact", "bounced", "address invalid") or (not answer and (person == "replied" or person.startswith("stopped"))):
+        return "their status is %s" % person
+    job = str(s["job_status"]).strip().lower()
+    if job in ("skipped", "no response"):
+        return "the job is %s" % job
+    if not (named or answer):
+        statuses = [job] + [str(lower_keys(j).get("status") or "").strip().lower() for j in s["company_jobs"]]
+        if replied in ("true", "yes"):
+            return "the company replied: nothing more goes to it"
+        if any(x in ("replied", "interview", "rejected") for x in statuses):
+            return "a job at this company is Replied, Interview or Rejected"
+    label = str(s["email_label"]).strip().lower()
+    if label not in LABELS:
+        return "email label %r may not be sent: keep it as a draft" % label
+    if named and label not in LABELS[:3]:
+        return "a person named in a reply needs a published or checked address"
+    rows = [lower_keys(m) for m in s["messages"]]
+    mine = [m for m in rows if str(m.get("job") or "").strip().lower() == str(s["job"]).strip().lower()]
+    sent = [m for m in mine if st(m) in ("sent", "replied", "bounced", "accepted")
+            or (str(m.get("sent") or "").strip() and st(m) != "draft ready")]
+    tidy = lambda v: re.sub(r"[^a-z0-9]", "", str(v or "").lower())
+    if any(tidy(m.get("type")) == tidy(s["type"]) for m in sent):
+        return "a %s was already sent to this person for this job" % str(s["type"]).strip()
+    firsts = [m for m in sent if ch(m) == "email" and not tidy(m.get("type")).startswith(("follow", "thankyou", "addressask", "reply"))]
+    if kind == "first" and firsts:  # whatever the row calls it
+        return "a first message was already sent to this person for this job"
+    if kind == "followup":
+        n = first_number(s.get("number"))
+        follows = [m for m in sent if tidy(m.get("type")).startswith("follow")]
+        last = max([int(first_number(m.get("type")) or 0) for m in follows] + [len(follows)])
+        if n is None or n != last + 1 or n > 3:
+            return "follow-up number must be %d, and at most 3" % (last + 1)
+        if not firsts:
+            return "no first message to them was sent for this job"
+        due = [d for d in (first_date(m.get("next_follow_up") or m.get("next_follow-up")) for m in sent if ch(m) == "email") if d]
+        if not due or max(due) > now.date():
+            return "the follow-up date is not reached, or none is set"
+    if kind in ("first", "followup"):
+        return channel_why("email", s["person_status"], rows, now.date())[0]
+    return None
+
+
+FIRST_TYPES = ("Pitch", "Recruiter", "Peer ask", "Referral ask")
+
+
+def cmd_can_send(a):
+    now = now_ist(a.now)
+    hour = os.environ.get("JOBSOR_TEST_HOUR")
+    if hour and not a.now:  # only for the tests, as in the guard
+        now = now.replace(hour=int(hour))
+    at = (now_ist(a.now)).isoformat(timespec="seconds")
+    d = lower_keys(read_input_json())
+    today = lower_keys(d.get("today"))
+    for k, v in (("mode", d.get("mode")), ("cap", first_number(d.get("cap"))), ("never_contact", d.get("never_contact")),
+                 ("today.sent", first_number(today.get("sent"))), ("sends", d.get("sends"))):
+        if v is None:
+            bad("missing field %s" % k)
+    top = {"mode": str(d["mode"]).strip().lower(), "never_contact": d["never_contact"]}
+    if top["mode"] not in ("send", "drafts") or not isinstance(top["never_contact"], list) or not isinstance(d["sends"], list):
+        bad('mode must be "send" or "drafts"; never_contact and sends must be lists')
+    cap, sent_rows = min(int(first_number(d["cap"])), MAIL_CAP), int(first_number(today["sent"]))
+    path = os.path.expanduser(PERMIT_FILE)
+    res, given, addresses = [], [], set()
+    try:
+        with locked(os.path.dirname(path)):
+            rows = read_jsonl(path)
+            day = at[:10]
+            today_ids = {str(r.get("permission")) for r in rows if str(r.get("at", "")).startswith(day)}
+            for raw in d["sends"]:
+                s = lower_keys(raw)
+                pid = str(s.get("id") or "")
+                why = send_why(s, top, now)
+                # A draft left from an earlier day, or a person a reply named: no new people search is owed for them.
+                no_search = truthy(s.get("named_in_reply")) or any(
+                    str(m.get("status") or "").strip().lower() == "draft ready" and str(m.get("job")) == str(s.get("job"))
+                    and first_date(m.get("created")) is not None and first_date(m.get("created")) < now.date()
+                    for m in map(lower_keys, s["messages"] if isinstance(s.get("messages"), list) else []))
+                extra = {"waiting_draft": True, "address": address_hash(str(s.get("email") or ""))} if no_search else {}
+                permission = address = None
+                if why is None:
+                    address = address_hash(s["email"])
+                    kind = str(s["kind"]).strip().lower()
+                    key = "%s|%s|%s%s" % (str(s["email"]).strip().lower(), s["job"], kind,
+                                          int(first_number(s.get("number"))) if kind == "followup" else "")
+                    if s.get("in_sent") is not None:
+                        if truthy(s["in_sent"]):
+                            why = "it is in Gmail's Sent: write the row, do not send again"
+                        key += "|retry1"
+                    permission = "JP-" + hashlib.sha256(key.encode()).hexdigest()[:12]
+                    used = max(sent_rows + len(given), len((today_ids | set(given)) - {permission}))
+                    if why is None and s.get("in_sent") is not None and permission in {r.get("permission") for r in rows}:
+                        why = "already retried once: leave it as a draft and tell the user"
+                    if why is None and address in addresses:
+                        why = "this address already has a permission in this call: one email at a time"
+                    if why is None and used >= cap:
+                        why = "the daily cap of %d is reached" % cap
+                if why:
+                    res.append({"id": pid, "ok": False, "why": why, **extra})
+                    continue
+                given.append(permission)
+                addresses.add(address)
+                rows.append({"permission": permission, "address": address, "at": at})
+                res.append({**extra, "id": pid, "ok": True, "why": "ok", "permission": permission, "address": address, "at": at})
+            if given:
+                keep_recent(path, rows)
+    except (OSError, TimeoutError) as e:
+        bad("could not record the permission (%s): keep the mail as a draft" % e)
+    out({"people": res}, 0 if all(x["ok"] for x in res) else 3)
+
+
+RUN_JOBSOR = re.compile(r"""python3?[\d.]*\s[^\n;|&]*?(?<![\w-])(?:jobsor\.py["']?\s+(?:plan|score|people|top-jobs|channel|accept-wait|"""
+                        r"""one-channel|can-send)|check_message\.py["']?\s+(?!-)["']?[^\s"']+\.json)""")
+RUN_CAN_SEND = re.compile(r"""python3?[\d.]*\s[^\n;|&]*?(?<![\w-])jobsor\.py["']?\s+can-send""")
+TYPED = re.compile(r"(?:<command-message>[^<]*</command-message>\s*)?<command-name>/jobsor:|/jobsor:|run /jobsor:round|run the jobsor round")
+
+
+def typed_text(e, msg):
+    """What the user typed in this transcript entry, lower case, without the wrappers apps put in front."""
+    if e.get("isMeta") or e.get("type", msg.get("role")) != "user":
+        return ""
+    c = msg.get("content")
+    if isinstance(c, list):
+        c = " ".join(str(b.get("text", "")) for b in c if isinstance(b, dict) and b.get("type") == "text")
+    c = re.sub(r"^\s*(?:<system-reminder>.*?</system-reminder>\s*|<scheduled-task\b[^>]*>\s*)+", "", str(c or ""), flags=re.S)
+    return c.strip().lower()
+
+
+def read_transcript(path):
+    """(did this session use JOBSOR, permissions that can-send printed, addresses that need no people search), or None when the transcript cannot be read."""
+    try:
+        used, asked, permits, waiting = False, set(), [], set()
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                low = line.lower()
+                if "jobsor" not in low and "check_message" not in low and "tool_result" not in low:
+                    continue
+                try:
+                    e = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(e, dict):
+                    continue
+                msg = e["message"] if isinstance(e.get("message"), dict) else e
+                if TYPED.match(typed_text(e, msg)):
+                    used = True
+                for n in walk(msg.get("content")):
+                    if n.get("type") == "tool_use" and isinstance(n.get("input"), dict):
+                        name, inp = str(n.get("name", "")).lower(), n["input"]
+                        cmd = str(inp.get("command", ""))
+                        if name == "skill" and str(inp.get("skill", "")).lower().startswith("jobsor:"):
+                            used = True
+                        if name == "bash" or name.endswith("__bash"):
+                            if RUN_JOBSOR.search(cmd):
+                                used = True
+                            if RUN_CAN_SEND.search(cmd):
+                                asked.add(n.get("id"))
+                    elif n.get("type") == "tool_result" and n.get("tool_use_id") in asked:  # also a result marked as an error: one person refused = exit 3
+                        c = n.get("content")
+                        texts = [c] if isinstance(c, str) else [str(b.get("text", "")) for b in c or [] if isinstance(b, dict)]
+                        for out_line in "\n".join(texts).splitlines():
+                            try:
+                                for p in json.loads(out_line)["people"]:
+                                    if p.get("waiting_draft"):
+                                        waiting.add(p.get("address"))
+                                    if p.get("ok") is True and p.get("permission"):
+                                        permits.append(p)
+                            except Exception:
+                                pass
+        return used, permits, waiting
+    except (OSError, TypeError):
+        return None
+
+
+def walk_keys(node):
+    """Every (key, value) in the call, the key lower-case without _ and -."""
+    for d in walk(node):
+        for k, v in d.items():
+            yield re.sub(r"[_-]", "", str(k).lower()), v
+
+
+MAIL_KEYS = {"subject", "draftid", "messageid", "threadid", "replythreadid", "replytomessageid", "htmlbody", "cc", "bcc"}
+TO_KEYS = {"to", "cc", "bcc", "recipient", "recipients", "toemail", "toemails", "ccemail", "bccemail", "recipientemail",
+           "recipientemails", "toaddress", "toaddresses"}
+
+
+def is_mail(name, ti):
+    """Judged by the tool's name and the call's field names, never by words inside the text, so Slack and others are left alone."""
+    pairs = list(walk_keys(ti))
+    keys = {k for k, _ in pairs}
+    if keys & {"channel", "channelid", "chatid"}:
+        return False
+    if "mail" in str(name).lower() or keys & MAIL_KEYS:
+        return True
+    return any(k in TO_KEYS and re.search(r"[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}", str(v)) for k, v in pairs)
+
+
+def recipients(ti):
+    found = []
+    for k, v in walk_keys(ti):
+        if k in TO_KEYS:
+            for x in v if isinstance(v, list) else [v]:
+                if isinstance(x, str) and x.strip():
+                    found += re.findall(r"[^\s<>,;\"']+@[^\s<>,;\"']+", x) or [x.strip()]
+                elif isinstance(x, dict):
+                    found += [str(y) for y in x.values() if "@" in str(y)]
+    return [f.lower().rstrip(".") for f in found]
+
+
+def looks_like_job_mail(ti):
+    text = " ".join(str(v) for k, v in walk_keys(ti) if k in ("subject", "body", "htmlbody", "text", "message", "content")
+                    and isinstance(v, str)).lower()
+    return re.search(r"\b(?:resume|r\u00e9sum\u00e9|cv)\b|following up on|i['\u2019]d like to apply|last note from me|"
+                     r"refer(?:ring)? me|are you hiring", text) is not None
+
+
+def permit_why(ti, name, permits, data_dir):
+    """Why this JOBSOR email may not go, or None after marking its permission used. Call it under the lock."""
+    tool = str(name).lower().split("__")[-1]
+    if any(k == "draftid" and v for k, v in walk_keys(ti)) or re.search(r"send_?drafts?$", tool):
+        return "JOBSOR never sends by draft id: send it as a new email with the file"
+    if any(k == "replyall" and truthy(v) for k, v in walk_keys(ti)):
+        return "one recipient per email: no reply-all"
+    to = recipients(ti)
+    if len(to) != 1:
+        return ("one recipient per email: send one mail to each person, with the address in \"to\" (a reply needs \"to\" as well)"
+                " and no cc or bcc")
+    address, now = address_hash(to[0]), datetime.now(timezone.utc)
+    ledger = os.path.join(data_dir, "used.jsonl")
+    rows = read_jsonl(ledger)
+    used = {r.get("permission") for r in rows}
+    fresh, spent = None, False
+    for p in permits + read_jsonl(os.path.expanduser(PERMIT_FILE)):
+        at = parse_time(p.get("at"))
+        if p.get("address") != address or at is None or at.tzinfo is None:
+            continue
+        if p.get("permission") in used:
+            spent = True
+        elif -5 <= (now - at).total_seconds() / 60 <= PERMIT_MINUTES:
+            fresh = p.get("permission")
+    if fresh is None:
+        if spent:
+            return ("This was already sent or tried. Look in Gmail's Sent: if it is there, write the row; if it is not, run can-send "
+                    "again with in_sent false.")
+        return "no fresh permission for this address: run jobsor.py can-send right before sending (a permission lasts 60 minutes)"
+    keep_recent(ledger, rows + [{"permission": fresh, "at": now.astimezone(IST).isoformat(timespec="seconds")}])
+    return None
+
+
+def refuse(why):
+    sys.stderr.write("JOBSOR: %s\n" % why)
+    sys.exit(3)
+
+
+def count_lines(path):
+    try:
+        with open(path, "rb") as f:
+            return len(f.read().splitlines())
+    except FileNotFoundError:
+        return 0
+
+
+def add_line(path):
+    with open(path, "a") as f:
+        f.write(datetime.now(timezone.utc).astimezone(IST).strftime("%H:%M:%S") + "\n")
+
+
+def cmd_count(a):
+    try:
+        with locked(os.path.dirname(os.path.abspath(a.log))):
+            if count_lines(a.log) >= a.cap:
+                sys.exit(3)
+            if a.add:
+                add_line(a.log)
+    except (OSError, TimeoutError):
+        sys.exit(4)
+    sys.exit(0)
+
+
+def cmd_send_guard(a):
+    """Exit 0 = go, 3 = refused (reason on stderr). Anything else: the guard script falls back to its own careful rules."""
+    data = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
+    name, ti = str(data.get("tool_name", "")), data.get("tool_input")
+    if not is_mail(name, ti):
+        sys.exit(0)
+    seen = read_transcript(data["transcript_path"]) if data.get("transcript_path") else None
+    if seen is not None and not seen[0] and not looks_like_job_mail(ti):
+        sys.exit(0)  # the user's own mail in a session without JOBSOR: none of JOBSOR's rules
+    now = now_ist(None)
+    hour = int(os.environ.get("JOBSOR_TEST_HOUR") or now.hour)
+    if hour < 9:
+        refuse("no sending between 12 midnight and 9 AM India time. Leave it as a draft; the round sends after 9 AM.")
+    data_dir = os.environ.get("CLAUDE_PLUGIN_DATA") or os.path.expanduser("~/.claude/plugins/data/jobsor")
+    log = os.path.join(data_dir, "sends-%s.log" % now.strftime("%Y-%m-%d"))
+    full = "%d emails already sent today (India time), the most JOBSOR allows. Leave the rest as drafts for tomorrow." % MAIL_CAP
+    if count_lines(log) >= MAIL_CAP:
+        refuse(full)
+    # The content check knows the tools by the end of their name.
+    tool = name.lower().split("__")[-1]
+    kind = "reply" if "reply" in tool else "forward" if "forward" in tool else "send_message"
+    check = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "send", "scripts", "check_message.py")
+    r = subprocess.run([sys.executable, "-I", check, "--hook"], input=json.dumps(dict(data, tool_name="mcp__gmail__" + kind)),
+                       capture_output=True, text=True, timeout=15)
+    if r.returncode == 3:
+        try:
+            problems = "; ".join(json.loads(r.stdout)["problems"])
+        except Exception:
+            problems = "see the JOBSOR check"
+        sys.stderr.write("JOBSOR check refused this email: %s\n" % problems)
+        sys.exit(3)
+    if seen is None:
+        try:
+            recent = time.time() - os.path.getmtime(os.path.expanduser(PERMIT_FILE)) < 3 * 3600
+        except OSError:
+            recent = False
+        ours, permits = recent or looks_like_job_mail(ti), []
+    else:
+        ours, permits = seen[:2]
+    if r.returncode != 0 and (ours or os.environ.get("JOBSOR_STRICT")):
+        refuse("the message check could not run, so it is not sent. Keep it as a draft.")
+    try:
+        with locked(data_dir):
+            if count_lines(log) >= MAIL_CAP:
+                refuse(full)
+            why = permit_why(ti, name, permits, data_dir) if ours else None
+            if why:
+                refuse(why)
+            add_line(log)
+    except TimeoutError:
+        refuse("another send is being checked: try again in a minute, or keep it as a draft.")
+    sys.exit(0)
+
+
 def cmd_one_channel(a):
     """May JOBSOR write to this person by this channel now? Never on email and LinkedIn at the same time."""
     today = now_ist(a.now).date()
@@ -410,42 +931,7 @@ def cmd_one_channel(a):
             bad('"via" must be email, request or linkedin')
         if not isinstance(p.get("messages"), list):
             bad('"messages" is required: every Messages row of this person, on any job ([] when none)')
-        status = str(p.get("status") or "").strip().lower()
-        rows = [lower_keys(m) for m in p["messages"]]
-        st = lambda m: str(m.get("status") or "").strip().lower()
-        ch = lambda m: str(m.get("channel") or "email").strip().lower()
-        req = lambda m: str(m.get("type") or "").strip().lower().startswith("connection")
-        emails = [m for m in rows if ch(m) == "email" and st(m) == "sent"]
-        drafts = [m for m in rows if ch(m) == "email" and st(m) == "draft ready"]
-        li_sent = [m for m in rows if ch(m) == "linkedin" and not req(m) and st(m) == "sent"]
-        open_req = [m for m in rows if ch(m) == "linkedin" and req(m) and st(m) == "sent"]
-        why, late = None, False
-        if any(st(m) == "replied" for m in rows):
-            why = "they replied"
-        elif via == "email":
-            if li_sent:
-                why = "already written to on LinkedIn: LinkedIn only"
-            elif status == "connected":
-                why = "they accepted on LinkedIn: the LinkedIn message goes, no email"
-            elif open_req or status == "request sent":
-                why = "a LinkedIn request is open: withdraw it first (round section 1b step 3)"
-        elif via == "request":
-            if emails or drafts:
-                why = "already on email: no LinkedIn request"
-            elif li_sent or open_req or status in ("request sent", "connected"):
-                why = "already on LinkedIn: no second request"
-        elif emails:  # a LinkedIn message to someone who was emailed: one, and only after the emails are finished
-            dates = [first_date(m.get("sent")) for m in emails]
-            if li_sent:
-                why = "the one LinkedIn message was already sent"
-            elif any(str(m.get("next_follow_up") or m.get("next_follow-up") or "").strip() for m in emails) or drafts:
-                why = "email follow-ups are still going: wait until they are finished"
-            elif None in dates or (today - max(dates)).days < LATE_AFTER:
-                why = "the last email is less than %d days old, or its date is unreadable" % LATE_AFTER
-            else:
-                late = True
-        elif drafts:
-            why = "an email draft to them is waiting: delete it first"
+        why, late = channel_why(via, p.get("status"), [lower_keys(m) for m in p["messages"]], today)
         res.append({"id": str(p.get("id") or ""), "via": via, "ok": why is None, "why": why or "ok",
                     **({"type": "linkedin-late"} if late else {})})
     out({"people": res}, 0 if all(x["ok"] for x in res) else 3)
@@ -554,6 +1040,7 @@ def cmd_stop_hook(a):
             sys.exit(2)
         # New messages this round (not "Re:" follow-ups or replies) need a finished people run for their job.
         new_msgs = 0
+        waiting = (read_transcript(d["transcript_path"]) or (0, [], set()))[2]
         for e in entries:
             if not isinstance(e, dict):
                 continue
@@ -569,8 +1056,11 @@ def cmd_stop_hook(a):
                 inp = n.get("input") if isinstance(n.get("input"), dict) else {}
                 if str(inp.get("subject", "")).strip().lower().startswith("re:"):
                     continue
+                to = inp.get("to")
+                if any(address_hash(x) in waiting for x in re.findall(r"[^\s<>,;\"'\[\]]+@[^\s<>,;\"'\[\]]+", str(to or ""))):
+                    continue  # its people search was done when the draft was made, or a reply named this person
                 new_msgs += 1
-        if new_msgs:
+        if new_msgs > 0:
             last = {}
             try:
                 with open(os.path.expanduser(PEOPLE_LOG)) as f:
@@ -631,16 +1121,27 @@ def main():
     s.add_argument("--now")
     s = sub.add_parser("accept-wait")
     s.add_argument("--now")
+    s = sub.add_parser("can-send")
+    s.add_argument("--now")
+    sub.add_parser("send-guard")
+    s = sub.add_parser("count")
+    s.add_argument("--log", required=True)
+    s.add_argument("--cap", type=int, required=True)
+    s.add_argument("--add", action="store_true")
     sub.add_parser("indeed-hook")
     sub.add_parser("stop-hook")
     try:
         a = p.parse_args()
     except SystemExit:
         sys.exit(2)
-    fn = {"plan": cmd_plan, "score": cmd_score, "people": cmd_people, "top-jobs": cmd_top_jobs, "channel": cmd_channel, "accept-wait": cmd_accept_wait, "one-channel": cmd_one_channel, "indeed-hook": cmd_indeed_hook, "stop-hook": cmd_stop_hook}.get(a.cmd)
+    fn = {"plan": cmd_plan, "score": cmd_score, "people": cmd_people, "top-jobs": cmd_top_jobs, "channel": cmd_channel, "accept-wait": cmd_accept_wait, "one-channel": cmd_one_channel, "indeed-hook": cmd_indeed_hook, "stop-hook": cmd_stop_hook,
+          "can-send": cmd_can_send, "send-guard": cmd_send_guard, "count": cmd_count}.get(a.cmd)
     if not fn:
         bad("unknown command")
-    fn(a)
+    try:
+        fn(a)
+    except Exception as e:  # bad input of any shape
+        bad("bad input: %s: %s" % (type(e).__name__, e))
 
 
 if __name__ == "__main__":

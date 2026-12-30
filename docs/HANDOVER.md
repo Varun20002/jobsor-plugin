@@ -5,7 +5,7 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
 
 ## Versions
 - **Repo is public** (github.com/Varun20002/jobsor-plugin, 12 Dec 2026): full `README.md`, top-level MIT `LICENSE`, description and topics set,
-  each GitHub release carries that version's `jobsor.zip` (latest: `v0.2.65`). Local-only folders are listed in `.git/info/exclude` and are never committed. Skills
+  each GitHub release carries that version's `jobsor.zip` (latest: `v0.2.66`). Local-only folders are listed in `.git/info/exclude` and are never committed. Skills
   refer only to "an email checker connector (a `verify_email` tool)" in general words.
 - **Versions for other apps** (30 Dec 2026, made from 0.2.65; the Claude plugin itself did not change): ChatGPT desktop app/Codex, Google Antigravity,
   Cursor. Generated from `plugins/jobsor` into `editions/`. **Tested:** 139 checks with made-up calls in each app's shape; a real Codex 0.164 run with a fake
@@ -17,7 +17,9 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
   installs from the zip, the skill is listed, a mail with no file is blocked, a good one passes, and if the check cannot run only sends are stopped.
   **Not tested:** VS Code, Copilot CLI, Grok Bot and Manus themselves (the install steps and menu names come from their docs), OpenClaw with a real model,
   the connectors shipped in OpenClaw's manifest (older OpenClaw ignores them), any real Gmail, schedules, a full round, Windows.
-- **Plugin 0.2.65** (30 Dec 2026) is the latest: six fixes from the 30 Dec audit (table below). **Unit tests only, no live round.** Whether gtm-api can
+- **Plugin 0.2.66** (30 Dec 2026) is the latest: the stress test and its fixes (below). **Not tested:** any real Gmail or LinkedIn send, the real apps, a real
+  schedule, rounds on two different devices at once, days of real use, Windows.
+- **Plugin 0.2.65** (30 Dec 2026): six fixes from the 30 Dec audit (table below). **Unit tests only, no live round.** Whether gtm-api can
   withdraw a request is not seen live; the round has a fallback ("Not withdrawn").
 - **Plugin 0.2.64** (30 Dec 2026): LinkedIn wording and the 4-hour wait. **No real LinkedIn call has been made yet.**
 - **Plugin 0.2.63** (commit 3f8f1a0, 30 Dec 2026): pushed and released. It follows 0.2.62
@@ -53,6 +55,16 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
 | 0.2.63 | A message for each kind of person: a shorter pitch (their problem, one result, "I'd start with ...", a 15-minute ask), a peer ask for the right person's name and email, a new referral ask, follow-ups by person and number, a Facts used column in Messages (update steps `templates-063`, `tracker-063`), addresses given in replies checked once. **Tested by unit tests only, no live round yet** |
 | 0.2.64 | LinkedIn messages in their own words: "Thanks for connecting." (required after an accept, refused otherwise), a short gap line, a polite last follow-up; the first message goes 4 hours after the accept (`jobsor.py accept-wait`); update step `templates-064`. **Unit tests only, no live LinkedIn call yet** |
 | 0.2.65 | Audit fixes: the send hook accepts LinkedIn job and post links as the job link and refuses "resume attached" with no file; the day's top 3 are fixed and read back from the Rank column; `jobsor.py one-channel` (never email and LinkedIn at once); no accept in 3 days: withdraw, then email; a late accept gets one fixed message (`linkedin-late`) after the email follow-ups; a person named without an address is looked up after 3 days, sent only to a published or checked address. **Unit tests only** |
+| 0.2.66 | Stress test: `jobsor.py can-send` (one permission per email) and `send-guard` (asks for it, counts under a lock, a broken check means a draft); unclear sends looked up in Sent; drafts the user sent are noticed; waiting drafts go out later; order at the cap; resume lines must be in the source; tracker words checked; the user's own mail left alone. No update step |
+
+## Stress test (30 Dec 2026, kit in `tools/stress/`, everything made up)
+- **Attack on the code:** 680 cases, 474 passed before, 665 after. The 15 left: two invented claims without a digit, one cut-off hook call, and 12
+  where the test expects the old behaviour (a stricter size or date answer, own mail outside JOBSOR, rules that moved from `one-channel` to `can-send`).
+- **Full rounds played by Sonnet:** nine situations, two to three runs each on the new version. No mail was sent that should not have been, and no copy twice.
+  Small misses, each fixed: a wrong word in the tracker's Type column (three times), a referral link counted as mail text, a missing window mark when
+  searches are out of credits, and the end-of-round check asking for a people search for old drafts.
+- **Two rounds at once on one computer:** the hook stopped the second copy. On two devices only the look in Gmail's Sent protects, with a gap of seconds.
+- **OpenClaw 2026.5.18** with a fake model and Gmail: no permission = blocked, no file = blocked, both right = sent.
 
 ## Measured facts worth knowing
 - 24 Nov rounds: 19 messages sent, 0 replies by then; 10 Hunter-checked addresses all delivered; 2 of 10 unchecked guesses bounced
@@ -62,7 +74,7 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
   email, no city). Apollo free plan: people search API refused ("not included in your Free plan").
 
 ## Open items (in order)
-1. **Confirm the 0.2.65 upload** on claude.ai and that `/jobsor:update` ran. Then read the first few pitches of the first live round: code
+1. **Confirm the 0.2.66 upload** on claude.ai and that `/jobsor:update` ran. Then read the first few pitches of the first live round: code
    cannot tell whether a sentence changes the meaning of a confirmed fact.
 2. **Check the next real rounds** in the tracker's debug tabs:
    - each job sent a new message has a `jobsor.py people` row ending Done (0.2.44);
@@ -72,12 +84,9 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
 4. **Known gaps from the 24 Nov review, not fixed:** the stop hook counts any Firecrawl call as "post search" (the X search was
    skipped once); a Hirist alert mail waited 5 hours; one score was not run through the script; Hunter credits were spent on a job
    under Match 50.
-5. **Found in the 30 Dec audit, not fixed (the owner picked six of the list):** company names or job ids that trip the message check ("Great Learning",
-   "100ms", "P123"); two overlapping rounds can send twice; managers in operations, legal, investment, research, consulting and documentation are
-   refused by `fit.py`; a size text with a year ("11-50, founded 2014") is read as 2014 people; the stop hook complains about a round that only wrote to
-   a person named in a reply, and does not check people per job; one reply stops every job at a large MNC; no rule against instructions hidden in mails
-   or pages; non-Latin letters become "?" in the resume PDF; the send guard also checks the user's own mail and lets mail through when the check breaks;
-   the LinkedIn guard needs "gtm" in the connector's name; late replies after "No response"; existing LinkedIn connections are not looked up.
+5. **Known limits after the stress test:** the permission trusts the tracker rows the AI copies; it is tied to the address, not the text; an invented claim
+   without a number is not caught by code; one reply stops every job at a large MNC; the LinkedIn guard needs "gtm" in the connector's name; late
+   replies after "No response"; existing LinkedIn connections are not looked up.
 6. **Ideas discussed, not approved to build:**
    - Free phone numbers: numbers published in hiring posts and Hunter's free `phone_number`, in two new People columns, listed in the
      report for the user to check in Truecaller/GPay by hand. Never automate Truecaller or GPay. Owner said "leave this" for now.

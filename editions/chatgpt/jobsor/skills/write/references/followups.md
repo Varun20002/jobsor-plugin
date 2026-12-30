@@ -4,9 +4,10 @@ From the JOBSOR website (MASTER Journey 7, `lib/engine.ts`, `lib/outreach-channe
 
 - **When (owner, 6 Dec 2026):** follow-up 1 the day after the first message, follow-up 2 the day after that, nothing on day 3, follow-up 3
   on day 4. Example: first message day 0, follow-ups on day 1, day 2 and day 4. At most 3 follow-ups by email, each only if there is no
-  reply from anyone at the company, and sent only between 9 AM and 12 midnight in the recipient's time (India time for India). Weekends
+  reply from anyone at the company, and sent only between 9 AM and 12 midnight India time. Weekends
   count: there is no weekday-only rule.
-- **Next follow-up** is set when a message is sent:
+- **Next follow-up** is set when a message is sent, and the date on that person's earlier row for this job is cleared in the same write (only the
+  newest row carries a date):
 
   | Sent | Next follow-up |
   |---|---|

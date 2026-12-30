@@ -45,7 +45,7 @@ For an Intern or Entry user, add "entry level" (Intern: "internship") to the Api
    - **X posts:** one `firecrawl_search` per run with `includeDomains: ["x.com"]`, `tbs: "qdr:w"`, `sources: ["web"]`, `limit: 10` and the
      query `hiring ("<role 1>" OR "<role 2>" OR "<role 3>") <city>` (about 2 credits). Keep only posts from the last 3 days. Never use Exa
      for X: it cannot limit results to x.com or to recent dates.
-   - **Exa** only as a backup when the LinkedIn post search fails: one search for recent LinkedIn hiring posts for the role and city;
+   - **Exa** only as a backup when the LinkedIn post search fails (an error or out of credits; no results is not a failure): one search for recent LinkedIn hiring posts for the role and city;
      keep only posts from the last 3 days.
    - **Keep a post only if** it is really offering a job (it says "we're hiring", "we are looking for", "apply", "DM me", "share your
      resume", "referrals open"), names the company, fits the user's field (the gate in `references/job-rules.md`), and is no older than 48 hours. LinkedIn's search is

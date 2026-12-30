@@ -3,9 +3,11 @@
 No network, no real LinkedIn: fake tool calls on stdin, a temporary data folder, JOBSOR_TEST_HOUR for the clock."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -176,4 +178,75 @@ eq(c, 0)
 r = subprocess.run(["bash", GUARD], input="not json", capture_output=True, text=True,
                    env=dict(os.environ, CLAUDE_PLUGIN_ROOT=ROOT, CLAUDE_PLUGIN_DATA=D4, JOBSOR_TEST_HOUR="13"))
 eq(r.returncode, 0)
+
+# ---- 0.2.66: InMail in any spelling, bulk and group sends, one recipient, locked counts, fail closed ----
+D5 = tempfile.mkdtemp()
+for name in ("sendInMail", "sendInMailMessage", "send_in_mail_message", "invite_to_event", "broadcast_message", "bulk_send_message",
+             "send_group_message", "send_bulk_connection_requests"):
+    eq(guard(call(name, "Hi", token="t"), D5, "12")[0], 2, name)
+
+
+def args(name, extra, token="t"):
+    d = call(name, OK_MSG, token=token)
+    d["tool_input"]["arguments"].update(extra)
+    return d
+
+
+for extra in ({"message_type": "INMAIL"}, {"inmail": True}, {"api": "x", "type": "in_mail"}, {"recipients": ["a", "b"]},
+              {"attendees_ids": ["a", "b"]}, {"to": "a, b"}, {"profile_urls": ["x", "y"]}):
+    eq(guard(args("send_message", extra), D5, "12")[0], 2, extra)
+eq(guard(args("send_message", {"inmail": False, "recipients": ["a"]}), D5, "12")[0], 0, "one recipient, inmail false")
+eq(logs(D5), {"msg": 1})
+for key in ("message_text", "msg", "messageBody"):
+    eq(guard(call("send_message", "Hi {first_name}", key=key), D5, "12")[0], 2, key)
+    eq(guard(call("send_message", "a" * 900, key=key), D5, "12")[0], 2, key)
+eq(guard(call("search_people", token="tok"), D5, "12")[0], 2, "a confirm under a read's name")
+eq(guard({"tool_name": "mcp__gtm__call_tool", "tool_input": {"toolName": "send_message", "arguments": {}}}, D5, "3")[0], 2, "toolName")
+# other connectors' call_tool is left alone, at any hour; a uuid connector is judged by what is in the call
+other = {"tool_name": "mcp__abc__call_tool", "tool_input": {"name": "send_sms", "arguments": {"text": "hi"}}}
+eq(guard(other, D5, "3")[0], 0, "not LinkedIn")
+eq(guard({"tool_name": "mcp__abc__call_tool", "tool_input": {"name": "linkedin.messaging.send_message", "arguments": {}}}, D5, "3")[0], 2)
+eq(guard(dict(other, transcript_path="/x/linkedin/t.jsonl", cwd="/x/linkedin"), D5, "3")[0], 0, "folder names do not count")
+# 30 parallel confirms at cap - 1: one passes
+for name, kind, cap in (("send_connection_request", "req", 5), ("send_message", "msg", 10)):
+    D6 = tempfile.mkdtemp()
+    for i in range(cap - 1):
+        guard(call(name, "Hi Ravi", token="a%d" % i), D6, "11")
+    with ThreadPoolExecutor(30) as ex:
+        codes = list(ex.map(lambda i: guard(call(name, "Hi Ravi", token="b%d" % i), D6, "11")[0], range(30)))
+    eq((codes.count(0), logs(D6)[kind]), (1, cap), "race " + name)
+# broken or missing checks: reads pass, everything else is refused
+D7 = tempfile.mkdtemp()
+NOPY = os.path.join(D7, "nopy")
+os.makedirs(NOPY)
+for tool in ("bash", "cat", "date", "mkdir", "wc", "tr", "find", "grep", "sed", "cut"):
+    os.symlink(shutil.which(tool), os.path.join(NOPY, tool))
+
+
+def broken_copy(path):
+    d = os.path.join(tempfile.mkdtemp(), "p")
+    shutil.copytree(ROOT, d, ignore=shutil.ignore_patterns("__pycache__"))
+    with open(os.path.join(d, path), "a") as f:
+        f.write("\n(((\n")
+    return d
+
+
+def broken(data, root=ROOT, path=None, hour="12"):
+    env = dict(os.environ, CLAUDE_PLUGIN_ROOT=root, CLAUDE_PLUGIN_DATA=D7, JOBSOR_TEST_HOUR=hour)
+    if path:
+        env["PATH"] = path
+    return subprocess.run(["bash", GUARD], input=json.dumps(data), capture_output=True, text=True, env=env).returncode
+
+
+for how in ({"path": NOPY}, {"root": broken_copy("scripts/linkedin_action.py")}, {"root": "/nonexistent"}):
+    for name in ("send_message", "send_inmail", "create_post", "react_to_post", "withdraw_and_send", "update_profile"):
+        eq(broken(call(name, "Hi"), **how), 2, (how, name))
+    for name in ("get_conversations", "linkedin.messaging.list_chats", "search_people"):
+        eq(broken(call(name), **how), 0, (how, name))
+    eq(broken(call("search_people", token="t"), **how), 2, how)
+    eq(broken(other, **how), 0, how)
+for part in ("skills/send/scripts/check_message.py", "skills/round/scripts/jobsor.py"):
+    root = broken_copy(part)
+    eq(broken(call("send_message", "Hi {first_name}", token="t"), root=root), 2, part)
+    eq(broken(call("get_conversations"), root=root), 0, part)
 print("ok %d tests" % N)

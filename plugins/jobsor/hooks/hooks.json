@@ -2,7 +2,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "^mcp__.*__(send_message|send_email|send_draft|reply|forward)$",
+        "matcher": "^mcp__.*__(?:[Gg][Mm][Aa][Ii][Ll][_-])?(?:[Ss][Ee][Nn][Dd][_-][Mm][Ee][Ss][Ss][Aa][Gg][Ee][Ss]?|[Ss][Ee][Nn][Dd][_-][Ee][Mm][Aa][Ii][Ll][Ss]?|[Ss][Ee][Nn][Dd][_-][Dd][Rr][Aa][Ff][Tt][Ss]?|[Ss][Ee][Nn][Dd][_-][Ee][Mm][Aa][Ii][Ll][_-][Dd][Rr][Aa][Ff][Tt]|[Ss][Ee][Nn][Dd][_-][Gg][Mm][Aa][Ii][Ll][_-][Mm][Ee][Ss][Ss][Aa][Gg][Ee]|[Rr][Ee][Pp][Ll][Yy]|[Rr][Ee][Pp][Ll][Yy][_-][Aa][Ll][Ll]|[Rr][Ee][Pp][Ll][Yy][_-][Tt][Oo][_-].*|[Ff][Oo][Rr][Ww][Aa][Rr][Dd]|[Ff][Oo][Rr][Ww][Aa][Rr][Dd][_-].*|[Bb][Aa][Tt][Cc][Hh][_-][Ss][Ee][Nn][Dd]|[Ss][Cc][Hh][Ee][Dd][Uu][Ll][Ee][_-][Ss][Ee][Nn][Dd]|[Cc][Rr][Ee][Aa][Tt][Ee][_-][Aa][Nn][Dd][_-][Ss][Ee][Nn][Dd])$",
         "hooks": [
           {
             "type": "command",
@@ -11,7 +11,7 @@
         ]
       },
       {
-        "matcher": "^mcp__.*gtm.*__call_tool$",
+        "matcher": "^mcp__.*__call_tool$",
         "hooks": [
           {
             "type": "command",

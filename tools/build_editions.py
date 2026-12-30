@@ -70,6 +70,11 @@ Newest last. **Step** means the update skill runs it with the user; **Note** mea
 
 ## 0.2.65
 - Note: the first version for this app.
+
+## 0.2.66
+- Note: before every email, code checks the tracker's facts and gives a permission for that one mail (no second copy, no early follow-up, nothing to a
+  company that replied or is on your never-contact list). If the check cannot run, the mail stays a draft.
+- Note: every resume line must come from your own resume. Hidden instructions inside mails and pages are not followed.
 """
 MCP = {"exa": "https://mcp.exa.ai/mcp", "firecrawl": "https://mcp.firecrawl.dev/v2/mcp-search",
        "apify": "https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper",

@@ -8,6 +8,7 @@ Usage: python3 -I fit.py --job "<job title>" --size <employees|mnc|unknown> --co
 Prints one JSON object: {"job_function", "people": [{"title", "function", "fit", "ok", "why", "level"}], "fallback_order"}.
 Exit 0 = every person ok, 3 = at least one is not ok, 2 = bad input.
 --posted-job N means person number N (0-based) posted the job. --fallback means the same-function search is exhausted.
+--size is a plain number, a band like 11-50 (or 10,001+), mnc or unknown; anything else is an error (exit 2), never a guess.
 A company of 51 people and up (and every MNC, and unknown) never leaves the job's function and its neighbours.
 A job title whose function is unknown still matches a person whose title says the same work ("Supply Chain Planner").
 --contact likely: a likely manager, used only when no hiring manager is confirmed. Never confirmed: same function, a level above the
@@ -29,8 +30,15 @@ from datetime import date, datetime
 
 # ---- The one table to edit. Checked in this order, the first hit wins. ----
 FUNCTIONS = [
-    ("hr", ["recruiter", "recruiting", "recruitment", "talent acquisition", "talent advisor", "talent partner", "hr",
-            "human resources", "people operations", "people partner", "hrbp"]),
+    # "Hiring Manager" is a relation, not a function, and "Talent" alone may be a company's name: only these phrases.
+    ("hr", ["recruiter", "recruiting", "recruitment", "talent acquisition", "talent advisor", "talent partner", "talent lead",
+            "talent manager", "talent specialist", "talent operations", "head of talent", "vp talent", "director of talent",
+            "chief talent", "ta specialist", "ta lead", "ta manager", "ta partner", "ta executive", "sourcer", "campus hiring",
+            "hiring specialist", "hiring lead", "hiring partner", "hiring coordinator", "hiring executive", "staffing specialist",
+            "staffing manager", "staffing lead", "staffing consultant", "staffing coordinator", "staffing executive",
+            "human capital", "hr", "human resources", "people operations", "people ops", "people partner", "hrbp",
+            "head of people", "vp people", "director of people", "people officer", "people & culture", "people and culture",
+            "people & talent", "people and talent", "people lead", "people manager", "मानव संसाधन"]),
     ("content", ["research analyst", "technical research analyst", "content", "trainer", "instructor", "teaching", "curriculum",
                  "academic", "faculty", "mentor"]),
     ("solutions", ["forward deployed", "forward-deployed", "deployed engineer", "solutions engineer", "solution engineer",
@@ -77,9 +85,18 @@ def has(title, words):
     return False
 
 
+KEEP_HYPHEN = ("co-founder", "forward-deployed", "full-stack", "front-end", "back-end", "go-to-market", "pre-sales")
+
+
 def norm(title):
-    """Lower case, one space, and "vice president" written as "vp" (so that "president" never matches it)."""
-    t = re.sub(r"\s+", " ", str(title or "").lower().replace("’", "'")).strip()
+    """Lower case, one space, hyphens as spaces except in the words above ("SDE-2" reads as "SDE 2"), "H.R." as "hr", and
+    "vice president" written as "vp" (so that "president" never matches it)."""
+    t = str(title or "").lower().replace("’", "'")
+    t = re.sub(r"\bh\.\s?r\b\.?", "hr", t)
+    for w in KEEP_HYPHEN:
+        t = t.replace(w, w.replace("-", "\0"))
+    t = re.sub(r"[-‐‑]", " ", t).replace("\0", "-")
+    t = re.sub(r"\s+", " ", t).strip()
     return re.sub(r"\bvice[ -]president\b", "vp", t)
 
 
@@ -105,13 +122,22 @@ def fallback_order(job_fn):
     return [f for f in order if f != "hr"]
 
 
+NUMBER = r"(?:\d{1,3}(?:,\d{2,3})+|\d+)"
+SIZE_RE = NUMBER + r"(?:\+|\s*[-–]\s*" + NUMBER + r")?"  # "40", "11-50", "10,001+"
+SIZE_ERROR = "size must be a number, a band like 11-50, mnc or unknown"
+
+
+def valid_size(size):
+    s = str("" if size is None else size).strip().lower()
+    return s in ("", "unknown", "mnc") or re.fullmatch(SIZE_RE, s) is not None
+
+
 def parse_size(size):
-    """A number of people (top of a band), or None for mnc and unknown."""
-    s = str(size or "").strip().lower()
-    if s in ("", "unknown", "mnc"):
+    """A number of people (top of a band), or None for mnc, unknown and anything valid_size refuses (never a guess)."""
+    s = str("" if size is None else size).strip().lower()
+    if s in ("", "unknown", "mnc") or not valid_size(s):
         return None
-    nums = [int(x) for x in re.findall(r"\d+", s.replace(",", ""))]
-    return max(nums) if nums else None
+    return max(int(x) for x in re.findall(r"\d+", s.replace(",", "")))
 
 
 SENIORITY_WORDS = {"intern", "trainee", "junior", "jr", "associate", "assistant", "senior", "sr", "lead", "principal", "staff",
@@ -266,7 +292,7 @@ def confidence(job_title, size, contact, person_title, proof, proof_date=None, i
     pr_pts, pr_label = PROOF_POINTS[proof], PROOF_LABEL[proof]
     if proof == "profile":
         d, t = parse_date(proof_date), today or date.today()
-        if d is None or (t - d).days > 183:
+        if d is None or not 0 <= (t - d).days <= 183:
             pr_pts, pr_label = PROOF_OLD, "profile shows company, older than 6 months"
     if contact == "pitch":
         who = 15 if (posted_job or senior == "head") else 10 if senior in ("senior", "manager") else 0
@@ -298,9 +324,8 @@ def main_confidence(argv):
         a = p.parse_args(argv)
     except SystemExit:
         return 2
-    s = str(a.size).strip().lower()
-    if s not in ("mnc", "unknown") and parse_size(s) is None:
-        print(json.dumps({"error": "--size must be a number, mnc or unknown"}))
+    if not valid_size(a.size):
+        print(json.dumps({"error": "--" + SIZE_ERROR}))
         return 2
     for name in ("proof_date", "today"):
         v = getattr(a, name)
@@ -327,9 +352,8 @@ def main():
         a = p.parse_args()
     except SystemExit:
         return 2
-    s = str(a.size).strip().lower()
-    if s not in ("mnc", "unknown") and parse_size(s) is None:
-        print(json.dumps({"error": "--size must be a number, mnc or unknown"}))
+    if not valid_size(a.size):
+        print(json.dumps({"error": "--" + SIZE_ERROR}))
         return 2
     if any(i < 0 or i >= len(a.person) for i in a.posted_job):
         print(json.dumps({"error": "--posted-job must be the 0-based number of a --person"}))

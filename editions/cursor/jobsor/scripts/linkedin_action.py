@@ -3,10 +3,12 @@
 
 Reads a PreToolUse tool call's JSON on stdin and prints one line: KIND<TAB>CONFIRM<TAB>WHY
 KIND: read (lets through) | withdraw (allowed, not counted) | connect | message (a send: the guard counts and checks it) |
-      forbidden (InMail, post, comment, reaction, endorsement, follow ...: JOBSOR never does these) |
+      forbidden (InMail, bulk, group or event sends, more than one recipient, post, comment, reaction, endorsement, follow ...: JOBSOR never does these) |
       unknown-send (a write the guard does not know) | unclassified-confirm (a confirm whose action cannot be told).
 CONFIRM: yes when the call carries a commit_token (the confirm step of a preview-then-confirm send), else no.
-The action is judged from its name only (never from message text), by words: get, list, search ... are reads.
+The action is judged from its name (never from message text), by words: get, list, search ... are reads. A send is also refused when a
+field asks for InMail or names more than one person.
+With --texts it prints instead one JSON line per message text in the call, in the shape check_message.py --hook reads.
 """
 import json
 import re
@@ -23,6 +25,10 @@ CONNECT = {"invite", "invitation", "invitations", "connect"}
 CONNECT_WEAK = {"connection", "connections", "request", "requests", "network"}
 MESSAGE = {"message", "messages", "dm", "chat", "messaging", "conversation", "conversations", "reply", "respond", "followup"}
 WITHDRAW = {"withdraw", "cancel", "revoke", "rescind"}
+BULK = {"bulk", "broadcast", "group", "groups", "event", "events", "mass", "batch", "campaign", "sequence"}
+TO_KEYS = {"to", "profiles", "profileurls", "profileids", "publicids", "usernames", "urls", "linkedinurls", "userids", "memberids",
+           "providerids", "people", "users"}
+TEXT_KEYS = ("message", "msg", "note", "text", "body", "content")
 DESTRUCTIVE = {"delete", "remove", "update", "edit", "set", "archive", "mute", "mark", "block", "report", "upload", "write", "add"}
 
 
@@ -52,14 +58,39 @@ def has_key(node, key):
     return False
 
 
+def pairs(node):
+    """Every (key, value) in the call, the key lower-case without _ and -."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            yield re.sub(r"[_-]", "", str(k).lower()), v
+            yield from pairs(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from pairs(v)
+
+
+def field_problem(ti):
+    for k, v in pairs(ti):
+        if "inmail" in k and v and str(v).strip().lower() not in ("false", "no", "0"):
+            return "InMail"
+        if (k.endswith("type") or k in ("kind", "channel", "via", "mode")) and isinstance(v, str) and "inmail" in re.sub(r"[_ -]", "", v.lower()):
+            return "InMail"
+        if k in TO_KEYS or "recipient" in k or "attendee" in k:
+            many = v if isinstance(v, list) else [x for x in str(v).split(",") if x.strip()] if isinstance(v, str) else []
+            if len(many) > 1:
+                return "more than one recipient in one call"
+    return ""
+
+
 def action_name(ti):
     if not isinstance(ti, dict):
         return ""
     looks = lambda v: isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9_.:/\-]+", v.strip() or " ") is not None
-    cands = [ti.get(k) for k in ("name", "tool", "tool_name", "action")]
+    keys = ("name", "tool", "tool_name", "action", "toolName", "actionName", "action_name")
+    cands = [ti.get(k) for k in keys]
     args = ti.get("arguments")
     if isinstance(args, dict):
-        cands += [args.get(k) for k in ("name", "tool", "tool_name", "action")]
+        cands += [args.get(k) for k in keys]
     for c in cands:
         if looks(c):
             return c.strip()
@@ -76,8 +107,10 @@ def classify(name, confirm=False):
         return "withdraw", "withdraws a request: allowed, not counted"
     if (t[0] in READ and not ts & ACTIVE_SEND) or (ts & READ and not ts & STRICT):
         return "read", "a read"
-    if "inmail" in ts:
+    if any(x.startswith(("inmail", "sendinmail")) for x in t) or any(a == "in" and b == "mail" for a, b in zip(t, t[1:])):
         return "forbidden", "InMail"
+    if ts & BULK:
+        return "forbidden", "bulk, group and event sends (%s)" % sorted(ts & BULK)[0]
     hit = ts & FORBIDDEN
     if hit:
         return "forbidden", "JOBSOR does not use this action (%s)" % sorted(hit)[0]
@@ -107,7 +140,19 @@ def main():
     ti = d.get("tool_input") if isinstance(d, dict) else {}
     confirm = has_key(ti, "commit_token")
     name = action_name(ti)
+    if "--texts" in sys.argv[1:]:
+        texts = [v for k, v in pairs(ti) if isinstance(v, str) and v.strip() and any(x in k for x in TEXT_KEYS)
+                 and not k.endswith(("type", "id", "ids"))]
+        for text in dict.fromkeys(texts):
+            print(json.dumps({"tool_name": d.get("tool_name", ""), "tool_input": {"message": text}}))
+        if not texts:
+            print(json.dumps(d))
+        return 0
     kind, why = classify(name, confirm)
+    if confirm and kind == "read":
+        kind, why = "unclassified-confirm", "a confirm under a read's name"
+    if kind in ("connect", "message") and field_problem(ti):
+        kind, why = "forbidden", field_problem(ti)
     print("%s\t%s\t%s" % (kind, "yes" if confirm else "no", why or "-"))
     return 0
 

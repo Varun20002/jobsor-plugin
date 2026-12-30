@@ -137,3 +137,16 @@ Newest last. Each line: the decision, the date, the reason. Add to it when the o
 - **Left out:** Gemini CLI (closed to personal plans, replaced by Antigravity), Meta Muse and Instinct (a user cannot add their own skill or connector),
   Factory Droid (a coding tool with no Gmail). **Possible next:** Hermes Agent (it can block a send; same kind of user as OpenClaw).
 - **Short README, one folder per app** (owner): the main README has one table of apps; each app's steps are in `editions/<app>/README.md`, next to its plugin.
+
+## 30 Dec 2026 (owner: "stress test it and fix where it breaks"): 0.2.66
+- **The AI proposes, code decides.** One permission per email (`jobsor.py can-send`), asked right before the send and used once; the send hook refuses a
+  JOBSOR email without it. Reason: in the attack test the old hook let through the same mail twice, mail after a reply, mail to the never-contact list,
+  mail in drafts mode and a fourth follow-up. In full rounds the AI itself followed these rules, but nothing would have stopped it if it slipped.
+- **When the check cannot run, the mail stays a draft** (before: it went out).
+- **Counts are taken under a lock.** Reason: 40 sends at the same moment passed the daily limit (115 of 100).
+- **No clear answer from Gmail: look in Sent, retry once at most, then leave a draft.** Never send again blindly.
+- **The user's own mail is not judged** when the session never used JOBSOR and the mail is not a job mail.
+- **When the daily cap is close:** thank-yous and address asks, then follow-ups, then waiting drafts (oldest first), then new messages.
+- **A follow-up is sent even when the email checker is offline**: that address already received mail. First messages still wait as drafts.
+- **Resume lines must be in the user's resume** (`source`); the PDF script refuses others.
+- **Permissions and counts keep hashes only**, never an address or text.

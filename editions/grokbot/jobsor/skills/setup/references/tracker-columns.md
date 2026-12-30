@@ -13,9 +13,9 @@ the sheet changed, read again and retry once.
 | Company | |
 | Role | |
 | Location | |
-| Job link | The job's own page (LinkedIn links reduced to linkedin.com/jobs/view/<id>) |
+| Job link | The job's own page: the company's own careers page when it has the job, else where it was found (LinkedIn links reduced to linkedin.com/jobs/view/<id>) |
 | Apply link | A form or apply page, if different |
-| Posted | Date, then how it is known: "page date", "Naukri job id", "alert date, not checked", "post date" |
+| Posted | Date as 2026-12-09, then how it is known: "page date", "Naukri job id", "alert date, not checked", "post date" |
 | Size | Startup, MNC, Agency, Unknown (with the reason: "about 120 people (LinkedIn page)", "Workday careers page") |
 | Match | Match N / 100 |
 | Must-haves | "Met: SQL, Figma. Missing: Tableau" |
@@ -36,8 +36,8 @@ the sheet changed, read again and retry once.
 | LinkedIn | Profile link, if found |
 | Proof | Why we know they work there now: "Posted about this job on 10 Nov", "Headline: PM at Acme", "On acme.com/team", "Named by P004 in a reply" |
 | Email | |
-| Email label | published, checked, checked (accept-all), guessed (not checked) |
-| Confidence | Hiring manager, Founder and Peer only: the score from `fit.py confidence`, then the reasons: "85: same function, profile shows company, India". Blank for Recruiter, Referrer, Likely manager and Company inbox |
+| Email label | published, checked, checked (accept-all), guessed (not checked), guessed (checker offline) |
+| Confidence | Hiring manager, Founder and Peer only: the score from `fit.py confidence`, then the reasons: "85: same function, profile shows company, India". Blank for someone a reply named, Recruiter, Referrer, Likely manager and Company inbox |
 | Channel | Email, LinkedIn, or LinkedIn tomorrow (from `jobsor.py channel`). One channel per person at a time |
 | Status | To contact, Draft made, Request sent, Connected, Not accepted, Contacted, Replied, Bounced, Do not contact, Stopped (company replied), Waiting for address, No address given, Address invalid, Skipped (other function) |
 | Notes | |
@@ -55,7 +55,7 @@ the sheet changed, read again and retry once.
 | Status | Draft ready, Sent, Bounced, Replied, Cancelled, Stopped (company replied); a connection request row also: Accepted, Not withdrawn |
 | Created | |
 | Sent | Date and time sent (by JOBSOR or seen in Gmail's Sent) |
-| Gmail id | Draft id or thread id (for a LinkedIn row: the LinkedIn thread or invitation id from gtm-api) |
+| Gmail id | Draft id while it is a draft, the thread id once sent (for a LinkedIn row: the LinkedIn thread or invitation id from gtm-api) |
 | Next follow-up | Date, or blank when none is due |
 | Facts used | The confirmed fact lines this message used, word for word, separated by ' | '; the next follow-up must use another one |
 

@@ -256,4 +256,25 @@ ok("Associate Product Manager", 400, "pitch", "CPO")
 ok("Data Analyst", 400, "likely", "Head of Data")
 ok("Financial Analyst", 800, "likely", "Finance Manager")
 ok("Accountant", 300, "likely", "Finance Manager")
+# every spelling of HR is HR, for peers too at a tiny company
+for person in ("HR-Manager", "HR-Business Partner", "H.R. Manager", "Head of People", "Chief People Officer", "People & Culture Lead",
+               "People Ops", "People Partner", "TA Specialist", "Talent Lead", "Talent Partner", "Talent Acquisition-Specialist",
+               "Technical Sourcer", "Campus Hiring Lead", "Human Capital Manager", "Staffing Specialist", "Hiring Specialist"):
+    eq(fit.classify(person), "hr", person)
+    ok("Backend Engineer", 12, "peer", person, fallback=True, want=False)
+# not HR: real roles, "hiring manager" is a relation, "Talent" in a company's name
+for person, fn in [("Head of Product", "product"), ("People Analytics Engineer", "ai_data"), ("Engineering Hiring Manager", "engineering"),
+                   ("Software Engineer, Talent500", "engineering"), ("Backend Engineer at Talent Labs", "engineering"),
+                   ("SDE-2", "engineering"), ("SDE-II", "engineering"), ("SWE-1", "engineering"), ("ML-Engineer", "ai_data"),
+                   ("QA-Lead", "engineering"), ("Co-Founder", "leadership"), ("Forward-Deployed Engineer", "solutions"),
+                   ("Full-Stack Developer", "engineering"), ("Front-End Engineer", "engineering"), ("Back-end Developer", "engineering")]:
+    eq(fit.classify(person), fn, person)
+ok("SDE-2", 400, "peer", "Software Engineer")
+eq(fit.level("QA-Lead"), 4)
+for size in ("40", "11-50", "11 - 50", "1,000", "10,001+", "mnc", "unknown", ""):
+    eq(fit.valid_size(size), True, size)
+for size in ("5k", "10K+", "1.2 lakh", "1.5k", "about 40", "1-10 employees", "-5"):
+    eq((fit.valid_size(size), fit.parse_size(size)), (False, None), size)
+    eq(run(["--job", "Backend Engineer", "--size", size, "--contact", "peer", "--person", "Engineer"])[0], 2, size)
+eq(fit.confidence("Data Analyst", 40, "peer", "Data Analyst", "profile", "2030-01-01", today=fit.parse_date("2026-12-30"))["parts"]["proof"], 10)
 print(f"ok {N} tests")

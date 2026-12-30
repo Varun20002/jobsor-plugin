@@ -14,7 +14,8 @@ bolds those lines for this job. It never writes a new line, never rewords one, a
 - The round makes it for every job that goes on to messages (Match 50 or more, a pasted link, or a job the user chose), right after the
   first message is written and before send. It runs on the hourly schedule with no one watching; it never waits for the user.
 - The user can ask for it on any job ("tailor my resume for J004").
-- **Locked once used:** when a message with this job's resume was sent, never make it again for that job (the company already has it).
+- **Locked once used:** when a message with this job's resume was sent, never make it again for that job (the company already has it):
+  attach that same file. If only the original resume went there (the job has no tailored one yet), make one for the next person.
   Follow-ups are replies in the same thread and do not attach it again.
 
 ## Steps
@@ -34,15 +35,16 @@ bolds those lines for this job. It never writes a new line, never rewords one, a
      `**...**` in the JSON.
 3. **Build** `resume.json` in this shape and run:
    `python3 -I <this skill's folder>/scripts/resume_pdf.py resume.json "<out folder>/<Name>_Resume_<Company>.pdf"`
-   Shape: `{"name": "Asha Rao", "contact": [{"text": "+91 98xxxxxx"}, {"text": "asha@x.com", "url": "mailto:asha@x.com"}, {"text": "GitHub", "url": "https://github.com/x"}], "sections": [{"heading": "Experience", "entries": [{"title": "Product Intern", "right": "Jan 2026 - Jun 2026", "sub": "Acme", "sub_right": "Bengaluru", "link": {"text": "Demo", "url": "https://..."}, "text": "optional plain paragraph", "bullets": ["Built the onboarding checklist; activation went from **31% to 44%**"]}]}]}`
+   Shape: `{"source": "<the profile's whole Resume source section, copied as it is>", "profile": "<the profile's About me and Links>", "name": "Asha Rao", "contact": [{"text": "+91 98xxxxxx"}, {"text": "asha@x.com", "url": "mailto:asha@x.com"}, {"text": "GitHub", "url": "https://github.com/x"}], "sections": [{"heading": "Experience", "entries": [{"title": "Product Intern", "right": "Jan 2026 - Jun 2026", "sub": "Acme", "sub_right": "Bengaluru", "link": {"text": "Demo", "url": "https://..."}, "text": "optional plain paragraph", "bullets": ["Built the onboarding checklist; activation went from **31% to 44%**"]}]}]}`
    `contact` is a list of `{text, url?}`; every section has `heading` and `entries`; an entry has `title`, `right`, `sub`, `sub_right`, `link`, `text`,
-   `bullets` (all but `title` optional). `**text**` is bold. The rupee sign becomes "Rs.". Exit codes: 0 ok, 3 too long by N lines, 2 bad input.
+   `bullets` (all but `title` optional). `**text**` is bold. The rupee sign becomes "Rs.". Exit codes: 0 ok, 3 too long by N lines, 4 lines that are not in the source (it prints them), 2 bad input (also an emoji or a letter the PDF cannot print: leave that character out only in the name's own English spelling from the profile, else attach the original resume).
    **Never open or read the script; only run it.**
    The script is plain Python with nothing to install, so it runs on any computer with Python 3. The out folder is
    `JOBSOR/resumes/` when the files are on the laptop, else any working folder of this run (the PDF is attached in the same run).
    - "ok": done. "too long by N lines": drop the least relevant line (the last bullet of the weakest project first, then the last
      Experience bullet that names nothing from the job) and run again. Never shrink Education or the Summary.
-4. **Check before saving:** every line in the JSON, with `**` removed, is a line of the Resume source, word for word. Nothing else. If a
+   - "not in the source": put back the user's own line, word for word, and run again. Never change `source` to make a line pass.
+4. **Check before saving (the script checks it too):** every line in the JSON, with `**` removed, is a line of the Resume source, word for word. Nothing else. If a
    check fails, fix it; if it cannot pass, build the **untailored** resume instead (every Resume source line in its own order, no bold).
 5. **Save** in the job's **Resume** column: the PDF's full path when on the laptop, else "Tailored <date>: <projects kept>, <what moved
    first>". Hand the file to send in the same run. Delete `resume.json`.

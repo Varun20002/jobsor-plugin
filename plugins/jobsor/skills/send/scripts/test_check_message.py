@@ -40,7 +40,7 @@ def run(args, stdin=None):
 
 
 def check(m):
-    path = os.path.join(os.environ.get("TMPDIR", "/tmp"), "jobsor_check_test.json")
+    path = os.path.join(os.environ.get("TMPDIR", "/tmp"), "jobsor_check_test_%d.json" % os.getpid())
     with open(path, "w") as f:
         json.dump(m, f)
     try:
@@ -453,7 +453,7 @@ ok(p(REFB.replace(ROLE, CPP).replace(PME, "I'm a product intern at Beta."), "ref
 ok(p(REFB, "referral", company=""), False, "company is required for referral")
 ok(p(REFB.replace("real favour", "big favour"), "referral"), False, "fixed text")
 ok(p(REFB.replace("completely fine.", "completely fine. Thanks a lot."), "referral"), False, "fixed text")
-ok(p(REFB.replace(PME, "I'm " + "very " * 30 + "new."), "referral"), False, "at most 90")
+ok(p(REFB.replace(PME, "I'm " + "very " * 30 + "new."), "referral"), False, "at most 100")
 
 # follow-ups
 OLD = "Following up on my previous message. Please let me know if this aligns with you."
@@ -537,4 +537,198 @@ ok(lfu(OLD, "manager", 2), True)
 ok(lfu(M3, "manager", 3), False, "no follow-up 3 on LinkedIn")
 ok(lfu(P3, "peer", 3), False, "no follow-up 3 on LinkedIn")
 ok(lfu(OLD, "likely", 1), False, "only for a hiring manager")
-print(f"ok {n} tests")
+# ---- the write skill's templates, for every persona, with many names, companies and roles (none may be refused) ----
+
+full = check
+
+
+def hooked(subject, body, key="body", **ti):
+    return run(["--hook"], json.dumps({"tool_name": "mcp__Gmail__send_message", "tool_input": dict(
+        {"to": "x@y.example", "subject": subject, key: body, "attachments": [{"content": "JVBERi0="}]}, **ti)}))
+
+
+PEOPLE = [("Priya", "Brightpay", "Product Analyst"), ("R.", "K. S. Infotech", "SDE-2"), ("Md. Faizan", "Dr. Reddy's Laboratories", "Data Analyst"),
+          ("Anne-Marie", "Larsen & Toubro (L&T)", "Product Manager, Growth"), ("Sai Kiran", "Great Learning", "Associate Product Manager (AI/ML)"),
+          ("Neha", "Impressive Labs", "Backend Engineer [Remote]"), ("Arjun", "Loved Foods", "ML-Engineer"), ("Zoë", "Nestlé", "QA-Lead"),
+          ("प्रिया", "Yes! Bank", "Business Analyst"), ("Harpreet", "Booking.com", "Full-Stack Developer"),
+          ("Lakshmi", "Awesome Enterprise", "Customer Success Associate"), ("Venkatesh", "3M", "Forward-Deployed Engineer")]
+MINE = "I'm a product intern at Beta, where I took activation from 31% to 44%."
+BULLETS = ("- At Beta, I found that half of new users stopped at the address step.\n- " + F3)
+TEMPLATES = {
+    "pitch": "I saw your post about the {role} role at {company}: {link}\n\nYou wrote that most users quit at the PAN step. At Beta, I "
+             "found that half of new users stopped at the address step. Cutting it to one field took activation from 31% to 44%.\n\n"
+             "I'd start with the PAN step: finding where users stop.\n\nMy resume is attached. " + ASK,
+    "likely": "I'd like to apply for the {role} role at {company}: {link}\n\nThe job post says most users quit at the PAN step. At Beta, "
+              "I found that half of new users stopped at the address step. " + F3 + "\n\nMy resume is attached. "
+              "Could we grab 15 minutes to discuss the role, or could you point me to the right person?",
+    "recruiter": "I'd like to apply for the {role} role at {company} (JR-4821): {link}\n\nWhy I think I fit:\n" + BULLETS +
+                 "\n\nTo be upfront, I have about 1 year of experience, below the 2 listed; " + F3 +
+                 "\n\nMy resume is attached. Would you be open to a quick chat about this role?",
+    "peer": "I saw {company} is hiring for a {role}: {link}\n" + MINE + "\n" + PEER_Q + " My resume is attached in case it helps.",
+    "referral": "I'd like to apply for the {role} role at {company} (JR-4821): {link}\n" + MINE + "\n"
+                "Would you be open to referring me for this role, or sharing this with the hiring team? I know a referral is a real "
+                "favour, so I'll keep it simple. If the job link and my attached resume give you enough to go on, that's all I need. "
+                "And if you can't do it right now, that's completely fine.",
+}
+TITLES = {"pitch": "Head of Product", "likely": "Head of Product", "recruiter": "Talent Acquisition Lead"}
+goods = []
+
+
+def make(typ, first, company, role, body, **kw):
+    subject = {"peer": f"Quick question about the {role} role"}.get(typ, f"{role} at {company} – Asha Rao")
+    d = p("Hi " + first + ",\n\n" + body + PSIG, typ, first_name=first, company=company, job_title=role, subject=subject,
+          job_text=f"{role} at {company}. 2 years. Job id JR-4821.", person_title=TITLES.get(typ, "Head of Product"))
+    d.update(kw)
+    return d
+
+
+for first, company, role in PEOPLE:
+    for kind, text in TEMPLATES.items():
+        typ = "pitch" if kind == "likely" else kind
+        extra = {"likely": True, "person_title": "Head of Product"} if kind == "likely" else {}
+        if kind in ("pitch", "likely"):
+            extra["posted_job"] = kind == "pitch"
+            extra["person_title"] = "Head of " + ("Product" if "Product" in role or "Business" in role else "Engineering")
+        if kind in ("peer", "referral"):
+            extra["person_title"] = role
+        if kind == "likely" and not any(w in role for w in ("Product", "Backend", "Developer")):
+            continue
+        goods.append((kind, make(typ, first, company, role, text.format(role=role, company=company, link=LINK), **extra)))
+    for persona, no, text in (("manager", 1, FRESH), ("manager", 3, M3), ("likely", 3, L3), ("peer", 1, P1), ("peer", 2, P2), ("peer", 3, P3),
+                              ("recruiter", 1, OLD), ("referral", 1, R1), ("referral", 2, R2), ("referral", 3, R3)):
+        body = text.replace(ROLE, role).replace("Brightpay", company)
+        m = make("followup", first, company, role, body, persona=persona, followup_no=no, job_link="")
+        if body.startswith("One more"):
+            m["fact_used"] = F4
+        m["subject"] = "Re: " + m["subject"]
+        goods.append(("followup", m))
+    for body in (f"Thank you, {first}. I'll write to Meera.",
+                 f"Thank you, {first}. Could you share Meera Shah's email address so I can write to them?"):
+        goods.append(("thankyou", make("thankyou", first, company, role, body, job_link="")))
+goods.append(("reply", make("reply", "Priya", "Brightpay", ROLE, "Yes, happy to talk. I am free at [your free times, IST].", job_link="")))
+goods.append(("reply", make("reply", "Priya", "Brightpay", ROLE, "My expected CTC is [your expected CTC].", job_link="")))
+assert len(goods) >= 60
+for kind, m in goods:
+    code, out = full(m)
+    assert code == 0, (kind, m["first_name"], m["company"], out, m["body"])
+    n += 1
+    if kind not in ("reply",):
+        code, out = hooked(m["subject"], m["body"])
+        assert code == 0, ("hook", kind, m["company"], out)
+        n += 1
+# hook mode: ordinary words that must not be refused
+for text in ("I built a typed List<T> helper.", "I shipped the XXL size filter.", "I tested the Sony P100 camera.", "I flew the M100 drone.",
+             "My gist has fn() {} in it.", "I handled revenue <5 and >3 cases.", "I used arr[i] and Map<String, Integer> daily.",
+             "I reconciled outstanding invoices.", "I grew impressions on the blog.", "I wrote a to-do list app.",
+             "I saw the role at Great Learning.", "The role at Loved Co is open.", "I work near Greater Noida.", "I'd love to hear from you.",
+             "The <b>bold</b> part."):
+    code, out = hooked("Role", "Hi Ravi,\n" + text)
+    assert code == 0, (text, out)
+    n += 1
+code, out = hooked("Great Learning: Product Analyst", "Hi Ravi,\nA short note.")
+assert code == 0, out
+n += 1
+# words that are the user's own stay
+for fact, said in (("Won the Great Place to Work award at Beta.", "I won the Great Place to Work award at Beta."),
+                   ("Cleared outstanding claims for Beta.", "I cleared outstanding claims for Beta."),
+                   ("Known for excellent written communication.", "I am known for excellent written communication.")):
+    m = make("reply", "Priya", "Brightpay", ROLE, said, job_link="")
+    m["facts"] = fact
+    code, out = full(m)
+    assert code == 0, (said, out)
+    n += 1
+
+# ---- bad messages ----
+base_pitch = make("pitch", "Priya", "Brightpay", ROLE, TEMPLATES["pitch"].format(role=ROLE, company="Brightpay", link=LINK))
+bads = []
+
+
+def bad(label, extra=None, **kw):
+    m = dict(base_pitch)
+    if extra is not None:
+        m["body"] = m["body"].replace("My resume", extra + " My resume")
+    m.update(kw)
+    bads.append((label, m))
+
+
+for x in ("{name}", "{{company}}", "[Name]", "[First Name]", "[Company Name]", "[your name]", "[role]", "[job link]", "[insert result]",
+          "[X]%", "<name>", "<Company>", "<first name>", "<<first_name>>", "<add link>", "TODO", "todo: add result", "XXXX", "___", "%NAME%",
+          "$first_name", "INSERT COMPANY HERE", "(your name)", "TBD", "lorem ipsum", "FIXME", "｛name｝", "{\u200bname}"):
+    bad("placeholder " + x, f"Note {x} here.")
+for x in ("J001", "P002", "M003", "j001", "J-001", "J1000", "J\uff10\uff10\uff11"):
+    bad("id " + x, f"Ref {x}.")
+for x in ("Great post.", "This is amazing.", "Truly inspiring work.", "I was impressed by your launch.", "I love what you are building.",
+          "I really enjoyed your talk.", "Your post resonates with me.", "Congratulation on the raise.", "Congrats on the funding.",
+          "Huge fan of your work.", "Your journey is remarkable.", "Awesome product.", "What an outstanding launch.", "Kudos to you.",
+          "Fantastic growth.", "Your talk was excellent.", "I admire the team.", "As we discussed earlier.", "Priya recommended I contact you.",
+          "Ravi suggested that I reach out.", "A friend referred I contact you.", "I hope this mail finds you well.", "I hope you are doing well.",
+          "This is \u0430mazing.", "Your work is gr\u200beat.", "I am passionate about it."):
+    bad("praise " + x, x)
+bad("wrong name", first_name="Rahul")
+bad("longer link", body=base_pitch["body"].replace(LINK, LINK + "456"))
+bad("link with more path", body=base_pitch["body"].replace(LINK, LINK + "/apply"))
+bad("other link", body=base_pitch["body"].replace(LINK, "https://other.example/jobs/77"))
+bad("empty subject", subject="")
+bad("placeholder subject", subject="{role} at {company}")
+bad("praise subject", subject="Amazing role at Brightpay")
+bad("unknown type", type="newsletter")
+bad("missing type", type="")
+bad("follow-up 4", type="followup", followup_no=4)
+bad("bad size", company_size="5k")
+bad("HR-Manager", person_title="HR-Manager", posted_job=True)
+bad("Head of People", person_title="Head of People")
+assert len(bads) >= 60
+for label, m in bads:
+    code, out = full(m)
+    assert code == 3, (label, out)
+    n += 1
+code, out = full(dict(base_pitch, named_in_reply=True, body=base_pitch["body"].replace("My resume", "Meera suggested I contact you. My resume")))
+assert code == 0, out
+n += 1
+# hook mode: every body-like field, HTML and entities; no facts needed
+for key, value in (("htmlBody", "<p>Hi [Name],</p>"), ("htmlBody", "<p>Hi &lt;first name&gt;,</p>"), ("html", "<div>Hi {name}</div>"),
+                   ("text", "Hi TBD,"), ("forwardText", "Hi ___,"), ("message", "Great post."), ("htmlBody", "<ul><li>Hi J001</li></ul>"),
+                   ("html_body", "I was impr&#101;ssed."), ("body", "Ref P014."), ("body", "See [your name] below.")):
+    code, out = hooked("Role", value, key=key)
+    assert code == 3, (key, value, out)
+    n += 1
+    code, out = hooked("Role", "Hi Ravi,\nA short note.", **({key: value} if key != "body" else {"htmlBody": value}))
+    assert code == 3, ("second field", key, value, out)
+    n += 1
+code, out = hooked("Role", '<p>Hi Ravi,</p><p><a href="%s">The job</a>. My resume is attached.</p>' % LINK, key="htmlBody")
+assert code == 0, out
+n += 1
+for said in ("PFA resume.", "Please find enclosed my CV.", "PFA my CV.", "Attached is my profile."):
+    code, out = run(["--hook"], json.dumps({"tool_name": "mcp__g__send_message", "tool_input": {
+        "to": "x@y.example", "subject": "Role", "body": "Hi Ravi,\n%s %s" % (said, LINK)}}))
+    assert code == 3 and "no file is attached" in " ".join(out["problems"]), (said, out)
+    n += 1
+with open(os.path.join(TMP, "inv.jsonl"), "w") as f:
+    for e in verify('{"status": "invalid"}'):
+        f.write(json.dumps(e) + "\n")
+for field, subj in (("cc", "Role"), ("bcc", "Role"), ("cc", "Re: Role"), ("bcc", "Re: Role")):
+    code, out = run(["--hook"], json.dumps({"tool_name": "mcp__g__send_message", "transcript_path": os.path.join(TMP, "inv.jsonl"),
+                                            "tool_input": {"to": "ok@y.example", field: ["ravi.k@zesty.in"], "subject": subj, "body": CLEAN}}))
+    assert code == 3 and "invalid" in out["problems"][0], (field, out)
+    n += 1
+# no company in message.json (a pitch need not carry it): a company's name still passes, praise still fails
+for kind, m in goods:
+    if m["company"] in ("Great Learning", "Impressive Labs", "Loved Foods", "Awesome Enterprise") and m["type"] in ("pitch", "recruiter"):
+        m = dict(m)
+        del m["company"]
+        code, out = full(m)
+        assert code == 0, (kind, out)
+        n += 1
+m = dict(base_pitch, body=base_pitch["body"].replace("My resume", "Great post on this. My resume"))
+del m["company"]
+assert full(m)[0] == 3
+n += 1
+# a "?" inside a job link is not a second question; a person named in a reply may have no known title
+q = "https://in.indeed.example/viewjob?jk=77"
+m = next(dict(g) for k, g in goods if g["type"] == "recruiter")
+m["body"], m["job_link"] = m["body"].replace(m["job_link"], q), q
+assert full(m)[0] == 0, full(m)
+m = dict(base_pitch, person_title="")
+assert full(m)[0] == 3 and full(dict(m, named_in_reply=True))[0] == 0, full(dict(m, named_in_reply=True))
+n += 3
+print(f"ok {n} tests ({len(goods)} good and {len(bads)} bad template messages)")

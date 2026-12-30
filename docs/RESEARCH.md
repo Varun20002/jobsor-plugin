@@ -50,3 +50,11 @@ Findings that shaped decisions, so nobody repeats them. Newest last.
 - **Tsenta** (tsenta.com/mcp, /developers, /agents.md): one hosted MCP server (`api.tsenta.com/api/v1/mcp`), guides for ChatGPT, Claude, Cursor, Codex; also a
   Chrome extension, phone apps, iMessage, WhatsApp and a paid developer API. It fills application forms; it does not write to people.
 - **Not possible:** the Gemini app and ChatGPT on web or phone (no check before a send, no files).
+
+## Best practices used for the stress test (30 Dec 2026, pages found by web search)
+- Agents that act on the outside world: record the intent before the action, one key per action, and look up the result when it is unclear instead of
+  repeating (idempotency and "outbox" write-ups for AI agents: maxmoran23/Claude-Agent-Fleet, dev.to).
+- Rules that matter are checked in code at the moment of the action, not asked for in the prompt; outbound email falls back to a draft (guardrail guides:
+  kanerika.com, pavelduglas.com).
+- Test agents by the end state (what was really sent, what the tracker says), several runs per case, and one deliberately wrong case per rule
+  (agentskills.io evaluating skills; alirezarezvani agent-regression-evals).
