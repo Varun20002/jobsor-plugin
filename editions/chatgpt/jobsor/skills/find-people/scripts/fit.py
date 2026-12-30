@@ -124,17 +124,24 @@ def fallback_order(job_fn):
 
 NUMBER = r"(?:\d{1,3}(?:,\d{2,3})+|\d+)"
 SIZE_RE = NUMBER + r"(?:\+|\s*[-–]\s*" + NUMBER + r")?"  # "40", "11-50", "10,001+"
+SIZE_WORDS = r"\s*(?:employees|people)"
 SIZE_ERROR = "size must be a number, a band like 11-50, mnc or unknown"
 
 
+def size_text(size):
+    """Small letters, "5k" and "1.5K+" as full numbers, no word "employees" or "people" after the number."""
+    s = re.sub(r"(?<=[\dk+])" + SIZE_WORDS + "$", "", str("" if size is None else size).strip().lower())
+    return re.sub(r"(?<![\d.,])(\d{1,4})(?:\.(\d))?k(?![a-z\d])", lambda m: str(int(m.group(1)) * 1000 + int(m.group(2) or 0) * 100), s)
+
+
 def valid_size(size):
-    s = str("" if size is None else size).strip().lower()
+    s = size_text(size)
     return s in ("", "unknown", "mnc") or re.fullmatch(SIZE_RE, s) is not None
 
 
 def parse_size(size):
     """A number of people (top of a band), or None for mnc, unknown and anything valid_size refuses (never a guess)."""
-    s = str("" if size is None else size).strip().lower()
+    s = size_text(size)
     if s in ("", "unknown", "mnc") or not valid_size(s):
         return None
     return max(int(x) for x in re.findall(r"\d+", s.replace(",", "")))

@@ -632,6 +632,23 @@ for k in ("cc", "bcc"):
 for ti in ({"channel_id": "C1", "text": "mail me on asha@gmail.com {x}"}, {"channel": "C1", "text": "hi", "thread_ts": "1"},
            {"to": "@me", "text": "round done"}, {"channel_id": "C", "subject": "s"}):
     check(guard(ti, tr(SKILL), "03", "mcp__slack__send_message")[0] == 0 and counted() == 0, "slack %s" % ti)
+# a mail call that arrives cut off is refused; other apps' cut-off calls are not touched
+box()
+for raw in ('{"tool_name":"x__send_message","tool_input":{"to":"a@b.example","body":"Hi', '{"tool_name":"mcp__gmail__send","tool_input":{'):
+    c, e = guard(None, raw=raw)
+    check(c == 2 and "cut off" in e, "cut off %s %s" % (raw, e))
+check(guard(None, raw='{"tool_name":"mcp__slack__send_message","tool_input":{"channel_id":"C1","text":"Hi')[0] == 0, "cut-off slack call")
+# the user's own mail outside JOBSOR: only an address a checker called invalid is stopped, in to, cc or bcc
+VERIFY = lambda i, a: {"message": {"content": [{"type": "tool_use", "id": i, "name": "mcp__x__verify_email", "input": {"email": a}}]}}
+SAID = lambda i, st: {"message": {"content": [{"type": "tool_result", "tool_use_id": i, "content": json.dumps({"status": st})}]}}
+bad_tr = tr(VERIFY("v1", "bad@home.example"), SAID("v1", "invalid"))
+for k in ("to", "cc", "bcc"):
+    c, e = guard(dict(PLAIN, **{k: ["bad@home.example"]}), bad_tr)
+    check(c == 2 and "invalid" in e, "own mail, invalid in %s %s" % (k, e))
+check(guard(PLAIN, bad_tr)[0] == 0, "own mail to another address passes")
+check(guard(dict(PLAIN, body="Hi {name}, J001"), bad_tr)[0] == 0, "own mail: no other JOBSOR rule")
+check(guard(dict(PLAIN, to=["bad@home.example"]), tr(VERIFY("v1", "bad@home.example"), SAID("v1", "invalid"), VERIFY("v2", "bad@home.example"),
+      SAID("v2", "valid")))[0] == 0, "valid later")
 # no transcript: a fresh permissions file or a job mail makes it JOBSOR's
 box()
 check(guard(PLAIN)[0] == 0, "own mail, no transcript")

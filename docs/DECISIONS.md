@@ -150,3 +150,12 @@ Newest last. Each line: the decision, the date, the reason. Add to it when the o
 - **A follow-up is sent even when the email checker is offline**: that address already received mail. First messages still wait as drafts.
 - **Resume lines must be in the user's resume** (`source`); the PDF script refuses others.
 - **Permissions and counts keep hashes only**, never an address or text.
+
+## 30 Dec 2026: 0.2.67, the gaps left by the stress test
+- **Claims without digits are checked by code too:** number words, company and product names, and achievement verbs in a sentence about the user must be
+  in the confirmed facts (or the job text). It is a word check, not understanding: a false claim made only of words that are in the facts still passes.
+- **A cut-off mail call is refused** in every session. Other apps' calls are left alone.
+- **An address a checker called invalid is stopped in the user's own mail too.** It is the only JOBSOR rule that touches own mail.
+- **Emoji are left out of the resume, not refused:** they say nothing about the person. Letters the font cannot print are still refused.
+- **Old test expectations were changed only where the rule moved** (follow-up count and date, drafts mode, never-contact list and daily cap are in
+  `can-send`): each has a new case there, with a good control next to it, so the test cannot pass by refusing everything.

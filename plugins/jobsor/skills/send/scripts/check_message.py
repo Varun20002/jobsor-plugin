@@ -343,6 +343,191 @@ def questions(text):
     return re.sub(r"https?://\S+|www\.\S+", " ", strip_quotes(text)).count("?")
 
 
+# ---- claims about the user with no digits in them (full mode only: hook mode has no facts) ----
+UNITS = "two three four five six seven eight nine".split()
+SMALL = dict(zip(UNITS + "ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(), range(2, 21)))
+TENS = dict(zip("twenty thirty forty fifty sixty seventy eighty ninety".split(), range(20, 100, 10)))
+# word: (how the facts or job may write it, the smallest plain number that also backs it)
+BIG = {"dozen": (r"dozens?", 12), "hundred": (r"hundreds?", 100), "thousand": (r"thousands?|\d ?k", 1000),
+       "lakh": (r"lakhs?|lacs?|\d ?l", 10 ** 5), "million": (r"millions?|mn|\d ?m", 10 ** 6), "crore": (r"crores?|\d ?cr", 10 ** 7),
+       "billion": (r"billions?|bn|\d ?b", 10 ** 9)}
+TIMES = {"doubled": r"doubl\w*|twice|2 ?x|100 ?%|two times", "twice": r"twice|doubl\w*|2 ?x|two times",
+         "tripled": r"tripl\w*|thrice|3 ?x|200 ?%|three times", "quadrupled": r"quadrupl\w*|4 ?x|300 ?%|four times",
+         "halved": r"halv\w*|half|50 ?%"}
+NUMBER_WORD_RE = re.compile(r"(?<![\w-])(?:(" + "|".join(TENS) + r")(?:[- ](" + "|".join(UNITS) + r"))?|("
+                            + "|".join(sorted(SMALL, key=len, reverse=True)) + r")|(" + "|".join(BIG) + r")s?|(" + "|".join(TIMES)
+                            + r"))(?![\w])", re.I)
+
+# what in the facts backs each achievement verb (its own stem and close synonyms)
+LEAD = r"lead\w*|led|head(?:ed|ing|s)?|manag\w*|ran|run(?:s|ning)?|supervis\w*|captain\w*|coordinat\w*|in charge"
+MAKE = r"buil[dt]\w*|made|mak(?:e|es|ing)|creat\w*|develop\w*|wrote|writ\w*|implement\w*|set ?up|engineered|cod(?:ed|ing)|design\w*|prototyp\w*"
+SHIP = r"launch\w*|ship\w*|releas\w*|deploy\w*|roll(?:ed|ing)? ?out|(?:went|gone) live|deliver\w*|publish\w*|introduc\w*"
+FROM_TO = r"from\b[^.\n]{0,30}?\d[^.\n]{0,30}?\bto\b[^.\n]{0,20}?\d"
+UP = r"grew|grow\w*|increas\w*|rais\w*|boost\w*|improv\w*|lift\w*|scal\w*|expand\w*|doubl\w*|tripl\w*|rose|fund\w*|" + FROM_TO
+DOWN = r"cut\w*|reduc\w*|lower\w*|decreas\w*|sav(?:e|ed|es|ing|ings)|trim\w*|halv\w*|shorten\w*|brought\b[^.\n]{0,30}?\bdown|" + FROM_TO
+TEACH = r"train\w*|mentor\w*|coach\w*|taught|teach\w*|guid\w*|tutor\w*"
+VERB_GROUPS = (
+    ("led lead leading headed managed manage managing", LEAD),
+    ("owned", r"own\w*|responsible|handl\w*|" + LEAD),
+    ("founded co-founded", r"(?:co-?)?found(?:ed|er|ing)\w*|started|set ?up"),
+    ("hired", r"hir(?:e|ed|es|ing)|recruit\w*"),
+    ("mentored trained", TEACH),
+    ("launched shipped", SHIP),
+    ("built", MAKE),
+    ("designed", r"design\w*|redesign\w*|architect\w*|wirefram\w*|prototyp\w*|" + MAKE),
+    ("grew grown increased raised scaled", UP),
+    ("cut reduced saved", DOWN),
+    ("won", r"won|win(?:s|ner|ning)?|award\w*|prize|rank(?:ed)?"),
+    ("negotiated", r"negotiat\w*"),
+    ("sold", r"sold|sell\w*|sales?"),
+    ("automated", r"automat\w*|script\w*"),
+    ("migrated", r"migrat\w*|moved|ported|switched"),
+    ("published", r"publish\w*|wrote|written|author\w*|article|paper|blog\w*|posted"),
+    ("spoke spoken", r"spoke\w*|speak\w*|talks?|present\w*|panel\w*"),
+)
+BACKING = {v: rx for verbs, rx in VERB_GROUPS for v in verbs.split()}
+VERB = r"(" + "|".join(sorted(BACKING, key=len, reverse=True)) + r")(?![\w'-])(?!(?<=spoke) (?:to|with)\b)"  # "spoke to 12 users" is talking, not public speaking
+ADVERBS = r"(?:(?:have|had|also|then|personally|successfully|single-handedly|first|recently|since|am|was|been|helped) ){0,4}"
+I_VERB_RE = re.compile(r"(?<![\w'-])I(?:'ve|'m)? " + ADVERBS + VERB, re.I)
+BULLET_VERB_RE = re.compile(r"^" + ADVERBS + VERB, re.I)
+AND_VERB_RE = re.compile(r"(?:,| and| then) (?:(?:also|then) )?" + VERB, re.I)
+BULLET_RE = r"^(?:[-*\u2022] ?|\d+[.)] )"
+# offers, plans, and what the user saw about someone else: not claims about the user
+NOT_CLAIM_RE = (r"(?<![\w'])I(?:'d|'ll| would| will| can| could| may| might| shall| should| hope| want| wish| plan| look forward"
+                r"| saw| see| read| noticed| heard| hear| came across| understand|(?:'m| am) (?:writing|applying|reaching|looking|free|available))\b"
+                r"|\b(?:happy|keen|glad|love) to\b")
+# capitalised words that are not a name to check
+COMMON_CAPS = frozenset("""a about after all also an and any applying apart as at based before but by currently during each earlier every
+first for former formerly from having here his her how however i if in including into is it its last later my no not now of on once one
+our over previously recently since so some that the their then there these they this those through to today too under until was we
+what when where which while who why with within would you your yes hi hello hey dear thanks thank regards
+jan january feb february mar march apr april may jun june jul july aug august sep sept september oct october nov november dec december
+monday tuesday wednesday thursday friday saturday sunday spring summer winter
+intern internship trainee fresher student graduate undergraduate postgraduate manager management product project program engineer
+engineering developer development analyst analytics associate assistant executive senior junior lead leader head founder co cofounder
+chief officer director president vice consultant specialist designer design marketing sales data software business growth operations
+finance human resources customer success support research science computer information technology electronics mechanical civil electrical
+economics commerce arts bachelor master masters bachelors degree diploma college university institute school class batch team
+club society cell council full stack front back end web mobile app cloud machine learning artificial intelligence
+mr mrs ms dr sir madam series remote hybrid onsite
+resume résumé cv cover letter portfolio reference linkedin github naukri indeed wellfound instahyre cutshort unstop gmail email whatsapp
+telegram careers career page website portal form job role position opening company hr pdf
+india indian english hindi bengaluru bangalore mumbai delhi ncr gurgaon gurugram noida pune hyderabad chennai kolkata ahmedabad jaipur
+indore kochi chandigarh coimbatore lucknow nagpur surat vadodara bhubaneswar mysuru mangaluru karnataka maharashtra kerala gujarat
+tamil nadu telangana pradesh""".split())
+CAP_WORD_RE = re.compile(r"[^\W\d_]\w*(?:'\w+)?")
+
+
+def plain_letters(text):
+    """fold() and no accents, so "Nestle" and "Nestlé" compare as the same word."""
+    return "".join(c for c in unicodedata.normalize("NFKD", fold(text)) if unicodedata.category(c) != "Mn")
+
+
+def number_backed(mm, known, biggest, numbers):
+    """Is this number word, or the same number in digits, in the facts or the job?"""
+    tens, unit, small, big, times = (g.lower() if g else g for g in mm.groups())
+    if times:
+        return re.search(r"(?<![\w.])(?:" + TIMES[times] + r")(?![a-z])", known) is not None
+    if big:
+        words, least = BIG[big]
+        return biggest >= least or re.search(r"(?<![a-z])(?:" + words + r")(?![a-z])", known) is not None
+    word = mm.group(0).lower()
+    value = TENS[tens] + (SMALL[unit] if unit else 0) if tens else SMALL[small]
+    return str(value) in numbers or re.search(r"(?<![\w-])" + re.escape(word) + r"(?![\w])", known) is not None
+
+
+def claim_lines(m, body):
+    """The message's content as whole lines: greeting and signature out, a wrapped line joined back."""
+    lines = lines_of(plain_letters(body))
+    if m.get("type") != "linkedin-note":
+        lines = split_signature(lines, plain_letters(m.get("name", "")).strip())[0]
+    parts = []
+    for line in lines:
+        line = re.sub(r"https?://\S+|www\.\S+|(?<!\S)[^\s@]*@\S+", " . ", line).strip()
+        if (parts and not re.match(BULLET_RE, line) and not re.search(r"[.!?:]$", parts[-1][-1])
+                and (line[:1].islower() or re.search(r"(?:,| (?:a|an|the|at|for|with|from|to|of|and))$", parts[-1][-1]))):
+            parts[-1].append(line)
+        else:
+            parts.append([line])
+    return [" ".join(p) for p in parts]
+
+
+def claims_in(m, body):
+    """(clause, is a bullet) for every clause that says something about the user."""
+    for line in claim_lines(m, body):
+        line = strip_quotes(line).strip()
+        bullet = re.match(BULLET_RE, line) is not None
+        line = re.sub(BULLET_RE, "", line)
+        line = re.sub(r"^(?:hi|hello|hey|dear)\b[^,!:]{0,40}(?:[,!:]|$)", "", line, flags=re.I).strip()
+        for sentence in re.split(r"(?<=[.!?]) ", line):
+            if sentence.endswith("?"):
+                continue
+            for clause in re.split(r"; ?| (?:and|but|so) (?=(?:I|my)\b)", sentence):
+                if (bullet or re.search(r"(?<![\w'])(?:I|I'm|I've|[Mm]y)(?![\w])", clause)) and not re.search(NOT_CLAIM_RE, clause, re.I):
+                    yield clause.strip(), bullet
+
+
+def claimed_verbs(clause, bullet):
+    """Achievement verbs whose subject is the user."""
+    found = [mm for mm in I_VERB_RE.finditer(clause)]
+    first = BULLET_VERB_RE.match(clause) if bullet else None
+    if first:
+        found.append(first)
+    verbs = [mm.group(1).lower() for mm in found]
+    if found or bullet or re.search(r"(?<![\w'])I(?![\w'])", clause):
+        start = min([mm.end() for mm in found] or [0])
+        other = re.compile(r"\b(?:that|which|who|whose|you|your|they|their)\b", re.I).search(clause, start)
+        end = other.start() if other else len(clause)
+        verbs += [mm.group(1).lower() for mm in AND_VERB_RE.finditer(clause, start, end)]
+    return verbs
+
+
+def claim_checks(m, body, problems):
+    """Made-up claims with no digits: number words, names and achievement verbs the confirmed facts do not have.
+    Lenient on purpose: refusing an honest message is worse than missing a claim."""
+    facts = plain_letters(m.get("facts") or "").lower()
+    if not facts.strip():
+        return
+    keys = ("facts", "job_text", "company", "job_title", "role", "person_title", "first_name", "name", "person_name")
+    everything = plain_letters(" \n ".join(str(m.get(k) or "") for k in keys)).lower()
+    known = re.sub(r"(?<=\d),(?=\d)", "", plain_letters(m.get("facts", "") + " \n " + str(m.get("job_text") or "")).lower())
+    numbers = numbers_in(known)
+    biggest = max((float(n) for n in numbers), default=0)
+    words = re.findall(r"[^\W_]+", everything)
+    names = set(words) | {a + b for a, b in zip(words, words[1:])}
+    names |= {w[:-1] for w in names if w.endswith("s")}
+    bad, backed = [], {}
+    for clause, bullet in claims_in(m, body):
+        for mm in NUMBER_WORD_RE.finditer(clause):
+            if re.match(r"[ -](?:(?:quick|short|small|more) )?(?:questions?|things?|reasons?|lines?|minutes?|mins?|ideas?|thoughts?|points?)\b",
+                        clause[mm.end():], re.I):
+                continue  # "I have two questions" counts nothing the user did
+            if not number_backed(mm, known, biggest, numbers):
+                bad.append(mm.group(0).lower())
+        for verb in claimed_verbs(clause, bullet):
+            if verb not in backed:
+                backed[verb] = re.search(r"(?<![a-z])(?:" + BACKING[verb] + r")(?![a-z])", facts) is not None
+            if not backed[verb]:
+                bad.append(verb)
+        for mm in CAP_WORD_RE.finditer(clause):
+            word = mm.group(0).split("'")[0]
+            before = clause[max(0, mm.start() - 8):mm.start()]
+            acronym = word.isupper() or (word[-1:] == "s" and word[:-1].isupper())
+            if not word[:1].isupper() or (acronym and (len(word) < 2 or not re.search(r"\bat $", before, re.I))):
+                continue  # not a name, or an acronym that is not a workplace ("at TCS" is one)
+            start = mm.start() == 0 or re.search(r"(?:^|[.!?:(\[\u201c\u2013\u2014-]) ?$", before)
+            if start and not re.search(r"\b(?:at|for|with|from) $", before, re.I):
+                continue
+            low = word.lower()
+            if low in COMMON_CAPS or low in names or (low.endswith("s") and (low[:-1] in names or low[:-1] in COMMON_CAPS)):
+                continue
+            if NUMBER_WORD_RE.fullmatch(word):
+                continue
+            bad.append(word)
+    for word in list(dict.fromkeys(bad))[:8]:
+        problems.append(f'"{word}" in a claim is not in the facts: use only a confirmed fact, or leave it out')
+
+
 def note_checks(m, body, problems):
     """A LinkedIn connection note: at most 300 characters, one ask, numbers from the facts."""
     text = body.strip()
@@ -357,6 +542,7 @@ def note_checks(m, body, problems):
     for n in sorted(numbers_in(plain), key=lambda x: float(x)):
         if n not in known:
             problems.append(f"number {n} not in the facts or the job")
+    claim_checks(m, body, problems)
 
 
 def pitch_checks(m, body, content, problems):
@@ -596,7 +782,7 @@ def full_checks(m, subject, body, problems):
         problems.append(f"{len(bullets)} bullets, at most 4")
     # 11 numbers
     text = "\n".join(re.sub(r"^(?:[-*•]|\d+[.)])\s+", "", l) for l in content)
-    text = re.sub(r"https?://\S+|www\.\S+|\S+@\S+\.\S+|\b[JPM]\d{3}\b", " ", text)
+    text = re.sub(r"https?://\S+|www\.\S+|(?<!\S)[^\s@]*@\S+\.\S+|\b[JPM]\d{3}\b", " ", text)
     if typ == "pitch":
         # the 15 minutes of the exact ask, and only there
         text = norm(text).replace(LIKELY_ASK if is_likely(m) else PITCH_ASK, " ", 1)
@@ -604,6 +790,7 @@ def full_checks(m, subject, body, problems):
     for n in sorted(numbers_in(text), key=lambda x: float(x)):
         if n not in known:
             problems.append(f"number {n} not in the facts or the job")
+    claim_checks(m, body, problems)
 
 
 def load_fit():

@@ -137,7 +137,9 @@ for d in ([1], "x", 5, None, dict(resume(), contact=["a@x.example"]), dict(resum
 # characters the font cannot print
 for d in (dict(resume(), name="आशा राव", profile=PROFILE + "- Name: आशा राव"), ):
     check(d, 2, "cannot print")
-check(dict(resume(bullets=["Shipped it 🚀"]), source=SOURCE + "  - Shipped it 🚀\n"), 2, "Shipped it")
+check(dict(resume(bullets=["Shipped it 🚀"]), source=SOURCE + "  - Shipped it 🚀\n"), 0)  # emoji are left out
+check(dict(resume(bullets=["Shipped it ✅ for ❤️ users"]), source=SOURCE + "  - Shipped it for users\n"), 0)
+check(dict(resume(bullets=["Shipped 🚀 a new thing"]), source=SOURCE + "  - Shipped it 🚀\n"), 4)
 check(dict(resume(bullets=["Line one\x00 two"]), source=SOURCE + "  - Line one two\n"), 0)
 # nothing runs off the page
 LONG = ["https://x.example/" + "a" * 400, "Senior " * 22 + "Engineer", "University of " * 12 + "Pune", "M" * 150]

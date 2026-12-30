@@ -8,7 +8,7 @@ You give it your resume once. After that it runs every hour from 9 AM to midnigh
 
 **It works even when your laptop is closed.**
 
-Current version: **0.2.66**. It is free and open source (MIT licence).
+Current version: **0.2.67**. It is free and open source (MIT licence).
 
 ## What it does in every round
 

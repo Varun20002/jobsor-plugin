@@ -75,6 +75,10 @@ Newest last. **Step** means the update skill runs it with the user; **Note** mea
 - Note: before every email, code checks the tracker's facts and gives a permission for that one mail (no second copy, no early follow-up, nothing to a
   company that replied or is on your never-contact list). If the check cannot run, the mail stays a draft.
 - Note: every resume line must come from your own resume. Hidden instructions inside mails and pages are not followed.
+
+## 0.2.67
+- Note: a claim about you in a message must come from your confirmed facts, also when it has no digit in it.
+- Note: an email call that arrives cut off is not sent. Emoji are left out of the resume PDF; company sizes like "5k" are understood.
 """
 MCP = {"exa": "https://mcp.exa.ai/mcp", "firecrawl": "https://mcp.firecrawl.dev/v2/mcp-search",
        "apify": "https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper",

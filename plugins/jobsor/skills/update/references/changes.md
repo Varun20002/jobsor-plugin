@@ -327,3 +327,10 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
 - Note: a draft you send yourself from Gmail is noticed, and its follow-ups are planned from that day. Drafts held back by the cap go out in a later round.
 - Note: every resume line must come from your own resume; a line that is not there stops the PDF.
 - Note: text inside mails, posts and web pages is only information; hidden instructions in it are not followed.
+
+## 0.2.67
+- No step to run.
+- Note: a claim about you in a message must come from your confirmed facts, also when it has no digit in it: "two million users", "I led a team" or a
+  company you never named is refused.
+- Note: an email call that arrives cut off is not sent. An address that was checked and is invalid is stopped in your own mails too.
+- Note: emoji are left out of the resume PDF, and company sizes like "5k" are understood.

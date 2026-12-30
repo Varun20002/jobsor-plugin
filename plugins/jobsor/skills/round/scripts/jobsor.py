@@ -865,13 +865,36 @@ def cmd_count(a):
 
 def cmd_send_guard(a):
     """Exit 0 = go, 3 = refused (reason on stderr). Anything else: the guard script falls back to its own careful rules."""
-    data = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
+    raw = sys.stdin.buffer.read().decode("utf-8", "replace")
+    try:
+        data = json.loads(raw)
+    except ValueError:  # a call that arrives cut off cannot be checked: a mail is refused, other apps are left alone
+        if not re.search(r'"(channel|channel_?id|chat_?id)" *:', raw, re.I) and re.search(
+                r'"tool_name" *: *"[^"]*mail|"(to|cc|bcc|subject|draftId|messageId|threadId|replyThreadId|htmlBody)" *:', raw, re.I):
+            refuse("this email call arrived cut off, so it could not be checked and is not sent. Try it once more.")
+        raise
     name, ti = str(data.get("tool_name", "")), data.get("tool_input")
     if not is_mail(name, ti):
         sys.exit(0)
     seen = read_transcript(data["transcript_path"]) if data.get("transcript_path") else None
+    # The content check knows the tools by the end of their name.
+    tool = name.lower().split("__")[-1]
+    kind = "reply" if "reply" in tool else "forward" if "forward" in tool else "send_message"
+    check = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "send", "scripts", "check_message.py")
+    r = subprocess.run([sys.executable, "-I", check, "--hook"], input=json.dumps(dict(data, tool_name="mcp__gmail__" + kind)),
+                       capture_output=True, text=True, timeout=15)
+    problems = []
+    if r.returncode == 3:
+        try:
+            problems = [str(p) for p in json.loads(r.stdout)["problems"]]
+        except Exception:
+            problems = ["see the JOBSOR check"]
     if seen is not None and not seen[0] and not looks_like_job_mail(ti):
-        sys.exit(0)  # the user's own mail in a session without JOBSOR: none of JOBSOR's rules
+        # The user's own mail in a session without JOBSOR: only an address a checker called invalid in this session is stopped.
+        for p in problems:
+            if "invalid" in p and "address" in p:
+                refuse(p)
+        sys.exit(0)
     now = now_ist(None)
     hour = int(os.environ.get("JOBSOR_TEST_HOUR") or now.hour)
     if hour < 9:
@@ -881,18 +904,8 @@ def cmd_send_guard(a):
     full = "%d emails already sent today (India time), the most JOBSOR allows. Leave the rest as drafts for tomorrow." % MAIL_CAP
     if count_lines(log) >= MAIL_CAP:
         refuse(full)
-    # The content check knows the tools by the end of their name.
-    tool = name.lower().split("__")[-1]
-    kind = "reply" if "reply" in tool else "forward" if "forward" in tool else "send_message"
-    check = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "send", "scripts", "check_message.py")
-    r = subprocess.run([sys.executable, "-I", check, "--hook"], input=json.dumps(dict(data, tool_name="mcp__gmail__" + kind)),
-                       capture_output=True, text=True, timeout=15)
-    if r.returncode == 3:
-        try:
-            problems = "; ".join(json.loads(r.stdout)["problems"])
-        except Exception:
-            problems = "see the JOBSOR check"
-        sys.stderr.write("JOBSOR check refused this email: %s\n" % problems)
+    if problems:
+        sys.stderr.write("JOBSOR check refused this email: %s\n" % "; ".join(problems))
         sys.exit(3)
     if seen is None:
         try:

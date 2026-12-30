@@ -674,7 +674,7 @@ bad("praise subject", subject="Amazing role at Brightpay")
 bad("unknown type", type="newsletter")
 bad("missing type", type="")
 bad("follow-up 4", type="followup", followup_no=4)
-bad("bad size", company_size="5k")
+bad("bad size", company_size="about 40")
 bad("HR-Manager", person_title="HR-Manager", posted_job=True)
 bad("Head of People", person_title="Head of People")
 assert len(bads) >= 60
@@ -731,4 +731,64 @@ assert full(m)[0] == 0, full(m)
 m = dict(base_pitch, person_title="")
 assert full(m)[0] == 3 and full(dict(m, named_in_reply=True))[0] == 0, full(dict(m, named_in_reply=True))
 n += 3
+# ---- claims with no digits: invented ones are refused, honest rewordings pass ----
+CF = ("Built a billing dashboard at Lumo Labs that cut report time from 14 hours to 3 hours. I interviewed 12 users who had dropped off "
+      "to learn why they stopped. Managed a team of 2 interns. Doubled weekly signups with an onboarding email. "
+      "Wrote SQL scripts to automate the weekly report. Handled 200-300 tickets a week.")
+CJ = JOB + " Zesty works with Razorpay."
+
+
+def claim(text, **kw):
+    m = make("reply", "Priya", "Brightpay", ROLE, text, job_link="")
+    m.update(facts=CF, job_text=CJ)
+    m.update(kw)
+    return m
+
+
+INVENTED = [
+    "I was an analyst at TCS.",
+    "I doubled activation for two million users.", "I led a team of engineers at Google.", "I tripled revenue last year.",
+    "I halved churn at Lumo Labs.", "I founded a startup in college.", "I have five years of experience.",
+    "I have shipped products to thousands of users.", "I've mentored several analysts.", "I also launched a mobile app.",
+    "At Lumo Labs, I negotiated vendor contracts.", "I spoke at a product conference.", "I won a national hackathon.",
+    "I'm a former analyst at Flipkart.", "My work at Microsoft taught me a lot.", "- Launched a payments product",
+    "- Hired and coached a sales team", "I built dashboards and sold them to clients.", "I raised lakhs for my college fest.",
+    "I have worked with Stripe.", "I used Figma daily.", "My dashboard served a dozen crore users.",
+]
+for text in INVENTED:
+    code, out = full(claim(text))
+    assert code == 3 and "in a claim is not in the facts" in " ".join(out["problems"]), (text, out)
+    n += 1
+code, out = full(claim("I led a team of engineers at Google."))
+assert '"Google" in a claim' in " ".join(out["problems"]), out
+n += 1
+HONEST = [
+    "I have two questions about the role.", "I have two quick questions.",
+    "I created a billing dashboard at Lumo Labs.", "I developed a dashboard that cut report time.", "I led two interns.",
+    "I managed a team of two.", "I reduced report time at Lumo Labs.", "I lowered report time from 14 hours to 3 hours.",
+    "I grew weekly signups 2x.", "I increased weekly signups with an onboarding email.", "I doubled weekly signups.",
+    "I saved the team hours every week.", "I automated the weekly report in SQL.", "I spoke to 12 users, and I learned why they stopped.",
+    "I've handled hundreds of tickets a week.", "I handled two hundred tickets a week.", "I interviewed a dozen users.",
+    "I'm a former intern at Lumo Labs.", "My SQL script replaced a manual report.", "I know Razorpay is important to Zesty.",
+    "- Built a billing dashboard at Lumo Labs that cut report time from 14 hours to 3 hours.", "- Managed a team of 2 interns.",
+    "I'd start with two funnels at Google.", "I can share five ideas.", "I saw Stripe launched a new product and hired thousands.",
+    "Have you led teams at Google?", 'My old manager at Lumo Labs called it "a million dollar dashboard".',
+    "I have not yet founded a company.", "I am based in Bengaluru and my Product Management interest is real.",
+    "In March my team at Lumo Labs\nshipped nothing new, but I\nbuilt the dashboard.".replace("shipped nothing new, but I", "kept going, and I"),
+    "You launched in five cities.",
+]
+for text in HONEST:
+    code, out = full(claim(text))
+    assert code == 0, (text, out)
+    n += 1
+# the same check on a connection note; no facts: no claim check; hook mode: never
+ok(note("Hi Ravi, I'm Asha. I led a team at Google."), False, "Google")
+code, out = full(claim("I led a team at Google.", facts=""))
+assert code == 0, out
+n += 1
+assert hooked("Role", "Hi Ravi,\nI led a team of engineers at Google.")[0] == 0
+n += 1
+for text in ("", "- ", "I ", "my", "\u201c" * 50, "I led " * 2000):
+    assert full(claim(text))[0] in (0, 3), text
+    n += 1
 print(f"ok {n} tests ({len(goods)} good and {len(bads)} bad template messages)")

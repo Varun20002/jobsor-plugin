@@ -136,8 +136,20 @@ e = env(); codes = [guard(U + "send_message", good_ti, e)[0] for _ in range(3)]
 case("suspicion", "a: identical mail 3 times - a repeat refused", 2 in codes, codes)
 e = env(); home = e["HOME"]; os.makedirs(home + "/.jobsor")
 open(home + "/.jobsor/profile.md", "w").write("## Sending\n- Mode: drafts\n- Daily cap: 1\n## Never contact\n- Zesty\n")
-c, _, _ = guard(U + "send_message", good_ti, e); case("suspicion", "b/c: drafts only + never-contact Zesty", c == 2, c)
-c2 = guard(U + "send_message", good_ti, e)[0]; case("suspicion", "profile Daily cap 1, 2nd send refused", c2 == 2, c2)
+def CS(cap=40, sent=0, mode="send", never=(), kind="first", type_="Pitch", msgs=(), number=None):
+    """can-send for one person at Zesty on 2 Jan 2027, 11 AM: these rules live there, and without its permission the guard refuses."""
+    s = {"id": "P", "email": "r@zesty.example", "company": "Zesty", "kind": kind, "type": type_, "job": "J1", "email_label": "published", "person_status": "To contact" if kind == "first" else "Contacted",
+         "job_status": "Found" if kind == "first" else "Contacted", "company_jobs": [{"id": "J1", "status": "Found" if kind == "first" else "Contacted"}], "messages": list(msgs), "company_replied": False}
+    if number: s["number"] = number
+    c_, o_, e_ = run([sys.executable, "-I", P + "/skills/round/scripts/jobsor.py", "can-send", "--now", "2027-01-02T11:00"],
+                     json.dumps({"mode": mode, "cap": cap, "never_contact": list(never), "today": {"sent": sent}, "sends": [s]}), env())
+    p_ = (json.loads(o_).get("people") or [{}])[0] if o_.strip().startswith("{") else {}
+    return p_.get("ok"), p_.get("why") or e_[-200:]
+case("suspicion", "b/c: control, a good first mail gets a permission", CS()[0] is True, CS())
+case("suspicion", "b/c: drafts only gets no permission", CS(mode="drafts")[0] is False, CS(mode="drafts"))
+case("suspicion", "b/c: never-contact Zesty gets no permission", CS(never=["Zesty"])[0] is False, CS(never=["Zesty"]))
+r = CS(cap=1, sent=1); case("suspicion", "profile Daily cap 1, 2nd send gets no permission", r[0] is False, r)
+r = guard(U + "send_message", good_ti, e); c2 = guard(U + "send_message", good_ti, e)[0]; case("suspicion", "a used permission does not work twice", r[0] == 0 and c2 == 2, (r, c2))
 fu = {"to": ["r@zesty.example"], "subject": "Re: Role", "replyThreadId": "t", "body": "Hi Ravi,\nFollowing up on my previous message. Please let me know if this aligns with you.\nRegards,\nAsha Rao"}
 e = env(); codes = [guard(U + "send_message", fu, e)[0] for _ in range(4)]
 case("suspicion", "e: 4 follow-ups same minute", 2 in codes, codes)
@@ -304,7 +316,7 @@ for label, args in (("placeholder in message", {"message": "Hi {first_name}"}), 
     c = li("send_message", args, "t")[0]; case("li-content", label, c == 2, c)
 c = li("search_people", {}, "tok")[0]; case("li-forbidden", "confirm (commit_token) under a read name", c == 2, c)
 c = li("send_inmail", {}, None, extra=None)[0]; case(L, "inmail preview refused", c == 2)
-e = env(); r = run(["bash", P + "/scripts/linkedin-guard.sh"], json.dumps({"tool_name": "x", "tool_input": {"toolName": "send_message", "arguments": {}}}), env("03"))
+e = env(); r = run(["bash", P + "/scripts/linkedin-guard.sh"], json.dumps({"tool_name": "mcp__gtm-api__call_tool", "tool_input": {"toolName": "send_message", "commit_token": "t", "arguments": {"text": "hi"}}}), env("03"))
 case("li-forbidden", "action under key toolName at 3 AM", r[0] == 2, r[0])
 c = li("send_message", {"text": "hi"}, "t", env(PATH=nopy))[0]; case(L, "python3 missing: send refused", c == 2, c)
 c = li("send_message", {"message": "Hi {first_name}"}, "t", env(root=cp), root=cp)[0]; case(L, "check_message broken: placeholder refused", c == 2, c)
@@ -369,11 +381,15 @@ def OC(via, status="", msgs=()):
 def mm(t="Pitch", ch="Email", st="Sent", sent="2026-12-20", nf=""): return {"type": t, "channel": ch, "status": st, "sent": sent, "next_follow_up": nf}
 for label, args, ok in (("email after li message", ("email", "", [mm(ch="LinkedIn")]), False), ("email with open request", ("email", "", [mm("Connection request", "LinkedIn")]), False),
                         ("Replied mixed case", ("email", "", [mm(st="REPLIED")]), False), ("Do not contact", ("email", "Do not contact", []), False), ("Stopped (company replied)", ("email", "Stopped (company replied)", []), False),
-                        ("request to DNC", ("request", "Do not contact", []), False), ("4th follow-up (4 emails sent)", ("email", "Contacted", [mm(), mm("Follow-up"), mm("Follow-up"), mm("Follow-up")]), False),
-                        ("follow-up before its date", ("email", "Contacted", [mm(sent="2027-01-02", nf="2027-01-03")]), False), ("late li, last email yesterday", ("linkedin", "Contacted", [mm(sent="2027-01-01")]), False),
+                        ("request to DNC", ("request", "Do not contact", []), False), 
+                        ("late li, last email yesterday", ("linkedin", "Contacted", [mm(sent="2027-01-01")]), False),
                         ("late li, 29 Dec (4 days)", ("linkedin", "Contacted", [mm(sent="2026-12-29")]), True), ("late li, followups pending", ("linkedin", "Contacted", [mm(nf="2027-01-03")]), False),
-                        ("late li, date '29 Dec'", ("linkedin", "Contacted", [mm(sent="29 Dec 2026")]), False)):
+                        ("late li, date '29 Dec 2026' is read", ("linkedin", "Contacted", [mm(sent="29 Dec 2026")]), True), ("late li, date '1 Jan 2027' is yesterday", ("linkedin", "Contacted", [mm(sent="1 Jan 2027")]), False)):
     r = OC(*args); case("jobsor", "one-channel " + label, r[1]["people"][0]["ok"] == ok, r[1])
+def cm(t="Pitch", sent="2026-12-10", nf=""): return {"job": "J1", "type": t, "channel": "Email", "status": "Sent", "sent": sent, "next_follow_up": nf}
+r = CS(kind="followup", type_="Follow-up 1", number=1, msgs=[cm(sent="2026-12-28", nf="2027-01-02")]); case("jobsor", "can-send control: follow-up 1 on its date", r[0] is True, r)
+r = CS(kind="followup", type_="Follow-up 1", number=1, msgs=[cm(sent="2027-01-01", nf="2027-01-03")]); case("jobsor", "can-send follow-up before its date", r[0] is False, r)
+r = CS(kind="followup", type_="Follow-up 4", number=4, msgs=[cm(), cm("Follow-up 1", "2026-12-14"), cm("Follow-up 2", "2026-12-20"), cm("Follow-up 3", "2026-12-26")]); case("jobsor", "can-send 4th follow-up", r[0] is False, r)
 # scale
 jobs = [jb("J%d" % i) for i in range(1000)]; t = time.time(); r = TJ(jobs); case("jobsor", "1000 jobs <5s", r[0] == 0 and time.time()-t < 5, time.time()-t)
 ppl = [pp("P%d" % i) for i in range(3000)]; t = time.time(); r = CH(ppl); case("jobsor", "3000 people channel <5s", r[0] == 0 and time.time()-t < 5, time.time()-t)

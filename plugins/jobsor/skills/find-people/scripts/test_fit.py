@@ -273,7 +273,9 @@ ok("SDE-2", 400, "peer", "Software Engineer")
 eq(fit.level("QA-Lead"), 4)
 for size in ("40", "11-50", "11 - 50", "1,000", "10,001+", "mnc", "unknown", ""):
     eq(fit.valid_size(size), True, size)
-for size in ("5k", "10K+", "1.2 lakh", "1.5k", "about 40", "1-10 employees", "-5"):
+for size, n in (("5k", 5000), ("10K+", 10000), ("1.5k", 1500), ("1k-5k", 5000), ("1-10 employees", 10), ("2,000 people", 2000)):
+    eq((fit.valid_size(size), fit.parse_size(size)), (True, n), size)
+for size in ("1.2 lakh", "about 40", "-5", "k", "5km", "1.55k", "employees"):
     eq((fit.valid_size(size), fit.parse_size(size)), (False, None), size)
     eq(run(["--job", "Backend Engineer", "--size", size, "--contact", "peer", "--person", "Engineer"])[0], 2, size)
 eq(fit.confidence("Data Analyst", 40, "peer", "Data Analyst", "profile", "2030-01-01", today=fit.parse_date("2026-12-30"))["parts"]["proof"], 10)

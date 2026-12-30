@@ -21,7 +21,7 @@ resume.json:
     ]}
   ]
 }
-**text** is bold. The rupee sign becomes "Rs.".
+**text** is bold. The rupee sign becomes "Rs."; emoji are left out.
 Nothing may be added or reworded: every "text", bullet and title is the user's own line of the source (a wrapped line may be joined;
 "**", bullet marks, dashes, quotes, spaces and capitals are not compared). A title, sub, right, sub_right, name, contact or link text may
 also be one whole part of a source or profile line (between | , ; : ( ) " - " or " at "). Skills are compared comma part by comma part, in any order.
@@ -51,10 +51,18 @@ class BadInput(Exception):
     pass
 
 
+def no_emoji(text):
+    """Emoji and picture signs say nothing about the person and the PDF font has none of them: they are left out."""
+    def picture(c):
+        return c in "\ufe0e\ufe0f\u20e3" or 0x1F000 <= ord(c) <= 0x1FAFF or 0xE0020 <= ord(c) <= 0xE007F or (
+            unicodedata.category(c) == "So" and 0x2300 <= ord(c) <= 0x2BFF)
+    return re.sub(r" {2,}", " ", "".join(c for c in text if not picture(c))) if any(map(picture, text)) else text
+
+
 def clean(text):
     """The text as the PDF can print it. A character that would be lost is an error, never a "?"."""
     text = unicodedata.normalize("NFC", str(text or ""))
-    text = "".join(SWAP.get(c, c) for c in text)
+    text = no_emoji("".join(SWAP.get(c, c) for c in text))
     text = "".join(" " if c in "\t\r\n" else c for c in text if c in "\t\r\n" or unicodedata.category(c) != "Cc")
     out = []
     for c in text:
@@ -72,7 +80,7 @@ def clean(text):
 
 def same(text):
     """How a line is compared with the source: only marks, dashes, quotes, spaces and capitals are evened out."""
-    text = unicodedata.normalize("NFKC", "".join(SWAP.get(c, c) for c in str(text or ""))).replace("**", "")
+    text = unicodedata.normalize("NFKC", no_emoji("".join(SWAP.get(c, c) for c in str(text or "")))).replace("**", "")
     text = "".join(c for c in text if c.isspace() or unicodedata.category(c) != "Cc")
     text = text.translate(str.maketrans("\u2018\u2019\u201c\u201d\u2013\u2014\u2012", "''\"\"---"))
     text = re.sub(r"^" + BULLET, "", text)
