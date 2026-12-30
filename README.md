@@ -1,175 +1,146 @@
 # JOBSOR
 
-**A job-search agent for India that runs inside Claude and gets you to a person, not a portal.**
+JOBSOR is a Claude plugin for people looking for a job in India.
 
-JOBSOR is a Claude plugin. Each round it:
-- finds fresh jobs that fit you;
-- works out who at the company should hear from you, with proof they work there now;
-- finds their email;
-- writes a short message using only facts you confirmed;
-- sends it from your own Gmail, with a one-page resume tailored to that job;
-- follows up until someone at the company replies.
+When you apply on a portal, your resume goes into a pile with hundreds of others. A mail to the right person in the company has a better chance of being read. But finding that person, getting their email, writing to them and then remembering to follow up takes hours for every job. JOBSOR does this work for you.
 
-You set it up once. After that it runs every hour on a schedule, even with your laptop closed, and reports what it did.
+You give it your resume once. After that it runs every hour from 9 AM to midnight. It finds new jobs, finds whom to write to, sends a short mail from your own Gmail with your resume, and follows up. If you set it up on claude.ai, it runs even when your laptop is closed.
 
-Version **0.2.65** · MIT licence · no server: everything stays in your own Claude account and your own Gmail.
+Current version: **0.2.65**. It is free and open source (MIT licence).
 
----
+## What it does in every round
 
-## What it does
+1. **Finds jobs.** It reads the job alert mails you already get (LinkedIn, Naukri, Indeed, Instahyre, Hirist, Cutshort and others), and also looks at hiring posts on LinkedIn and X and the career pages of companies you name. Each job gets a match score out of 100 against your resume. Jobs which are old, in the wrong city or too senior for you are left out.
+2. **Finds the right person.** This can be the hiring manager, founder, recruiter or someone in the team. JOBSOR needs some proof that they work there now, like a recent post or the company's team page. If it is not sure, it leaves them out.
+3. **Finds their email.** It checks the address before using it, wherever a check is possible. If an address is only a guess, the tracker clearly says so.
+4. **Makes your resume for that job.** One page, in PDF. It only picks and arranges lines from your own resume. It does not write new ones.
+5. **Writes and sends the mail.** It goes from your Gmail. If you don't want it to send by itself, choose drafts and send them yourself.
+6. **Follows up.** On day 1, day 2 and day 4 after the first mail. If anyone from the company replies, it stops the other mails to that company.
+7. **Tells you what happened.** You get a short report after each round.
 
-| Step | What happens |
-|---|---|
-| **Find jobs** | Reads your job-alert emails (LinkedIn, Naukri, Indeed, Instahyre, Hirist, Cutshort and more) and hiring posts on LinkedIn and X. It also checks company career boards. Each job gets a **Match score out of 100** against your own resume. Old, closed, wrong-city and wrong-level jobs are dropped. |
-| **Route** | Decides whether the company is a startup, an MNC or a recruitment agency, and so who to contact: founder, hiring manager, recruiter or a referrer (plus one likely manager when none is confirmed). |
-| **Find people** | Finds the right people with proof they work there **now**. Proof can be a hiring post, a team page or a recent profile. People who left, people abroad and people in the wrong team are dropped. Shared college or past company ranks first. |
-| **Find email** | Finds or builds each person's email and checks it before use. Every address carries a label: `published`, `checked`, `checked (accept-all)` or `guessed`. A guess is never presented as found. |
-| **Resume** | Makes a one-page PDF resume for each job, built only from your own resume lines. |
-| **Write** | Writes one of these: a researched pitch to a founder or hiring manager (from their recent posts and company news), a recruiter note, a peer or referral ask, a follow-up (its text depends on who the person is), a thank-you, or a reply. It uses only facts you confirmed, and checks every message in code before it can go out. |
-| **Send** | Sends from your Gmail within your daily limit (100 at most), 9 AM to midnight India time. If you choose drafts, it leaves Gmail drafts instead. Replies are always drafts for you to send. |
-| **Follow up and stop** | Follows up by email on days 1, 2 and 4, with different text for each kind of person. The moment **anyone** at a company replies, it stops everything to that company. |
-| **Report** | Ends each round with a short report: what was sent, what needs you, and any problem. |
+If someone replies to you, JOBSOR keeps a draft reply ready and you send it. There is one exception. If they point you to another person, JOBSOR thanks them or asks for that person's email on its own.
 
-### Who gets which message
+## Whom it writes to, and what it says
 
-| Person | When JOBSOR writes to them | What the message does | Follow-ups |
-|---|---|---|---|
-| **Hiring manager or founder** | Confirmed as hiring for this job: they posted it, the job page names them, or a colleague named them | Names a problem from the post, gives one result of yours that fits, says where you would start, and asks for 15 minutes | Days 1 and 2 each add a new fact; day 4 is a polite close |
-| **Likely manager** | Nobody is confirmed. At most one per job: same function, above the job's level | The same pitch, but it also asks for the right person and never calls them the hiring manager | As above; day 4 asks for the right person's name and email |
-| **Recruiter** | They hire for this kind of role, or posted the job | The job, 2 to 4 matching points and your resume | A short fixed reminder |
-| **Peer** | A startup (up to 1,000 people) with no confirmed hiring manager | Asks for the name and email of the right person or HR | Each one makes the question easier to answer |
-| **Referrer** | An MNC, or a startup where the hiring manager is confirmed | Asks for a referral and makes it easy to say no | Day 1 gives two lines they can paste |
+| Person | When | What the mail says |
+|---|---|---|
+| Hiring manager or founder | We know they are hiring for this job | Picks one problem from the job post, shares one result of yours that fits, says where you would start, and asks for 15 minutes |
+| Likely manager | We could not confirm who is hiring, but this person is senior in the same team | Same mail, but also asks who the right person is |
+| Recruiter | They hire for this type of role | The job, 2 to 4 points on why you fit, and your resume |
+| Someone in the team | Startup, and we don't know the hiring manager | Asks for the name and email of the right person or HR |
+| Referrer | Big company, or a startup where we already know the hiring manager | Asks for a referral, and says it is fine if they can't |
 
-If a reply gives someone's email, JOBSOR checks the address, then writes to that person. If it gives only a name, JOBSOR asks once for the email; with no answer in 3 days, it looks for the address itself and writes only if it is published or checked.
+If someone replies with a name but no email, JOBSOR asks them for it once. If there is no answer in 3 days, it tries to find the address itself.
 
-### LinkedIn (optional)
-If you connect the optional **gtm-api** connector, JOBSOR also sends LinkedIn connection requests and messages, but only for the best fits:
-- only the **day's top 3 jobs** (Match 75 or more), fixed for the day once picked;
-- only to **hiring managers and peers it is sure of** (confidence 80 or more, scored in code);
-- at most **5 requests and 10 messages a day**;
-- never InMail, posts, comments or reactions.
+## LinkedIn (optional)
 
-When someone accepts, JOBSOR waits about 4 hours, then sends a short message: it thanks them for connecting, then makes the same pitch or peer ask as the email, in 600 characters or less. It follows up at most twice, 3 to 4 days apart.
+JOBSOR works fine with only email. If you want LinkedIn also, connect **gtm-api**. Then it will send connection requests, but only a few:
 
-Recruiters, referrers and likely managers stay on email. **Nobody is contacted on both at the same time:** if a request is not accepted in 3 days, JOBSOR withdraws it, then sends the email. If someone accepts after being emailed, they get one short LinkedIn message, only once the email follow-ups are over.
+- Only for the top 3 jobs of the day.
+- Only to hiring managers, founders and team members it is quite sure about.
+- Not more than 5 requests and 10 messages in a day.
 
-> LinkedIn's User Agreement forbids automation, so connecting LinkedIn carries a small risk to your account. Leave it off if you do not want that risk. JOBSOR works fully on email alone.
+Once they accept, it waits for about 4 hours and sends a short message. If they don't accept in 3 days, it takes back the request and sends an email instead. It does not write to the same person on LinkedIn and email at the same time.
 
----
+**Please note:** LinkedIn does not allow automation, so there is a small risk to your account. If you are not okay with that, don't connect it.
 
-## Install
+## How to install
 
-### claude.ai (Chat or Cowork), recommended
-Rounds run in the cloud, so they keep going with your laptop closed.
-1. Download `jobsor.zip` from [Releases](https://github.com/Varun20002/jobsor-plugin/releases/latest).
-2. On claude.ai go to **Customize > Plugins > Upload** and choose the zip.
+**On claude.ai (better option, as it runs even when your laptop is off)**
 
-### Claude Code
+1. Download `jobsor.zip` from the [latest release](https://github.com/Varun20002/jobsor-plugin/releases/latest).
+2. In claude.ai, go to **Customize > Plugins > Upload** and select the zip.
+
+**On Claude Code**
+
 ```
 /plugin marketplace add Varun20002/jobsor-plugin
 ```
 ```
 /plugin install jobsor@jobsor
 ```
-To update later:
+
+## How to set it up
+
+1. Connect Gmail in claude.ai from **Settings > Connectors > Gmail**.
+2. Open JOBSOR in your plugins, go to its **Connectors** tab, and connect **Exa** and **Firecrawl**. Both are free to start with.
+3. Type `/jobsor:start`. It will tell you if something is not connected.
+4. Type `/jobsor:setup` and attach your resume. It will show you the facts, roles and cities it picked up. Check them properly, because your mails will use only these facts. Reply "ok", or tell it what to change.
+
+That's it. It starts the first round by itself.
+
+By default JOBSOR **sends** the mails. If you want to read them first, say "drafts" during setup. We suggest you read the first few mails in any case.
+
+## How to update
+
+**On claude.ai:** remove JOBSOR from your plugins, upload the new zip, and start a new chat. Otherwise it may keep using the old copy.
+
+**On Claude Code:**
+
 ```
 /plugin marketplace update jobsor
 ```
 
----
+After that, type `/jobsor:update` once. Your profile and tracker stay as they are.
 
-## Set it up
+## Connectors
 
-1. **Connect Gmail** with Claude's own Gmail connector: claude.ai **Settings > Connectors > Gmail > Connect**.
-   Gmail is not bundled in the plugin on purpose: Google's sign-in refuses connectors that register themselves.
-2. **Connect Exa and Firecrawl** in the plugin's **Connectors** tab. Both are free to start.
-3. Type **`/jobsor:start`**. It checks your connectors and tells you what is missing.
-4. Type **`/jobsor:setup`** and send your resume. JOBSOR reads it and asks a few questions: roles, cities, level, daily limit, and send or drafts. Then it makes two things in your account:
-   - your **profile** (the facts you confirmed and your settings);
-   - your **tracker**, a spreadsheet with tabs Jobs, People, Messages, Seen and Log.
+You need the first three. The rest are up to you.
 
-   It also creates the hourly **JOBSOR round** task, which is quiet from midnight to 9 AM India time.
-5. After any plugin update, type **`/jobsor:update`** once. It runs only the steps that are new and never redoes setup.
+| Connector | What it is for |
+|---|---|
+| **Gmail** (needed) | Reads job alerts and replies, sends your mails |
+| **Exa** (needed) | Searches the web for jobs and people |
+| **Firecrawl** (needed) | Reads job pages and public hiring posts |
+| Hunter | Finds and checks emails. The free plan is enough to start |
+| Apify | Gets more jobs from LinkedIn. Costs about $0.20 a day at most, on your own Apify account |
+| Indeed | Gets jobs from Indeed |
+| Vibe Prospecting | Backup for when your Hunter credits get over |
+| gtm-api | Sends LinkedIn requests and messages |
+| Any connector with a `verify_email` tool | Checks email addresses before Hunter does |
 
-### Connectors
+For Apify, don't use Claude's own Apify connector, as it cannot run the LinkedIn jobs search. Add a custom connector with this address:
 
-| Connector | Needed? | Used for |
-|---|---|---|
-| Gmail (Claude's own) | **Required** | Reading alert emails and replies; sending or drafting your messages |
-| Exa | **Required** | Web search for jobs, people, and pitch research |
-| Firecrawl | **Required** | Reading public pages; LinkedIn's public post search (no LinkedIn login) |
-| Hunter | Optional | Finding and checking emails (free plan works) |
-| Apify | Optional | LinkedIn jobs search. Add it as a custom connector: `https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper` |
-| Indeed | Optional | Indeed job search |
-| Vibe Prospecting | Optional | Backup people and email lookup when Hunter runs out |
-| gtm-api | Optional | LinkedIn requests and messages for the top jobs (see above) |
-| Any `verify_email` connector | Optional | Checks guessed addresses before Hunter |
-
----
+```
+https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper
+```
 
 ## Commands
 
+You can talk to it normally, like "find jobs", "who is the hiring manager for this job" or "check my replies". Or use these:
+
 | Command | What it does |
 |---|---|
-| `/jobsor:start` | What JOBSOR is, and a check of your connectors |
-| `/jobsor:setup` | Build or change your profile and tracker |
-| `/jobsor:round` | Run one full round now |
-| `/jobsor:find-jobs` | Find new jobs. You can also paste a job link, a LinkedIn or X post, or a hiring-team screenshot |
-| `/jobsor:route` | Startup, MNC or agency, and who to contact |
-| `/jobsor:find-people` | Find people for a job |
-| `/jobsor:find-email` | Find and check one person's email |
-| `/jobsor:resume` | Tailored one-page resume for a job |
-| `/jobsor:write` | Write a message |
-| `/jobsor:send` | Send, or make drafts |
-| `/jobsor:update` | Bring your setup up to date after an update |
+| `/jobsor:start` | Checks your connectors |
+| `/jobsor:setup` | Makes or changes your profile |
+| `/jobsor:round` | Runs one full round now |
+| `/jobsor:find-jobs` | Finds new jobs. You can also paste a job link, a post or a screenshot |
+| `/jobsor:route` | Tells you if it is a startup, MNC or agency, and whom to contact |
+| `/jobsor:find-people` | Finds people for a job |
+| `/jobsor:find-email` | Finds one person's email |
+| `/jobsor:resume` | Makes your resume for one job |
+| `/jobsor:write` | Writes a message |
+| `/jobsor:send` | Sends your messages or makes drafts |
+| `/jobsor:update` | Finishes an update |
 
-You can also just say what you want: "find jobs", "who is the hiring manager at Razorpay", "write to them", "check my replies".
+## Limits
 
----
-
-## Rules it always keeps
-
-- **Nothing invented.** Messages and resumes use only facts you confirmed about yourself.
-- **Guards in code, not just instructions.** Hooks refuse:
-  - a Gmail send outside 9 AM to midnight India time, or above the daily limit;
-  - an email to an address a checker called invalid;
-  - a message that fails the message checks;
-  - a LinkedIn action above its caps, or any LinkedIn action that is not a request or a message.
-- **A reply stops everything to that company:** messages, drafts and follow-ups.
-- **No contact databases bought or scraped.** People come from public pages, hiring posts and the connectors you choose.
-- **Never** opens LinkedIn in your browser. LinkedIn sending happens only through gtm-api, and only if you connect it.
+- Not more than 100 mails in a day. You can keep it lower.
+- Nothing goes out between midnight and 9 AM, India time.
+- It uses only the facts you confirmed. It should not make up anything about you.
+- It never opens LinkedIn in your browser.
 
 ## Your data
 
-JOBSOR has no server and sends nothing to its makers.
-- **Your Claude account** holds your profile and tracker.
-- **Your Gmail** is where alert emails are read and your messages are sent or drafted. Mail text is never copied into the tracker; only links, titles, companies, names and dates are kept.
-- **Exa and Firecrawl** receive search queries (a company, a role, a person's name) and the addresses of public pages to read.
-- **Optional connectors** receive only what their row in the table above says.
+JOBSOR has no server, and nothing comes to us. Your profile and tracker stay in your Claude account or your Google Drive, and your mails stay in your Gmail. The tracker does not store what is written in your mails.
 
----
+To search, it sends things like a company name, a role or a person's name to Exa and Firecrawl. Other connectors get only what they need for their work, and only if you connect them.
 
 ## For developers
 
-```
-.claude-plugin/marketplace.json   marketplace listing
-plugins/jobsor/
-  .claude-plugin/plugin.json      plugin manifest
-  .mcp.json                       bundled connectors (Exa, Firecrawl, Apify, Indeed, gtm-api)
-  skills/<name>/SKILL.md          one skill per command, with references/ and scripts/
-  agents/                         people-finder and researcher (run several jobs side by side)
-  hooks/hooks.json                send guard, LinkedIn guard, round stop hook
-  scripts/                        guards and their tests
-docs/                             handover, decisions, research notes
-```
+The plugin is in `plugins/jobsor`. Each command has its own folder inside `skills/`. Rules which should not be left to the AI, like sending hours, daily limits and message checks, are Python and shell scripts.
 
-Rules that must hold every time are code, not prose:
-- `jobsor.py`: plan, score, top jobs, channel, people;
-- `fit.py`: person fit and confidence;
-- `check_message.py`: message checks;
-- `send-guard.sh`, `linkedin-guard.sh`: send caps.
-
-Run the tests from `plugins/jobsor`. Each file runs as a script:
+To run the tests, go to `plugins/jobsor` and run each of these:
 
 ```bash
 python3 -I skills/round/scripts/test_jobsor.py
@@ -184,8 +155,8 @@ python3 -I skills/find-people/scripts/test_fit.py
 python3 -I scripts/test_linkedin_guard.py
 ```
 
-At 0.2.65 these are 160, 278, 185 and 134 tests, all passing. Release steps and working rules are in [`CLAUDE.md`](CLAUDE.md); where things stand is in [`docs/HANDOVER.md`](docs/HANDOVER.md); what was decided and why is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+More details are in [CLAUDE.md](CLAUDE.md) (how we work and release), [docs/HANDOVER.md](docs/HANDOVER.md) (current status and known problems) and [docs/DECISIONS.md](docs/DECISIONS.md) (what we decided and why).
 
 ## Licence
 
-[MIT](plugins/jobsor/LICENSE)
+[MIT](LICENSE)

@@ -78,7 +78,7 @@ Claude reads this file when a session starts in this folder. Read it fully, then
    - `rsync -a --delete --exclude evals --exclude '.DS_Store' /Users/varuna.r/jobsor-plugin/plugins/jobsor/ /Users/varuna.r/jobsor/plugin/jobsor/`
    - `cd /Users/varuna.r/jobsor && node scripts/build-plugin.mjs` -> `/Users/varuna.r/jobsor/plugin/jobsor.zip` (do not commit there)
 4. Commit and push **this repo only**, message "JOBSOR plugin 0.2.NN: <what changed>". Then publish a GitHub release with the zip:
-   `gh release create v0.2.NN /Users/varuna.r/jobsor/plugin/jobsor.zip --title "JOBSOR 0.2.NN" --notes "..."`. Keep the version and test counts in `README.md` current.
+   `gh release create v0.2.NN /Users/varuna.r/jobsor/plugin/jobsor.zip --title "JOBSOR 0.2.NN" --notes "..."`. Keep the version in `README.md` current. The README is in simple, natural Indian English (owner, 30 Dec 2026): short sentences, no marketing lines, no test counts.
 5. Update the owner's local install (Claude desktop's bundled CLI):
    `C=$(ls ~/Library/Application\ Support/Claude/claude-code/*/*/claude.app/Contents/MacOS/claude | tail -1); "$C" plugin marketplace update jobsor; "$C" plugin update jobsor@jobsor`
 6. Send the zip to the owner. **The cloud only gets the new version after he uploads the zip on claude.ai** (Customize > Plugins).
