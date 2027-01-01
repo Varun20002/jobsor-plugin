@@ -10,7 +10,29 @@ When you apply on a portal, your resume goes into a pile with hundreds of others
 
 You give it your resume once. After that it runs every hour from 9 AM to midnight. It finds new jobs, finds whom to write to, sends a short mail from your own Gmail with your resume, and follows up.
 
-**It works even when your laptop is closed.**
+**It works even when your laptop is closed**, if you use it on claude.ai.
+
+## See how it looks
+
+![A 30 second animation of one JOBSOR round: it finds jobs, finds the right person, writes the mail with a one-page resume, gives a report, and stops when someone replies](docs/images/demo.gif)
+
+*This is an example, not a recording. The people and companies are made up, and the real screen depends on the app you use. The mail passed JOBSOR's own check, and the resume was made by JOBSOR.*
+
+**Jobs it found, in your tracker**
+
+![Tracker with four jobs, each with a match score, place, where it was found, and which skills match](docs/images/jobs.png)
+
+**Whom to write to, and why**
+
+![Tracker with four people, the proof that they work at the company, and how sure JOBSOR is of each email](docs/images/people.png)
+
+**The mail, and the resume made for that job**
+
+![A short mail to a hiring manager next to the one-page resume attached to it](docs/images/mail-and-resume.png)
+
+**The report after the round**
+
+![Report that lists three mails sent and one draft to check, because its email address is a guess](docs/images/report.png)
 
 Current version: **0.2.68**. It is free and open source (MIT licence).
 
@@ -100,7 +122,7 @@ To search, it sends things like a company name, a role or a person's name to Exa
 
 - `plugins/jobsor`: the Claude plugin, and the only copy to edit by hand.
 - `editions/<app>`: the setup guide for each app. The `jobsor` folder inside is made by `tools/build_editions.py`, so don't edit it.
-- `tools`: builds and tests the versions for other apps.
+- `tools`: builds and tests the versions for other apps. `tools/readme_images/make.py` makes the pictures above, from made-up data.
 - [CLAUDE.md](CLAUDE.md): how we work, test and release. [docs](docs): current status and decisions.
 
 ## Licence
