@@ -4,7 +4,9 @@ This version is new and we have not run it fully with a real account yet. Start 
 
 The plugin is in the [`jobsor`](jobsor) folder here. To install it, use the download in the steps below.
 
-It runs every hour, if your computer is on and the ChatGPT app is open. It does not work on the phone app or the website. ChatGPT may ask you before it sends each mail.
+It runs every hour, if your computer is on and the ChatGPT app is open. ChatGPT may ask you before it sends each mail.
+
+On the ChatGPT website it makes drafts only, and you have to add each connection yourself. So we suggest the desktop app. The website steps are [below](#on-the-chatgpt-website).
 
 ## Before you start
 
@@ -38,6 +40,20 @@ It runs every hour, if your computer is on and the ChatGPT app is open. It does 
 3. Type "set up JOBSOR" and attach your resume. Check the facts it picked up, and reply "ok".
 
 Your profile and tracker are kept in a folder named `JOBSOR` in your home folder.
+
+## On the ChatGPT website
+
+1. Open **Plugins**, press **Add** and choose **Create plugin**.
+2. Keep the words which are already there, and add this after them:
+
+   ```text
+   from files that already exist: the folder editions/chatgpt/jobsor in https://github.com/Varun20002/jobsor-plugin. Copy every file exactly as it is, in the same folders, and install it as my personal plugin named jobsor.
+   ```
+
+3. Wait 2 to 3 minutes. Then in **Plugins**, search for each of these and press **+**: **Gmail**, **Exa**, **Firecrawl**, **HiringCafe Job Search** and **workfinds.app**. The first three ask you to sign in.
+4. Start a new chat, attach your resume and type "set up JOBSOR".
+
+To get a new version there, open JOBSOR in **Plugins**, press **⋯**, choose **Edit with ChatGPT** and ask it to replace every file with the newest ones from the same link.
 
 ## Update
 

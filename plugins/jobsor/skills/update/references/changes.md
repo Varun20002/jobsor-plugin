@@ -334,3 +334,10 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
   company you never named is refused.
 - Note: an email call that arrives cut off is not sent. An address that was checked and is invalid is stopped in your own mails too.
 - Note: emoji are left out of the resume PDF, and company sizes like "5k" are understood.
+
+## 0.2.68
+- Step **job-sites-068**: look for the `search_jobs` tools of HiringCafe, GullyHire and Workfinds (they come with the plugin; free, no sign-in). All three there: say "3 new
+  free job sites are ready: HiringCafe, GullyHire and Workfinds." One missing: say once "Turn on <name> in the plugin's Connectors tab to get more jobs (free, no
+  sign-in)." Do not wait for an answer: JOBSOR works without them.
+- Note: these sites are searched three times a day (morning, afternoon, night), for your roles and cities, jobs from the last 3 days only. The same job found on two
+  sites is added once. LinkedIn jobs still come through Apify, and nothing else changed.

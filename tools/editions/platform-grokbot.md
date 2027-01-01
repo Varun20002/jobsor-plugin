@@ -10,6 +10,8 @@ Grok Bot's cloud computer keeps its files. Keep everything in one folder there, 
 - **Exa, Firecrawl:** **Connect apps > Add a custom connector > Remote HTTPS**, with `https://mcp.exa.ai/mcp` and
   `https://mcp.firecrawl.dev/v2/mcp-search`. **Apify** (optional, for LinkedIn jobs): the same way, with
   `https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper`, then sign in.
+- **HiringCafe, GullyHire, Workfinds** (free job sites, no sign-in) optional: the same way, with
+  `https://hiringcafe.com/api/mcp`, `https://gullyhire.in/jobs-mcp` and `https://workfinds.app/mcp`.
 - Never open linkedin.com in the Bot's browser, even if the user is signed in there.
 
 ## Schedule

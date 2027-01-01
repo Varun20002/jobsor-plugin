@@ -4,6 +4,7 @@
   there, say so at setup: JOBSOR can find jobs and people, make resumes and write messages, and saves each message as a text file in
   `JOBSOR/messages/` for the user to paste into Gmail. Such a message is "Draft ready", never "Sent", until the user says they sent it.
 - **Exa, Firecrawl** (and the optional Apify and gtm-api) come with this plugin: **Settings > MCP**, then sign in where asked.
+- **HiringCafe, GullyHire, Workfinds** (free job sites, no sign-in) come with this plugin too. If one is missing or off, go on without it.
 - **Apify** here is ready as it comes; no custom connector is needed.
 
 ## Turn on the safety check

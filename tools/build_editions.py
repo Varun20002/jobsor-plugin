@@ -79,9 +79,13 @@ Newest last. **Step** means the update skill runs it with the user; **Note** mea
 ## 0.2.67
 - Note: a claim about you in a message must come from your confirmed facts, also when it has no digit in it.
 - Note: an email call that arrives cut off is not sent. Emoji are left out of the resume PDF; company sizes like "5k" are understood.
+
+## 0.2.68
+- Note: three free job sites are searched three times a day: HiringCafe, GullyHire and Workfinds. They need no sign-in. The same job found on two sites is added once.
 """
 MCP = {"exa": "https://mcp.exa.ai/mcp", "firecrawl": "https://mcp.firecrawl.dev/v2/mcp-search",
        "apify": "https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper",
+       "hiringcafe": "https://hiringcafe.com/api/mcp", "gullyhire": "https://gullyhire.in/jobs-mcp", "workfinds": "https://workfinds.app/mcp",
        "gtm-api": "https://mcp.gtm-api.com/mcp"}
 
 
@@ -128,7 +132,7 @@ def hooks(host):
     root = {"antigravity": "./", "chatgpt": "${PLUGIN_ROOT}/", "cursor": "${CURSOR_PLUGIN_ROOT}/"}[host]
     cmd = {"type": "command", "command": f'python3 -I "{root}scripts/host_hook.py" {host} tool', "timeout": 30}
     if host == "antigravity":
-        return "hooks.json", {"jobsor": {"PreToolUse": [{"matcher": "call_mcp_tool|mcp_.*", "hooks": [cmd]}]}}
+        return "hooks.json", {"jobsor": {"PreToolUse": [{"matcher": "call_mcp_tool|mcp_.*|run_command", "hooks": [cmd]}]}}
     if host == "chatgpt":
         return "hooks/hooks.json", {"hooks": {"PreToolUse": [{"matcher": "^mcp__.*", "hooks": [cmd]}]}}
     # Cursor can refuse a call when the check itself crashes; only sends get that, so a broken check never blocks the user's other tools.

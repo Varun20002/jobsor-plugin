@@ -35,10 +35,11 @@ sends it from the user's Gmail or leaves a draft, tracks everything, and follows
 - `/jobsor:update`: after JOBSOR is updated, runs only what is new for you.
 - `/jobsor:setup`: your profile (confirmed facts, roles, cities, sending) and tracker, and the hourly round.
 - `/jobsor:round`: replies and bounces, follow-ups, new jobs every round, people, messages, a report.
-- `/jobsor:find-jobs`: jobs from links you paste, your job-alert emails, hiring posts and companies you name.
+- `/jobsor:find-jobs`: jobs from links you paste, your job-alert emails, hiring posts, companies you name, and three free job sites (HiringCafe, GullyHire, Workfinds).
 - `/jobsor:find-people`: the hiring manager, founder, recruiter or referrer for a job, each with proof they work there now.
 - `/jobsor:resume`: a one-page resume tailored to one job, from your own resume lines only; the round makes one for every job it writes for.
 - `/jobsor:write` and `/jobsor:send`: a short message from your confirmed facts, as a Gmail draft or sent for you, with that job's resume.
+- HiringCafe, GullyHire and Workfinds (more jobs, free, no sign-in) come with the plugin. If their tools are missing, turn them on in the plugin's Connectors tab.
 - Optional connectors that help: Apify (LinkedIn jobs, about $0.20 a day at most on your own Apify account; added as a custom connector, not from Claude's own Apify connector, which cannot run the LinkedIn jobs search. Setup shows the address: https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper), Hunter (find and check emails), Vibe Prospecting (a
   backup for people and emails when Hunter runs out, from Claude's own Connectors), Indeed
   (more jobs), Google Calendar (interviews), gtm-api (optional: sends LinkedIn connection requests and messages for the day's top 3 jobs and the

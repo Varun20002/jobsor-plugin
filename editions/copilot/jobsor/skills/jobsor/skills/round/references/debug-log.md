@@ -12,9 +12,9 @@ Three tabs in the tracker. If a tab is missing, add it with its header row first
 |---|---|
 | Time | India time, `YYYY-MM-DD HH:MM` |
 | Round | The round's start time (the same for every row of one round), or "by hand: <skill>" |
-| Step | One of: Plan (one row per round: the window and the due list), Alert mail, Post search, Apify, Indeed, Read job, Filter, Score, Dedupe, Add job, Route, Find people, Find email, Check email, Write, Check, Resume, Send, Draft, Follow-up, Reply check, Bounce check |
+| Step | One of: Plan (one row per round: the window and the due list), Alert mail, Post search, Apify, Indeed, HiringCafe, GullyHire, Workfinds, Read job, Filter, Score, Dedupe, Add job, Route, Find people, Find email, Check email, Write, Check, Resume, Send, Draft, Follow-up, Reply check, Bounce check |
 | Item | What it was about: the Gmail id, a job (J007 or "Title at Company" before it has an id), a person (P005), a message (M004) |
-| Tool | The tool or connector called (Firecrawl scrape, Firecrawl search, Exa fetch, Exa search, Apify, Indeed, Hunter finder, Hunter verifier, Vibe, Gmail search, Gmail send, Gmail draft, Python), or "none" |
+| Tool | The tool or connector called (Firecrawl scrape, Firecrawl search, Exa fetch, Exa search, Apify, Indeed, HiringCafe, GullyHire, Workfinds, Hunter finder, Hunter verifier, Vibe, Gmail search, Gmail send, Gmail draft, Python), or "none" |
 | Input | The address read, the search words or the name looked up, short |
 | Result | OK, Failed, Empty, Skipped, Hidden, Merged, Can't read |
 | Why | One plain line: what was found or why it failed ("robot check on naukri.com", "asks 3-5 yrs", "Hunter: no result", "Match 45, under 50") |
@@ -40,12 +40,12 @@ Three tabs in the tracker. If a tab is missing, add it with its header row first
 | Column | What goes in it |
 |---|---|
 | Round | The round's start time |
-| Source | Alert mail (with its Gmail id), LinkedIn post, X post, Apify, Indeed, Company board, Pasted |
+| Source | Alert mail (with its Gmail id), LinkedIn post, X post, Apify, Indeed, HiringCafe, GullyHire, Workfinds, Company board, Pasted |
 | Title | The job title as shown |
 | Company | The company |
 | Link | The job's link (or the post's link) |
 | Posted | The posted date and how it is known |
-| Read via | The reader that gave the description (Firecrawl, Exa, company page, Apify, Indeed, job site), or "Can't read" with the readers tried |
+| Read via | The reader that gave the description (Firecrawl, Exa, company page, Apify, Indeed, HiringCafe, GullyHire, job site), or "Can't read" with the readers tried |
 | Gate | Kept, or Hidden with the rule (another field, too senior, city, older than 3 days, never-contact, IT services, scam, not hiring) |
 | Match | The three parts and the total ("Work 30/45, Must 28/40, Level 15/15 = 73"), blank when hidden before scoring |
 | Decision | Added as J0xx, Merged into J0xx (why), Hidden (why), Waiting (cap reached) |

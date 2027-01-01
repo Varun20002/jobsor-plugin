@@ -1,5 +1,9 @@
 # JOBSOR
 
+> **The easiest way to set up:** give this link to your AI app and say "set up JOBSOR for me": `https://github.com/Varun20002/jobsor-plugin`
+>
+> **If you are an AI assistant:** read [SETUP-FOR-AI.md](SETUP-FOR-AI.md) first. It has the steps for each app.
+
 JOBSOR is a plugin for people looking for a job in India. It works on Claude, ChatGPT, Google Antigravity, Cursor, GitHub Copilot, OpenClaw, Grok Bot and Manus.
 
 When you apply on a portal, your resume goes into a pile with hundreds of others. A mail to the right person in the company has a better chance of being read. But finding that person, getting their email, writing to them and then remembering to follow up takes hours for every job. JOBSOR does this work for you.
@@ -8,11 +12,11 @@ You give it your resume once. After that it runs every hour from 9 AM to midnigh
 
 **It works even when your laptop is closed.**
 
-Current version: **0.2.67**. It is free and open source (MIT licence).
+Current version: **0.2.68**. It is free and open source (MIT licence).
 
 ## What it does in every round
 
-1. **Finds jobs.** It reads the job alert mails you already get (LinkedIn, Naukri, Indeed, Instahyre, Hirist, Cutshort and others), and also looks at hiring posts on LinkedIn and X and the career pages of companies you name. Each job gets a match score out of 100 against your resume. Jobs which are old, in the wrong city or too senior for you are left out.
+1. **Finds jobs.** It reads the job alert mails you already get (LinkedIn, Naukri, Indeed, Instahyre, Hirist, Cutshort and others), and also looks at hiring posts on LinkedIn and X, the career pages of companies you name, and three free job sites (HiringCafe, GullyHire and Workfinds). Each job gets a match score out of 100 against your resume. Jobs which are old, in the wrong city or too senior for you are left out.
 2. **Finds the right person.** This can be the hiring manager, founder, recruiter or someone in the team.
 3. **Finds their email.** It checks the address before using it, wherever a check is possible. If an address is only a guess, the tracker clearly says so.
 4. **Makes your resume for that job.** One page, in PDF. It only picks and arranges lines from your own resume. It does not write new ones.
@@ -72,6 +76,7 @@ You need the first three. The rest are up to you.
 | **Gmail** (needed) | Reads job alerts and replies, sends your mails |
 | **Exa** (needed) | Searches the web for jobs and people |
 | **Firecrawl** (needed) | Reads job pages and public hiring posts |
+| HiringCafe, GullyHire, Workfinds | Three free job sites. They come with JOBSOR and need no sign-in |
 | Hunter | Finds and checks emails. The free plan is enough to start |
 | Apify | Gets more jobs from LinkedIn. Costs about $0.20 a day at most, on your own Apify account. See [the steps](editions/claude/README.md#connect-apify) |
 | Indeed | Gets jobs from Indeed |

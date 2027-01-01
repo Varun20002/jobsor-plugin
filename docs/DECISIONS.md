@@ -159,3 +159,18 @@ Newest last. Each line: the decision, the date, the reason. Add to it when the o
 - **Emoji are left out of the resume, not refused:** they say nothing about the person. Letters the font cannot print are still refused.
 - **Old test expectations were changed only where the rule moved** (follow-up count and date, drafts mode, never-contact list and daily cap are in
   `can-send`): each has a new case there, with a good control next to it, so the test cannot pass by refusing everything.
+
+## 1 Jan 2027: 0.2.68, three free job sites
+- **Added: HiringCafe, GullyHire, Workfinds** (owner). Their own public connectors, free, no sign-in. In one test (3 roles, 5 cities, last 3 days) each found jobs the others
+  missed: 167 fitting titles together, 96 from HiringCafe alone.
+- **LinkedIn jobs stay on Apify** (owner). Firecrawl's LinkedIn job search is not used. The hiring-post search through Firecrawl is unchanged.
+- **Three times a day, at most 4 searches a site each time:** the jobs cover 3 days anyway, HiringCafe refuses heavy use, and the sites allow personal search only.
+- **The Indeed rule looks at which site is called:** all four sites name their tool `search_jobs`. The end-of-round check also tells them apart.
+- **Same company, title and city from two sites is one job:** ids of different sites cannot be compared, and a company must not get two sets of mails.
+- **A job read and hidden is remembered in the Seen tab**, or the same unfit jobs would use up the 10 reads each time.
+- **In the other apps, a send by draft id is always refused,** also for the user's own mail: those apps show no transcript and the check cannot see inside a draft. The
+  user sends such a draft from Gmail. Claude's own version keeps its rule.
+- **Left out:** sites that need a key or payment (freehire, OpeningsFirst), remote-only sites (Himalayas, Remotejobify), sites with few jobs in India. GullyHire's
+  auto-apply service is never used.
+- **No separate website versions** (owner): ChatGPT and Antigravity each have one version, for the app. The websites are only used to test it.
+- **`SETUP-FOR-AI.md`** (owner): users give the GitHub link to their AI app and it sets JOBSOR up. That page is written for the AI, with the steps for each app; the README points to it.

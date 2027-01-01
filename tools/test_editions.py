@@ -24,6 +24,7 @@ HOSTS = ("antigravity", "chatgpt", "cursor", "openclaw", "copilot")
 ONE = {"openclaw": "skills/jobsor", "copilot": "skills/jobsor", "grokbot": "", "manus": ""}
 
 
+
 def ed(host):
     """The folder that holds skills/ and scripts/."""
     return os.path.join(TOP, "editions", host, "jobsor", ONE.get(host, ""))
@@ -84,6 +85,10 @@ for host in HOSTS:
         ok(host + " ready is on after a real call", run(host, "ready", "", box).stdout.strip() == "guard: on")
         a, w = go("gmail", "send_message", MAIL)
         ok(host + " a JOBSOR mail without a permission is refused", not a and "can-send" in w, w)
+        for tool, args in (("send_draft", {"draft_id": "r1"}), ("gmail_send_draft", {"draftId": "r1"}), ("send_email", {"draft_id": "r1"}),
+                           ("send_draft", {"id": "r1"})):
+            a, w = go("gmail", tool, args)
+            ok(f"{host} {tool} {args} (a draft nobody can read) is refused", not a and "draft id" in w, w)
         permit(host, box)
         a, w = go("gmail", "send_message", MAIL)
         ok(host + " a good mail passes", a, w)
@@ -104,6 +109,7 @@ for host in HOSTS:
         ok(host + " LinkedIn request at night is refused", not go("gtm-api", "call_tool", {
             "name": "linkedin.network.send_connection_request", "arguments": {"commit_token": "t"}}, "03")[0])
         ok(host + " an Indeed search with a level word is refused", not go("indeed", "search_jobs", {"search": "entry level product manager"})[0])
+        ok(host + " a HiringCafe search is left alone", go("hiringcafe", "search_jobs", {"search": "entry level product manager"})[0])
         ok(host + " an Indeed search passes", go("indeed", "search_jobs", {"search": "product manager"})[0])
         ok(host + " an unreadable send is refused", not verdict(host, run(host, "tool", '{"tool_name": "send_message', box))[0])
         ok(host + " an unreadable other call passes", verdict(host, run(host, "tool", "{oops", box))[0])
@@ -182,6 +188,61 @@ for host in HOSTS:  # the message check cannot run: nothing is sent from these a
 with tempfile.TemporaryDirectory() as box:
     e = {"toolCall": {"name": "mcp_gmail_send_message", "args": json.dumps(NOFILE)}}
     ok("antigravity direct tool name is judged", not verdict("antigravity", run("antigravity", "tool", e, box))[0])
+# Antigravity's Gmail is a terminal command: a send through it is judged like a connector's, other commands are left alone.
+with tempfile.TemporaryDirectory() as box:
+    pdf, txt = os.path.join(box, "Asha_Resume.pdf"), os.path.join(box, "m.txt")
+    open(pdf, "w").write("%PDF-1.4"), open(txt, "w").write(BODY)
+    def cli(line, hour="11", cwd=box):
+        e = {"toolCall": {"name": "run_command", "args": {"CommandLine": line, "Cwd": cwd}}}
+        return verdict("antigravity", run("antigravity", "tool", e, box, hour))
+    is_on = lambda: run("antigravity", "ready", "", box).stdout.strip() == "guard: on"
+    for line in ("ls -la", "python3 send.py --reply x", "echo 'send the mail; reply'", "git commit -m 'it's broken send'"):
+        ok("antigravity command left alone: " + line, cli(line, "03")[0])
+    ok("other commands are no proof", not is_on())
+    ok("gmail read passes", cli('gmail readonly search "newer_than:1d send" --max 5', "03")[0])
+    ok("gmail read is the proof", is_on())
+    ok("gmail draft passes", cli(f'gmail mutate create-draft --to r@zesty.com --subject "send" --body-file {txt} --file {pdf}', "03")[0])
+    good = f'AGY_ACCOUNT=me@example.com gmail mutate send-with-attachment --to r@zesty.com --subject "Role at Zesty" --body-file {txt} --file {pdf}'
+    a, w = cli(good)
+    ok("gmail send without a permission is refused", not a and "can-send" in w, w)
+    permit("antigravity", box)
+    for what, line, why in (
+            ("no file", good.split(" --file")[0], "no file is attached"), ("a draft id", "gmail mutate send-draft r1", "draft id"),
+            ("a cc", good + " --cc b@zesty.com", "one recipient"), ("two commands", "cd /tmp && " + good, "one plain command"),
+            ("a pipe", good + " | cat", "one plain command"), ("a second line", good + "\n" + good, "one plain command"),
+            ("a variable", good.replace("r@zesty.com", '"$TO"'), "variables"), ("inside bash", f"bash -c '{good}'", "another command"),
+            ("an unknown flag", good + " --later 5", "not known"), ("a missing body file", good.replace("m.txt", "no.txt"), "body-file"),
+            ("a missing attachment", good.replace("Asha_", "No_"), "not found"), ("open quotes", good + ' "x', "quotes")):
+        a, w = cli(line)
+        ok("gmail send refused: " + what, not a and why in w, w)
+    a, w = cli(good, "03")
+    ok("gmail send at 3 AM is refused", not a and "9 AM" in w, w)
+    a, w = cli(good.replace(box + "/", "").replace("mutate ", ""))
+    ok("gmail send with a permission passes (short paths, old form)", a, w)
+    a, w = cli(good)
+    ok("the same gmail send again is refused", not a and "already sent or tried" in w, w)
+    hook = os.path.join(ed("antigravity"), "scripts", "host_hook.py")
+    a, w = cli(f"python3 -I {hook} antigravity ready")
+    ok("the running check answers ready itself", not a and w.startswith("guard: on"), w)
+with tempfile.TemporaryDirectory() as box, tempfile.TemporaryDirectory() as work:
+    # Antigravity locks ~/.jobsor for commands: the permission is then kept in the folder the command runs in, and the hook finds it there.
+    work = os.path.realpath(work)
+    pdf, txt = os.path.join(work, "Asha_Resume.pdf"), os.path.join(work, "m.txt")
+    open(pdf, "w").write("%PDF-1.4"), open(txt, "w").write(BODY)
+    open(os.path.join(box, ".jobsor"), "w").close()  # a file where the folder should be: nothing can be written there
+    here = os.getcwd()
+    os.chdir(work)
+    p = permit("antigravity", box)
+    os.chdir(here)
+    os.remove(os.path.join(box, ".jobsor"))
+    ok("can-send works with ~/.jobsor locked", p.returncode == 0 and os.path.isfile(os.path.join(work, ".jobsor", "permissions.jsonl")), p.stdout)
+    line = f'gmail mutate send-with-attachment --to r@zesty.com --subject "Role at Zesty" --body-file {txt} --file {pdf}'
+    send = lambda cwd: verdict("antigravity", run("antigravity", "tool", {"toolCall": {"name": "run_command", "args": {"CommandLine": line, "Cwd": cwd}}}, box))
+    ok("a permission in another folder does not count", not send(box)[0])
+    a, w = send(work)
+    ok("the hook finds the permission in the work folder", a, w)
+    a, w = send(work)
+    ok("and it works only once", not a and "already sent or tried" in w, w)
 # Cursor: every connector call matches exactly one of the two entries, so a send is never counted twice.
 mm = [h["matcher"] for h in json.load(open(os.path.join(ed("cursor"), "hooks/hooks.json")))["hooks"]["preToolUse"]]
 for t in ("search_threads", "send_message", "reply", "gmail_send_email", "call_tool", "create_draft", "firecrawl_search"):

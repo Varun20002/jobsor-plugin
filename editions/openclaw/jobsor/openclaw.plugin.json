@@ -1,7 +1,7 @@
 {
   "id": "jobsor",
   "name": "JOBSOR",
-  "version": "0.2.67",
+  "version": "0.2.68",
   "description": "Job search for India that gets you to a person: finds fresh jobs, finds the hiring manager with proof they work there, writes a short researched message from your confirmed facts only, sends it from your Gmail or leaves a draft, and follows up until someone replies.",
   "activation": {
     "onStartup": true
@@ -26,6 +26,18 @@
     "apify": {
       "transport": "streamable-http",
       "url": "https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper"
+    },
+    "hiringcafe": {
+      "transport": "streamable-http",
+      "url": "https://hiringcafe.com/api/mcp"
+    },
+    "gullyhire": {
+      "transport": "streamable-http",
+      "url": "https://gullyhire.in/jobs-mcp"
+    },
+    "workfinds": {
+      "transport": "streamable-http",
+      "url": "https://workfinds.app/mcp"
     },
     "gtm-api": {
       "transport": "streamable-http",

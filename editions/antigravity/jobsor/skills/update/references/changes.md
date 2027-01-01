@@ -13,3 +13,6 @@ Newest last. **Step** means the update skill runs it with the user; **Note** mea
 ## 0.2.67
 - Note: a claim about you in a message must come from your confirmed facts, also when it has no digit in it.
 - Note: an email call that arrives cut off is not sent. Emoji are left out of the resume PDF; company sizes like "5k" are understood.
+
+## 0.2.68
+- Note: three free job sites are searched three times a day: HiringCafe, GullyHire and Workfinds. They need no sign-in. The same job found on two sites is added once.

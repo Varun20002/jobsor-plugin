@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """JOBSOR round rules kept by code. Plain Python 3, nothing to install, no network.
 
-Usage: python3 -I jobsor.py plan --log "<last 3 Log rows>" --sources apify,indeed [--now YYYY-MM-DDTHH:MM]
+Usage: python3 -I jobsor.py plan --log "<last 3 Log rows>" --sources apify,indeed,hiringcafe,gullyhire,workfinds [--now YYYY-MM-DDTHH:MM]
        python3 -I jobsor.py score --work W --must M --user-years U [--job-min-years Y] [--duties-above]
        python3 -I jobsor.py people --job J019 --route startup-hm|startup-no-hm|mnc|agency --found N --searches S --empty-in-row E
                                    [--size <employees>|mnc|unknown] [--likely found|none|not-looked]
@@ -23,7 +23,7 @@ Usage: python3 -I jobsor.py plan --log "<last 3 Log rows>" --sources apify,indee
        the permission this gives. Output {"people": [{"id", "ok", "why", "permission", "address", "at"}]}; exit 3 = at least one no)
        python3 -I jobsor.py send-guard    (used by scripts/send-guard.sh: a Gmail tool call's JSON on stdin; 0 go, 3 refused)
        python3 -I jobsor.py count --log FILE --cap N [--add]   (used by the guards: one locked day count; 3 = full)
-       python3 -I jobsor.py indeed-hook   (PreToolUse hook: reads a tool call's JSON on stdin)
+       python3 -I jobsor.py indeed-hook   (PreToolUse hook: reads a tool call's JSON on stdin; only Indeed searches are judged)
        python3 -I jobsor.py stop-hook     (Stop hook: reads the Stop JSON on stdin)
 Prints one JSON object on stdout. Exit 0 = ok/done, 3 = not ok (act on "problems" / "next"), 2 = bad input (hooks: 2 = block).
 All times are India time (UTC + 5:30, fixed offset). --now overrides the clock, for tests.
@@ -56,6 +56,7 @@ LI_REQUESTS, LI_MESSAGES = 5, 10  # the gtm-api free plan's own daily caps; the 
 LI_EMAIL_ONLY = ("recruiter", "referrer", "company inbox", "likely manager")
 LI_FIRST = ("hiring manager", "founder")
 LEVEL_WORDS = ["entry level", "entry-level", "fresher", "freshers", "0-1 year", "0 to 1 year", "graduate trainee"]
+FREE_SITES = ("hiringcafe", "gullyhire", "workfinds")  # free job sites whose search tool has the same name as Indeed's (search_jobs)
 TARGETS = {"startup-hm": 4, "startup-no-hm": 10, "mnc": 13, "agency": 1}
 NEXT = [
     "search other titles in the same function",
@@ -97,8 +98,34 @@ def now_ist(arg):
         bad("--now must look like 2026-11-24T10:00")
 
 
+STATE = {}
+
+
+def state(path):
+    """Where a ~/.jobsor file is kept. Some apps lock that folder for the commands they run (Antigravity does): then it is .jobsor in the
+    folder the command runs in, the user's JOBSOR folder."""
+    if "dir" not in STATE:
+        home = os.path.expanduser(os.path.join("~", ".jobsor"))
+        probe = os.path.join(home, ".probe-%d" % os.getpid())
+        try:
+            os.makedirs(home, exist_ok=True)
+            with open(probe, "w"):
+                pass
+            os.remove(probe)
+        except OSError:
+            home = os.path.join(os.getcwd(), ".jobsor")
+        STATE["dir"] = home
+    return os.path.join(STATE["dir"], os.path.basename(path))
+
+
+def permit_files():
+    """The permissions file, and for a hook that runs outside that lock also the one in the folders the app named (JOBSOR_ALSO)."""
+    return [state(PERMIT_FILE)] + [os.path.join(d, ".jobsor", os.path.basename(PERMIT_FILE))
+                                   for d in os.environ.get("JOBSOR_ALSO", "").split(os.pathsep) if os.path.isabs(d)]
+
+
 def plan_file():
-    return os.path.expanduser(PLAN_FILE)
+    return state(PLAN_FILE)
 
 
 def cmd_plan(a):
@@ -117,6 +144,7 @@ def cmd_plan(a):
             due.append("post-search")
             if "indeed" in sources:
                 due.append("indeed")
+            due += [s for s in FREE_SITES if s in sources]
             if window == "morning":
                 if "apify" in sources:
                     due.append("apify")
@@ -166,7 +194,7 @@ def cmd_score(a):
 
 def log_people(rec):
     try:
-        p = os.path.expanduser(PEOPLE_LOG)
+        p = state(PEOPLE_LOG)
         os.makedirs(os.path.dirname(p), exist_ok=True)
         rec["at"] = datetime.now(timezone.utc).astimezone(IST).isoformat(timespec="seconds")
         with open(p, "a") as f:
@@ -273,7 +301,7 @@ def read_input_json():
 
 
 def top_state_file():
-    return os.path.expanduser(TOP_FILE)
+    return state(TOP_FILE)
 
 
 def rank_today(v, today):
@@ -646,7 +674,7 @@ def cmd_can_send(a):
     if top["mode"] not in ("send", "drafts") or not isinstance(top["never_contact"], list) or not isinstance(d["sends"], list):
         bad('mode must be "send" or "drafts"; never_contact and sends must be lists')
     cap, sent_rows = min(int(first_number(d["cap"])), MAIL_CAP), int(first_number(today["sent"]))
-    path = os.path.expanduser(PERMIT_FILE)
+    path = state(PERMIT_FILE)
     res, given, addresses = [], [], set()
     try:
         with locked(os.path.dirname(path)):
@@ -800,10 +828,14 @@ def looks_like_job_mail(ti):
                      r"refer(?:ring)? me|are you hiring", text) is not None
 
 
+def by_draft_id(ti, name):
+    """A send that names a Gmail draft: the hook cannot see who it goes to or what it says."""
+    return any(k == "draftid" and v for k, v in walk_keys(ti)) or re.search(r"send_?drafts?$", str(name).lower().split("__")[-1]) is not None
+
+
 def permit_why(ti, name, permits, data_dir):
     """Why this JOBSOR email may not go, or None after marking its permission used. Call it under the lock."""
-    tool = str(name).lower().split("__")[-1]
-    if any(k == "draftid" and v for k, v in walk_keys(ti)) or re.search(r"send_?drafts?$", tool):
+    if by_draft_id(ti, name):
         return "JOBSOR never sends by draft id: send it as a new email with the file"
     if any(k == "replyall" and truthy(v) for k, v in walk_keys(ti)):
         return "one recipient per email: no reply-all"
@@ -816,7 +848,7 @@ def permit_why(ti, name, permits, data_dir):
     rows = read_jsonl(ledger)
     used = {r.get("permission") for r in rows}
     fresh, spent = None, False
-    for p in permits + read_jsonl(os.path.expanduser(PERMIT_FILE)):
+    for p in permits + [r for f in permit_files() for r in read_jsonl(f)]:
         at = parse_time(p.get("at"))
         if p.get("address") != address or at is None or at.tzinfo is None:
             continue
@@ -908,11 +940,9 @@ def cmd_send_guard(a):
         sys.stderr.write("JOBSOR check refused this email: %s\n" % "; ".join(problems))
         sys.exit(3)
     if seen is None:
-        try:
-            recent = time.time() - os.path.getmtime(os.path.expanduser(PERMIT_FILE)) < 3 * 3600
-        except OSError:
-            recent = False
-        ours, permits = recent or looks_like_job_mail(ti), []
+        recent = any(os.path.isfile(f) and time.time() - os.path.getmtime(f) < 3 * 3600 for f in permit_files())
+        # Another app (STRICT) shows no transcript: a draft nobody can read counts as JOBSOR's, so it is refused.
+        ours, permits = recent or looks_like_job_mail(ti) or bool(os.environ.get("JOBSOR_STRICT") and by_draft_id(ti, name)), []
     else:
         ours, permits = seen[:2]
     if r.returncode != 0 and (ours or os.environ.get("JOBSOR_STRICT")):
@@ -957,9 +987,29 @@ def read_stdin_json():
         return None
 
 
+def job_site(name, ti):
+    """Which job site a search_jobs call went to: by the connector's name, else (a connector the user added, with a random name) by its inputs."""
+    n = re.sub(r"[^a-z]", "", str(name).lower())
+    for s in FREE_SITES + ("indeed",):
+        if s in n:
+            return s
+    keys = set(ti) if isinstance(ti, dict) else set()
+    if "country_code" in keys:
+        return "indeed"
+    if keys & {"posted_within_days", "max_per_company", "max_years_experience", "workplace_types"}:
+        return "hiringcafe"
+    if "city" in keys:
+        return "gullyhire"
+    if keys & {"posted_within", "country"}:
+        return "workfinds"
+    return "indeed"
+
+
 def cmd_indeed_hook(a):
     d = read_stdin_json()
     try:
+        if job_site(d.get("tool_name", ""), d["tool_input"]) != "indeed":
+            sys.exit(0)
         text = str(d["tool_input"]["search"]).lower()
     except Exception:
         sys.exit(0)
@@ -1003,7 +1053,7 @@ def cmd_stop_hook(a):
         # with "run the jobsor round" or "/jobsor:round" (the scheduled task's prompt). A first message that merely mentions the
         # round, mentions inside files, tool results or later chat do not count.
         is_round = False
-        calls = []  # (name, time)
+        calls = []  # (name, time, input)
         first_user = True
         for e in entries:
             if not isinstance(e, dict):
@@ -1012,7 +1062,7 @@ def cmd_stop_hook(a):
             for n in walk(e):
                 if n.get("type") == "tool_use":
                     name = str(n.get("name", ""))
-                    calls.append((name.lower(), t))
+                    calls.append((name.lower(), t, n.get("input")))
                     sk = str((n.get("input") or {}).get("skill", "")).lower() if isinstance(n.get("input"), dict) else ""
                     if name == "Skill" and "jobsor" in sk and sk.endswith("round"):
                         is_round = True
@@ -1042,12 +1092,14 @@ def cmd_stop_hook(a):
             sys.exit(2)
         if plan.get("quiet"):
             sys.exit(0)
-        later = [n for n, t in calls if t is None or t >= made]
-        checks = {"apify": lambda n: n.endswith("call-actor") or "linkedin-jobs-scraper" in n, "indeed": lambda n: n.endswith("search_jobs"),
-                  "post-search": lambda n: "firecrawl" in n}
-        missing = [i for i in plan.get("due", []) if i in checks and not any(checks[i](n) for n in later)]
+        later = [(n, ti) for n, t, ti in calls if t is None or t >= made]
+        sites = {job_site(n, ti) for n, ti in later if n.endswith("search_jobs")}
+        ran = {"apify": any(n.endswith("call-actor") or "linkedin-jobs-scraper" in n for n, _ in later),
+               "post-search": any("firecrawl" in n for n, _ in later)}
+        ran.update({s: s in sites for s in FREE_SITES + ("indeed",)})
+        missing = [i for i in plan.get("due", []) if ran.get(i) is False]
         if missing:
-            sys.stderr.write("JOBSOR round not finished: %s due this window but not run. Run them now (find-jobs sources 3, 5, 6). "
+            sys.stderr.write("JOBSOR round not finished: %s due this window but not run. Run them now (find-jobs sources 3, 5, 6, 7). "
                              "If a connector is not connected or failed, write that in the Log row and the debug log, then end.\n"
                              % ", ".join(missing))
             sys.exit(2)
@@ -1076,7 +1128,7 @@ def cmd_stop_hook(a):
         if new_msgs > 0:
             last = {}
             try:
-                with open(os.path.expanduser(PEOPLE_LOG)) as f:
+                with open(state(PEOPLE_LOG)) as f:
                     for line in f:
                         try:
                             r = json.loads(line)
@@ -1113,8 +1165,8 @@ def main():
     s.add_argument("--sources", default="")
     s.add_argument("--now")
     s = sub.add_parser("score")
-    s.add_argument("--work", type=float, required=True)
-    s.add_argument("--must", type=float, required=True)
+    s.add_argument("--work", type=float, required=True, help="work fit, 0 to 45 (points, not a fraction)")
+    s.add_argument("--must", type=float, required=True, help="specific must-haves, 0 to 40 (points, not a fraction)")
     s.add_argument("--user-years", type=float, required=True)
     s.add_argument("--job-min-years", type=float)
     s.add_argument("--duties-above", action="store_true")

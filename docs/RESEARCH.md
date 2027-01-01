@@ -36,7 +36,7 @@ Findings that shaped decisions, so nobody repeats them. Newest last.
   https://developers.openai.com/plugins/build/plugins, https://learn.chatgpt.com/docs/hooks, https://learn.chatgpt.com/docs/automations
 - **Antigravity:** `.antigravity-plugin/plugin.json`, `mcp_config.json` (`serverUrl`), root `hooks.json`; a hook must exit 0 and print
   `{"decision":"deny"}`, any other exit lets the call through; folder `~/.gemini/config/plugins/`; local automations need the app on; Remote Agents
-  (cloud; Google AI Pro/Ultra) do not carry local plugins. Marketplace has Gmail; whether it sends is not confirmed. Google's own Gmail MCP does send,
+  (cloud; Google AI Pro/Ultra) do not carry local plugins, but accept an uploaded skill folder (up to 2 MiB and 100 files; seen 1 Jan 2027). Marketplace has Gmail; whether it sends is not confirmed. Google's own Gmail MCP does send,
   with an OAuth client the user makes. https://antigravity.google/docs/build-plugins/, /docs/hooks/, /docs/commands/automation/, /docs/remote-agents/
 - **Cursor:** `.cursor-plugin/plugin.json`, `mcp.json`, `hooks/hooks.json` version 1 with `failClosed`; folder `~/.cursor/plugins/local/`.
   https://cursor.com/docs/reference/plugins
@@ -49,7 +49,8 @@ Findings that shaped decisions, so nobody repeats them. Newest last.
 - **Manus:** upload a skill as zip or folder, schedules, Gmail and Google Workspace connectors; the computer is per task; no check before a send. https://manus.im/docs
 - **Tsenta** (tsenta.com/mcp, /developers, /agents.md): one hosted MCP server (`api.tsenta.com/api/v1/mcp`), guides for ChatGPT, Claude, Cursor, Codex; also a
   Chrome extension, phone apps, iMessage, WhatsApp and a paid developer API. It fills application forms; it does not write to people.
-- **Not possible:** the Gemini app and ChatGPT on web or phone (no check before a send, no files).
+- **Not possible:** the Gemini app. **ChatGPT on the website: drafts only** (seen 1 Jan 2027: a personal plugin made from the GitHub link runs all skills and keeps files, but its connectors
+  cannot be called and its hooks do not run). ChatGPT on the phone: not tried.
 
 ## Best practices used for the stress test (30 Dec 2026, pages found by web search)
 - Agents that act on the outside world: record the intent before the action, one key per action, and look up the result when it is unclear instead of
@@ -58,3 +59,11 @@ Findings that shaped decisions, so nobody repeats them. Newest last.
   kanerika.com, pavelduglas.com).
 - Test agents by the end state (what was really sent, what the tracker says), several runs per case, and one deliberately wrong case per rule
   (agentskills.io evaluating skills; alirezarezvani agent-regression-evals).
+
+## Free job sites with a connector (1 Jan 2027, all called live)
+- **HiringCafe** `https://hiringcafe.com/api/mcp`: needs "<city>, <state>, India"; "Delhi, India" and "India" bring jobs from the USA, "remote" the whole world. The search is
+  loose (about half the titles fit). Full description on 3 of 3. Delhi and Gurugram give the same jobs. Too many calls: error 429.
+- **GullyHire** `https://gullyhire.in/jobs-mcp`: city keys, every word must match, `new_only` = first seen in the last 3 days (the posted date can be older). 12 descriptions read:
+  406 to 8,561 characters. Gives the employer's apply link.
+- **Workfinds** `https://workfinds.app/mcp`: every word must be in the title or company; "Mumbai" and "Delhi" answer "Several places match". No description; `apply_url` forwards to the
+  employer's page (Firecrawl followed it to a Workday page with the full text, 1 credit).

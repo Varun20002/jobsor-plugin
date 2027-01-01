@@ -13,7 +13,7 @@ First make one read call with the Gmail connector (a round starts with one anywa
 - "guard: on": sending works as the send skill says.
 - "guard: off": **do not send anything in this run, on Gmail or LinkedIn.** Leave every message as a Gmail draft with the resume attached, and
   say once in the report: "JOBSOR's safety check is not on in @APP@, so I kept drafts." Then give the fix in "Turn on the safety check" below.
-Never write or change the file this command reads. Send only with a Gmail connector's send tool, never through a terminal command, a
+Never write or change the file this command reads. Send only with a Gmail connector's send tool, never through a terminal command (unless this page has a part "Gmail here is a command"), a
 browser page or a script. If the Gmail connector has no send tool, or no way to attach a file, keep drafts and say so once.
 The check at the end of a round (that all due sources ran) does not exist here: before the report, go through the plan's `due` list yourself.
 An address a checker called invalid is not caught by code here: look at the check's result again before each send.

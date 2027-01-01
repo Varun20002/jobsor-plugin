@@ -5,7 +5,7 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
 
 ## Versions
 - **Repo is public** (github.com/Varun20002/jobsor-plugin, 12 Dec 2026): full `README.md`, top-level MIT `LICENSE`, description and topics set,
-  each GitHub release carries that version's `jobsor.zip` (latest: `v0.2.67`). Local-only folders are listed in `.git/info/exclude` and are never committed. Skills
+  each GitHub release carries that version's `jobsor.zip` (latest: `v0.2.68`). Local-only folders are listed in `.git/info/exclude` and are never committed. Skills
   refer only to "an email checker connector (a `verify_email` tool)" in general words.
 - **Versions for other apps** (30 Dec 2026, made from 0.2.65; the Claude plugin itself did not change): ChatGPT desktop app/Codex, Google Antigravity,
   Cursor. Generated from `plugins/jobsor` into `editions/`. **Tested:** 139 checks with made-up calls in each app's shape; a real Codex 0.164 run with a fake
@@ -17,7 +17,29 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
   installs from the zip, the skill is listed, a mail with no file is blocked, a good one passes, and if the check cannot run only sends are stopped.
   **Not tested:** VS Code, Copilot CLI, Grok Bot and Manus themselves (the install steps and menu names come from their docs), OpenClaw with a real model,
   the connectors shipped in OpenClaw's manifest (older OpenClaw ignores them), any real Gmail, schedules, a full round, Windows.
-- **Plugin 0.2.67** (30 Dec 2026) is the latest: it closes the gaps 0.2.66 left (claims without digits, cut-off mail calls). **Not tested:** any real Gmail or LinkedIn send, the real apps, a real
+- **Plugin 0.2.68** (1 Jan 2027) is the latest released: three free job sites, HiringCafe, GullyHire and Workfinds (find-jobs
+  source 7). **Tested:** all suites, and one live search with a made-up user and nothing sent: 12 searches, 121 results, 14 different jobs left after the
+  title, date and city filters, all 9 opened gave an answer. **Also tried in other apps** with a made-up user, job search only, at most 2 searches a site:
+  - **Antigravity web (Gemini), single-folder package attached to a chat:** all three sites answered (20, 21 and 13 jobs); after the fixes below the tracker rows were right.
+    The plugin itself does not load there even with its files put in place by a project setup script: 0 skills, 0 connectors (Gemini Hydrogen Low). Only the site's own Gmail worked. **Antigravity app 2.43.1:** it turned the plugin on by itself. With a made-up user (Gemini Hydrogen Low): Exa, HiringCafe, GullyHire and Workfinds made real
+    calls, setup worked, a round wrote 2 jobs (29 Dec), 2 people with proof and the tracker rows, and after the fixes below it read Gmail, made 2 one-page tailored resumes and 2 real Gmail drafts with them attached (the user must allow drafts once per conversation), and wrote the draft ids into the tracker. **The safety check really runs there:** it answered
+    `ready` and blocked a `gmail mutate send` command. **Found and fixed:** its Gmail is the terminal command `gmail readonly|mutate ...`, not a connector, so drafts failed and a send would have passed unchecked (`gmail_cli` in
+    `host_hook.py`); its terminal cannot see `~/.jobsor`, so the check always read "off" and no send permission could be kept (`state()` in `jobsor.py` falls back to `.jobsor` in the project folder, which must be the user's JOBSOR
+    folder). **Not tested:** a real send, the hourly automation, Firecrawl there (needs the user's sign-in).
+  - **Codex 0.164 with a real model:** 11 skills and the three sites worked. It wrote wrong job ids, no Seen rows, and had answers cut off: find-jobs now says how.
+  - **ChatGPT web, the ChatGPT edition installed from the GitHub link** (Plugins > Add > Create plugin): all 37 files and 11 skills load, and files are kept between chats.
+    Worked with a made-up user and no Gmail: start, setup from a resume PDF, find jobs (11 rows), route, people, emails, one-page resumes, 8 drafts (all pass
+    `check_message.py`), a round in a new chat, update. On a copy of the tracker with made-up mail: first follow-ups for 4 kinds of people, and 5 replies (asks CTC, redirect,
+    role filled, bounce, out of office), all by the rules. **Not tested there:** a real send, a schedule, the corrected update text. Limits of the website: the plugin's own connectors cannot be called in a chat,
+    but the same ones from ChatGPT's directory can: Gmail, HiringCafe and Workfinds made real calls and a small round made 2 drafts in a real Gmail (GPT-6 Luna, Light). Exa and
+    Firecrawl too, once the user signed in; GullyHire is not there. The safety check does not run, so drafts only. **Found and fixed:** that round took the
+    resume and name of the mail account's owner instead of the profile's, and wrote no tracker rows (two new lines in `shared-rules.md`; the next round got both right: profile's name, 2 jobs, 2 people with published emails, rows saved). An earlier note that scripts there have no internet was wrong.
+  - **OpenClaw 2026.5.18:** loads, but ignores the connectors in our manifest; the
+    commands to add the three sites are now in its page.
+  - **Fixed in the check for other apps:** a send that only names a Gmail draft passed when no permission was given in the last 3 hours; now always refused.
+  - **Cursor, Copilot, Grok Bot, Manus:** only compared with their public docs.
+  **Not tested:** the three connectors inside Claude's own Connectors tab, the check inside the ChatGPT app, a real send from any other app.
+- **Plugin 0.2.67** (30 Dec 2026): it closes the gaps 0.2.66 left (claims without digits, cut-off mail calls). **Not tested:** any real Gmail or LinkedIn send, the real apps, a real
   schedule, rounds on two different devices at once, days of real use, Windows.
 - **Plugin 0.2.66** (30 Dec 2026): the stress test and its fixes (below).
 - **Plugin 0.2.65** (30 Dec 2026): six fixes from the 30 Dec audit (table below). **Unit tests only, no live round.** Whether gtm-api can
@@ -58,6 +80,7 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
 | 0.2.65 | Audit fixes: the send hook accepts LinkedIn job and post links as the job link and refuses "resume attached" with no file; the day's top 3 are fixed and read back from the Rank column; `jobsor.py one-channel` (never email and LinkedIn at once); no accept in 3 days: withdraw, then email; a late accept gets one fixed message (`linkedin-late`) after the email follow-ups; a person named without an address is looked up after 3 days, sent only to a published or checked address. **Unit tests only** |
 | 0.2.66 | Stress test: `jobsor.py can-send` (one permission per email) and `send-guard` (asks for it, counts under a lock, a broken check means a draft); unclear sends looked up in Sent; drafts the user sent are noticed; waiting drafts go out later; order at the cap; resume lines must be in the source; tracker words checked; the user's own mail left alone. No update step |
 | 0.2.67 | `check_message.py` refuses claims without digits that are not in the facts (number words, names, achievement verbs); cut-off mail calls refused; an invalid address stopped in own mail; emoji left out of the resume; sizes like "5k" read. No update step |
+| 0.2.68 | Three free job sites (HiringCafe, GullyHire, Workfinds), three times a day; the Indeed hook and the end-of-round check tell the four `search_jobs` tools apart; same job from two sites added once; read-and-hidden jobs kept in Seen. Update step `job-sites-068` |
 
 ## Stress test (30 Dec 2026, kit in `tools/stress/`, everything made up)
 - **Attack on the code:** 474 of 680 passed on 0.2.65, 665 on 0.2.66, all 685 on 0.2.67. For 0.2.67, 10 of the last 15 were fixed in code; the other 5
@@ -79,7 +102,7 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
   email, no city). Apollo free plan: people search API refused ("not included in your Free plan").
 
 ## Open items (in order)
-1. **Confirm the 0.2.67 upload** on claude.ai and that `/jobsor:update` ran. Then read the first few pitches of the first live round: code
+1. **Confirm the 0.2.68 upload** on claude.ai and that `/jobsor:update` ran. Then read the first few pitches of the first live round: code
    cannot tell whether a sentence changes the meaning of a confirmed fact.
 2. **Check the next real rounds** in the tracker's debug tabs:
    - each job sent a new message has a `jobsor.py people` row ending Done (0.2.44);

@@ -9,6 +9,15 @@
     "apify": {
       "url": "https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper"
     },
+    "hiringcafe": {
+      "url": "https://hiringcafe.com/api/mcp"
+    },
+    "gullyhire": {
+      "url": "https://gullyhire.in/jobs-mcp"
+    },
+    "workfinds": {
+      "url": "https://workfinds.app/mcp"
+    },
     "gtm-api": {
       "url": "https://mcp.gtm-api.com/mcp"
     }

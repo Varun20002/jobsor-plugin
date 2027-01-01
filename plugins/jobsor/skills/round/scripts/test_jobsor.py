@@ -43,6 +43,14 @@ c, d, _ = plan("2026-11-24T10:00", "x window: Morning 2026-11-24 y")
 check(not ({"apify", "indeed", "post-search"} & set(d["due"])) and "replies" in d["due"], "ran")
 c, d, _ = plan("2026-11-24T16:00")
 check(d["window"] == "afternoon" and "apify" not in d["due"] and "indeed" in d["due"], "afternoon")
+FREE = ["hiringcafe", "gullyhire", "workfinds"]
+for h in ("10", "16", "22"):
+    c, d, _ = plan("2026-11-24T%s:00" % h, "", "apify,indeed," + ",".join(FREE))
+    check([x for x in d["due"] if x in FREE] == FREE, "free job sites due at " + h)
+c, d, _ = plan("2026-11-24T16:00", "", "GullyHire")
+check([x for x in d["due"] if x in FREE] == ["gullyhire"], "only the connected free site is due")
+c, d, _ = plan("2026-11-24T16:30", "window: afternoon 2026-11-24", ",".join(FREE))
+check(not set(FREE) & set(d["due"]), "free job sites once a window")
 c, d, _ = plan("2026-11-24T03:00")
 check(d["quiet"] is True and d["due"] == [] and c == 0, "quiet")
 c, d, _ = plan("2026-11-24T22:00", "", "")
@@ -131,6 +139,15 @@ c, _, _ = run(["indeed-hook"], json.dumps({"tool_input": {"search": "associate p
 check(c == 0, "hook plain")
 c, _, _ = run(["indeed-hook"], "not json")
 check(c == 0, "hook bad json")
+IH = lambda name, ti: run(["indeed-hook"], json.dumps({"tool_name": name, "tool_input": ti}))[0]
+UU = "mcp__4ff60727-f76e-49ee-8ec5-b0ece9154552__search_jobs"
+check(IH("mcp__plugin_jobsor_indeed__search_jobs", {"search": "fresher analyst"}) == 2, "hook names Indeed")
+check(IH("mcp__plugin_jobsor_hiringcafe__search_jobs", {"search": "fresher analyst"}) == 0, "hook leaves HiringCafe alone")
+check(IH("mcp__plugin_jobsor_gullyhire__search_jobs", {"query": "fresher analyst", "search": "fresher"}) == 0, "hook leaves GullyHire alone")
+check(IH("mcp__Hiring_Cafe__search_jobs", {"search": "fresher analyst"}) == 0, "hook: custom name")
+check(IH(UU, {"search": "fresher analyst", "country_code": "IN"}) == 2, "hook: unnamed Indeed by its inputs")
+check(IH(UU, {"search": "fresher analyst", "posted_within_days": 3}) == 0, "hook: unnamed HiringCafe by its inputs")
+check(IH(UU, {"search": "fresher analyst"}) == 2, "hook: unknown search is treated as Indeed")
 
 
 def transcript(name, entries):
@@ -160,6 +177,19 @@ check(stop(transcript("b3.jsonl", [ROUND, use(CUST + "curious_coder--linkedin-jo
 check(stop(transcript("b4.jsonl", [ROUND, use("mcp__5cb59e25-ae87-4680-b09e-8d5886634605__apify--web-fetch")] + rest))[0] == 2,
       "web fetch only, apify due")
 check(stop(transcript("c.jsonl", [use("mcp__x__other")]))[0] == 0, "not a round")
+plan("2026-11-24T16:00", "", "indeed," + ",".join(FREE))  # four sites with the same tool name: each one must really be searched
+fc = use("mcp__plugin_jobsor_firecrawl__firecrawl_search")
+site = lambda s: use("mcp__plugin_jobsor_%s__search_jobs" % s)
+c, _, e = stop(transcript("h1.jsonl", [ROUND, fc, site("indeed")]))
+check(c == 2 and all(s in e for s in FREE) and "indeed" not in e.split("due this")[0], "an Indeed search does not count for the free sites")
+c, _, e = stop(transcript("h2.jsonl", [ROUND, fc] + [site(s) for s in FREE]))
+check(c == 2 and "indeed" in e.split("due this")[0] and "gullyhire" not in e.split("due this")[0], "the free sites do not count for Indeed")
+check(stop(transcript("h3.jsonl", [ROUND, fc, site("indeed")] + [site(s) for s in FREE]))[0] == 0, "all four searched")
+byin = [use(UU, {"search": "x", "country_code": "IN"}), use(UU, {"search": "x", "posted_within_days": 3}), use(UU, {"city": "pune"}),
+        use(UU, {"query": "x", "country": "IN"})]
+check(stop(transcript("h4.jsonl", [ROUND, fc] + byin))[0] == 0, "connectors with random names are told apart by their inputs")
+check(stop(transcript("h5.jsonl", [ROUND, fc] + byin[:3]))[0] == 2, "one of them missing")
+plan("2026-11-24T10:00")
 check(stop(transcript("d.jsonl", [{"type": "user", "message": {"content": "/jobsor:round"}}]))[0] == 2, "round by user text")
 U = lambda t: {"type": "user", "message": {"content": t}}
 check(stop(transcript("f.jsonl", [U("This session is being continued ... mentions /jobsor:round ...")]))[0] == 0, "mention only")

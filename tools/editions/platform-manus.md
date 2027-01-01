@@ -8,7 +8,7 @@ write fails, stop, make no drafts and say so: without a tracker the same person 
 
 ## Connect
 **Connectors** in the left menu: add **Gmail** and **Google Workspace** and sign in. **Exa** and **Firecrawl:** pick them if they are listed, or add a custom MCP
-server with `https://mcp.exa.ai/mcp` and `https://mcp.firecrawl.dev/v2/mcp-search`. If the Gmail connector cannot make a draft, save each message as a text
+server with `https://mcp.exa.ai/mcp` and `https://mcp.firecrawl.dev/v2/mcp-search`. Optional free job sites, no sign-in, added the same way: `https://hiringcafe.com/api/mcp`, `https://gullyhire.in/jobs-mcp` and `https://workfinds.app/mcp`. If the Gmail connector cannot make a draft, save each message as a text
 file in the Drive folder for the user to paste into Gmail.
 
 ## Schedule

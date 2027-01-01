@@ -9,7 +9,7 @@ the sheet changed, read again and retry once.
 |---|---|
 | Job ID | J001 |
 | Found | Date and time found (India time) |
-| Source | Pasted link, Naukri alert, LinkedIn alert, Wellfound alert, ..., Indeed alert, Glassdoor alert, Jobsora alert, LinkedIn post by <name>, X post by @<handle>, Company board, Indeed |
+| Source | Pasted link, Naukri alert, LinkedIn alert, Wellfound alert, ..., Indeed alert, Glassdoor alert, Jobsora alert, LinkedIn post by <name>, X post by @<handle>, Company board, Indeed, HiringCafe, GullyHire, Workfinds |
 | Company | |
 | Role | |
 | Location | |
@@ -18,7 +18,7 @@ the sheet changed, read again and retry once.
 | Posted | Date as 2026-12-09, then how it is known: "page date", "Naukri job id", "alert date, not checked", "post date" |
 | Size | Startup, MNC, Agency, Unknown (with the reason: "about 120 people (LinkedIn page)", "Workday careers page") |
 | Match | Match N / 100 |
-| Must-haves | "Met: SQL, Figma. Missing: Tableau" |
+| Must-haves | "Met: SQL, Figma. Partly: Python. Missing: Tableau" |
 | Status | Found, Can't read, Listed earlier, Contacting, Waiting for email, Contacted, Replied, Interview, Rejected, No response, Skipped |
 | Next step | One plain line |
 | Notes | Dated notes, newest last. Never mail text |
@@ -64,7 +64,7 @@ People Status on LinkedIn: **Request sent** (connection request out), **Connecte
 ## Seen
 | Column | What goes in it |
 |---|---|
-| Mail id | Gmail message id of an alert mail already read (so it is read once) |
+| Mail id | Gmail message id of an alert mail already read (so it is read once), or a job from a free job site that was read and hidden: `hiringcafe:<id>`, `gullyhire:<id>`, `workfinds:<id>` |
 | Read on | |
 
 ## Log

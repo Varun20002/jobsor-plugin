@@ -69,7 +69,7 @@ Claude reads this file when a session starts in this folder. Read it fully, then
 
 ## 5. Tests and release (every change)
 1. Tests, from `plugins/jobsor/`:
-   - `python3 -I skills/round/scripts/test_jobsor.py` (391 at 0.2.67)
+   - `python3 -I skills/round/scripts/test_jobsor.py` (408 at 0.2.68)
    - `python3 -I skills/send/scripts/test_check_message.py` (874 at 0.2.67)
    - `python3 -I skills/find-people/scripts/test_fit.py` (265 at 0.2.67) and `python3 -I scripts/test_linkedin_guard.py` (201 at 0.2.66), `python3 -I skills/resume/scripts/test_resume_pdf.py` (110), and `bash -n` on every `.sh` file
    - After a change to the round, send, write or people rules: `tools/stress/` (README there): `attack.py`, `selftest.py`, and full rounds played by an AI in the made-up world

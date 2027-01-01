@@ -10,6 +10,10 @@
 - **Exa, Firecrawl** (and the optional Apify and gtm-api) come with this plugin. If their tools are missing, this OpenClaw is older: update it
   (`openclaw update`), or add one with `openclaw mcp set exa '{"url":"https://mcp.exa.ai/mcp","transport":"streamable-http"}'` and
   `openclaw mcp set firecrawl '{"url":"https://mcp.firecrawl.dev/v2/mcp-search","transport":"streamable-http"}'`.
+- **HiringCafe, GullyHire, Workfinds** (free job sites, no sign-in) come with this plugin too. Missing because this OpenClaw is older: add them with
+  `openclaw mcp set hiringcafe '{"url":"https://hiringcafe.com/api/mcp","transport":"streamable-http"}'`,
+  `openclaw mcp set gullyhire '{"url":"https://gullyhire.in/jobs-mcp","transport":"streamable-http"}'` and
+  `openclaw mcp set workfinds '{"url":"https://workfinds.app/mcp","transport":"streamable-http"}'`. If one still does not work, go on without it.
 - **Apify** here is ready as it comes; no custom connector is needed.
 
 ## Turn on the safety check

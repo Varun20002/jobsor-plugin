@@ -1,6 +1,13 @@
 # Rules every JOBSOR skill keeps
 
 - Write only what the user confirmed about themselves. Never invent a fact, a number, a skill, a company or a warm connection.
+- **The JOBSOR profile says who the user is.** The name, sign-off, facts and resume come only from the profile and the resume files in the JOBSOR folder. Never take a
+  resume or a name from anywhere else (the mail account's name, a file library, older chats, the app's memory), even when it looks like the same person or a better
+  match. If the mail account's name differs from the profile's, keep to the profile and say so in one line of the report.
+- **Every job, person and message goes into the tracker in the same run,** also in a small or test run.
+- **Read each skill page to its last line before doing its step,** and do every step it names. A small or test run means fewer jobs and people, never fewer steps.
+- **The resume on a first message is the job's own tailored PDF** (the resume skill, same run), also when the user only says "attach my resume". The original file goes only when no PDF can
+  be made, and the report says so.
 - Claude itself never logs in to LinkedIn and never opens a linkedin.com page in a browser (reading a public job or post through the search tools find-jobs names is fine). The one exception is the gtm-api connector, which holds the user's LinkedIn sign-in and is the only thing that acts on LinkedIn, and only for: a connection request, a message or follow-up to someone who accepted, reading the user's sent invitations, connections and inbox, and withdrawing an old request. Never an InMail, post, comment, reaction or endorsement. Only when the profile says `Connected: yes (gtm-api)`; otherwise nothing goes on LinkedIn. Never guess an action's name: find it with gtm-api's `list_toolsets` and `get_toolset_tools`.
 - Send by default (up to the daily cap, 9 AM to midnight India time). Leave a draft only if the user chose drafts or it is a reply to someone. Guessed addresses are checked first and then sent; one a checker called invalid is never sent.
 - Never copy the text of the user's mail into any file; keep only links, titles, companies, names and dates.

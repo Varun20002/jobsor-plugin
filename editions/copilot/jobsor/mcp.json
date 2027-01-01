@@ -13,6 +13,18 @@
       "type": "streamable-http",
       "url": "https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper"
     },
+    "hiringcafe": {
+      "type": "streamable-http",
+      "url": "https://hiringcafe.com/api/mcp"
+    },
+    "gullyhire": {
+      "type": "streamable-http",
+      "url": "https://gullyhire.in/jobs-mcp"
+    },
+    "workfinds": {
+      "type": "streamable-http",
+      "url": "https://workfinds.app/mcp"
+    },
     "gtm-api": {
       "type": "streamable-http",
       "url": "https://mcp.gtm-api.com/mcp"
