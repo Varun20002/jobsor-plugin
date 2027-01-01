@@ -18,11 +18,11 @@ Current version: **0.2.68**. It is free and open source (MIT licence).
 
 ## See how it works
 
-![A 30 second animation of one JOBSOR round: it finds jobs, finds the right person, writes the mail with a one-page resume, gives a report, and stops when someone replies](docs/images/demo.gif)
+![JOBSOR in the Antigravity app: asked for a resume and a mail for one job, it makes both, then shows all jobs in a table with match scores and whom to write to](docs/images/demo.gif)
 
-![A short mail to a hiring manager next to the full one-page resume attached to it](docs/images/mail-and-resume.png)
+![The mail JOBSOR wrote to a hiring manager, next to the full one-page resume it made for that job](docs/images/mail-and-resume.png)
 
-*Example with made-up people and companies.*
+*Real screens from the Google Antigravity app. The user, people and companies are made up.*
 
 ## What it does in every round
 
