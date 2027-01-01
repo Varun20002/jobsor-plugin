@@ -30,6 +30,10 @@ You give it your resume once. After that it runs every hour from 9 AM to midnigh
 
 ![A short mail to a hiring manager next to the one-page resume attached to it](docs/images/mail-and-resume.png)
 
+**The resume, full size.** One page, one column, normal headings and real text, so ATS software can read it.
+
+<img src="docs/images/resume.png" width="620" alt="A full one-page resume with summary, experience, projects, skills, education, achievements and certifications">
+
 **The report after the round**
 
 ![Report that lists three mails sent and one draft to check, because its email address is a guess](docs/images/report.png)

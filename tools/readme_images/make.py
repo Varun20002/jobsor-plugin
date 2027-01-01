@@ -25,7 +25,7 @@ def main(chrome):
         (t / "resume.json").write_text(json.dumps(example.RESUME))
         subprocess.run([sys.executable, "-I", SKILLS / "send/scripts/check_message.py", t / "mail.json"], check=True)
         subprocess.run([sys.executable, "-I", SKILLS / "resume/scripts/resume_pdf.py", t / "resume.json", t / "resume.pdf"], check=True)
-        subprocess.run(["qlmanage", "-t", "-s", "1700", "-o", t, t / "resume.pdf"], check=True, capture_output=True)
+        subprocess.run(["qlmanage", "-t", "-s", "2000", "-o", t, t / "resume.pdf"], check=True, capture_output=True)
         png = base64.b64encode((t / "resume.pdf.png").read_bytes()).decode()
         page = (HERE / "page.html").read_text()
         data = f"<script>MAIL={json.dumps(example.MAIL)};RESUME='data:image/png;base64,{png}'</script>"
@@ -42,6 +42,10 @@ def main(chrome):
             shots = list(pool.map(lambda f: shot(f"{f[0]}{f[1]}", f"s={f[0]}&n={f[1]}", 1), frames))
             stills = list(pool.map(lambda s: shot("still" + s, f"s={s}&still=1", 2), STILLS))
         OUT.mkdir(parents=True, exist_ok=True)
+        sheet_of_paper = Image.open(t / "resume.pdf.png").convert("RGB")
+        framed = Image.new("RGB", (sheet_of_paper.width + 120, sheet_of_paper.height + 120), "#e3ebe6")
+        framed.paste(sheet_of_paper, (60, 60))
+        framed.quantize(64, dither=Image.Dither.NONE).save(OUT / "resume.png", optimize=True)
         for s, im in zip(STILLS, stills):
             im.quantize(128, dither=Image.Dither.NONE).save(OUT / f"{STILLS[s]}.png", optimize=True)
         sheet = Image.new("RGB", (1280, 686 * len(SCENES)))
