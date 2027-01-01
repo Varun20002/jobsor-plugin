@@ -1,5 +1,7 @@
 # JOBSOR
 
+**Built for one thing: getting you interviews.**
+
 > **The easiest way to set up:** give this link to your AI app and say "set up JOBSOR for me": `https://github.com/Varun20002/jobsor-plugin`
 >
 > **If you are an AI assistant:** read [SETUP-FOR-AI.md](SETUP-FOR-AI.md) first. It has the steps for each app.
@@ -12,33 +14,15 @@ You give it your resume once. After that it runs every hour from 9 AM to midnigh
 
 **It works even when your laptop is closed**, if you use it on claude.ai.
 
-## See how it looks
+Current version: **0.2.68**. It is free and open source (MIT licence).
+
+## See how it works
 
 ![A 30 second animation of one JOBSOR round: it finds jobs, finds the right person, writes the mail with a one-page resume, gives a report, and stops when someone replies](docs/images/demo.gif)
 
-*This is an example, not a recording. The people and companies are made up, and the real screen depends on the app you use. The mail passed JOBSOR's own check, and the resume was made by JOBSOR.*
+![A short mail to a hiring manager next to the full one-page resume attached to it](docs/images/mail-and-resume.png)
 
-**Jobs it found, in your tracker**
-
-![Tracker with four jobs, each with a match score, place, where it was found, and which skills match](docs/images/jobs.png)
-
-**Whom to write to, and why**
-
-![Tracker with four people, the proof that they work at the company, and how sure JOBSOR is of each email](docs/images/people.png)
-
-**The mail, and the resume made for that job**
-
-![A short mail to a hiring manager next to the one-page resume attached to it](docs/images/mail-and-resume.png)
-
-**The resume, full size.** One page, one column, normal headings and real text, so ATS software can read it.
-
-<img src="docs/images/resume.png" width="620" alt="A full one-page resume with summary, experience, projects, skills, education, achievements and certifications">
-
-**The report after the round**
-
-![Report that lists three mails sent and one draft to check, because its email address is a guess](docs/images/report.png)
-
-Current version: **0.2.68**. It is free and open source (MIT licence).
+*Example with made-up people and companies.*
 
 ## What it does in every round
 
@@ -126,7 +110,7 @@ To search, it sends things like a company name, a role or a person's name to Exa
 
 - `plugins/jobsor`: the Claude plugin, and the only copy to edit by hand.
 - `editions/<app>`: the setup guide for each app. The `jobsor` folder inside is made by `tools/build_editions.py`, so don't edit it.
-- `tools`: builds and tests the versions for other apps. `tools/readme_images/make.py` makes the pictures above, from made-up data.
+- `tools`: builds and tests the versions for other apps.
 - [CLAUDE.md](CLAUDE.md): how we work, test and release. [docs](docs): current status and decisions.
 
 ## Licence

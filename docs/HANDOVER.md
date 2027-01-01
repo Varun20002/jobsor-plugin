@@ -39,6 +39,7 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
   - **Fixed in the check for other apps:** a send that only names a Gmail draft passed when no permission was given in the last 3 hours; now always refused.
   - **Cursor, Copilot, Grok Bot, Manus:** only compared with their public docs.
   **Not tested:** the three connectors inside Claude's own Connectors tab, the check inside the ChatGPT app, a real send from any other app.
+- **README pictures** (2 Jan 2027): made-up data; the files that made them are in commit 82261cb, `tools/readme_images`. The owner wants the README kept short.
 - **Plugin 0.2.67** (30 Dec 2026): it closes the gaps 0.2.66 left (claims without digits, cut-off mail calls). **Not tested:** any real Gmail or LinkedIn send, the real apps, a real
   schedule, rounds on two different devices at once, days of real use, Windows.
 - **Plugin 0.2.66** (30 Dec 2026): the stress test and its fixes (below).
