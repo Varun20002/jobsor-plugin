@@ -4,14 +4,14 @@
     "name": "JOBSOR"
   },
   "metadata": {
-    "description": "JOBSOR: job search for India that gets you to a person."
+    "description": "JOBSOR: built to get you interviews in India."
   },
   "plugins": [
     {
       "name": "jobsor",
       "source": "./editions/copilot/jobsor",
-      "version": "0.2.68",
-      "description": "Job search for India that gets you to a person: finds fresh jobs, finds the hiring manager with proof they work there, writes a short researched message from your confirmed facts only, sends it from your Gmail or leaves a draft, and follows up until someone replies."
+      "version": "0.2.69",
+      "description": "Built to get you interviews. Finds jobs in India that fit you, writes to the people who are hiring, and keeps your follow-ups ready."
     }
   ]
 }

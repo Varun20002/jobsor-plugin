@@ -1,0 +1,12 @@
+{
+  "name": "jobsor",
+  "owner": { "name": "Varun" },
+  "metadata": { "description": "JOBSOR: built to get you interviews in India." },
+  "plugins": [
+    {
+      "name": "jobsor",
+      "source": "editions/cursor/jobsor",
+      "description": "Built to get you interviews. Finds jobs in India that fit you, writes to the people who are hiring, and keeps your follow-ups ready."
+    }
+  ]
+}

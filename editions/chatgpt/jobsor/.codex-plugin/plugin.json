@@ -1,7 +1,7 @@
 {
   "name": "jobsor",
-  "version": "0.2.68",
-  "description": "Job search for India that gets you to a person: finds fresh jobs, finds the hiring manager with proof they work there, writes a short researched message from your confirmed facts only, sends it from your Gmail or leaves a draft, and follows up until someone replies.",
+  "version": "0.2.69",
+  "description": "Built to get you interviews. Finds jobs in India that fit you, writes to the people who are hiring, and keeps your follow-ups ready.",
   "author": {
     "name": "JOBSOR"
   },
@@ -14,13 +14,15 @@
     "referral",
     "resume"
   ],
+  "homepage": "https://github.com/Varun20002/jobsor-plugin",
+  "repository": "https://github.com/Varun20002/jobsor-plugin",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "hooks": "./hooks/hooks.json",
   "interface": {
     "displayName": "JOBSOR",
     "shortDescription": "Finds jobs in India and the person to write to",
-    "longDescription": "Job search for India that gets you to a person: finds fresh jobs, finds the hiring manager with proof they work there, writes a short researched message from your confirmed facts only, sends it from your Gmail or leaves a draft, and follows up until someone replies.",
+    "longDescription": "Built to get you interviews. Finds jobs in India that fit you, writes to the people who are hiring, and keeps your follow-ups ready.",
     "developerName": "JOBSOR",
     "category": "Productivity",
     "capabilities": [
@@ -31,6 +33,8 @@
       "Start JOBSOR",
       "Set up JOBSOR with my resume",
       "Run the JOBSOR round"
-    ]
+    ],
+    "websiteURL": "https://github.com/Varun20002/jobsor-plugin",
+    "privacyPolicyURL": "https://github.com/Varun20002/jobsor-plugin/blob/main/PRIVACY.md"
   }
 }

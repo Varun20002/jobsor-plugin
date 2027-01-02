@@ -5,7 +5,7 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
 
 ## Versions
 - **Repo is public** (github.com/Varun20002/jobsor-plugin, 12 Dec 2026): full `README.md`, top-level MIT `LICENSE`, description and topics set,
-  each GitHub release carries that version's `jobsor.zip` (latest: `v0.2.68`). Local-only folders are listed in `.git/info/exclude` and are never committed. Skills
+  each GitHub release carries that version's `jobsor.zip` (latest: `v0.2.69`). Local-only folders are listed in `.git/info/exclude` and are never committed. Skills
   refer only to "an email checker connector (a `verify_email` tool)" in general words.
 - **Versions for other apps** (30 Dec 2026, made from 0.2.65; the Claude plugin itself did not change): ChatGPT desktop app/Codex, Google Antigravity,
   Cursor. Generated from `plugins/jobsor` into `editions/`. **Tested:** 139 checks with made-up calls in each app's shape; a real Codex 0.164 run with a fake
@@ -17,7 +17,11 @@ in `DECISIONS.md`; research notes in `RESEARCH.md`. Update this page at the end 
   installs from the zip, the skill is listed, a mail with no file is blocked, a good one passes, and if the check cannot run only sends are stopped.
   **Not tested:** VS Code, Copilot CLI, Grok Bot and Manus themselves (the install steps and menu names come from their docs), OpenClaw with a real model,
   the connectors shipped in OpenClaw's manifest (older OpenClaw ignores them), any real Gmail, schedules, a full round, Windows.
-- **Plugin 0.2.68** (1 Jan 2027) is the latest released: three free job sites, HiringCafe, GullyHire and Workfinds (find-jobs
+- **Plugin 0.2.69** (2 Jan 2027) is the latest released: an icon (`assets/`, `plugins/jobsor/.claude-plugin/icon.png`), `PRIVACY.md`, a shorter description,
+  and a page and pictures inside the Antigravity, Cursor, OpenClaw and Copilot versions (text in `tools/editions/package-readme.md`). How JOBSOR works did not
+  change. If what JOBSOR reads, keeps or sends changes, update `PRIVACY.md` in the same version. **Tested:** all suites, the Claude directory check in strict mode,
+  ClawHub's package check, Antigravity's and Agent Plugins' schemas. **Not tested:** the plugin running in Cursor, Copilot, Grok Bot or Manus.
+- **Plugin 0.2.68** (1 Jan 2027): three free job sites, HiringCafe, GullyHire and Workfinds (find-jobs
   source 7). **Tested:** all suites, and one live search with a made-up user and nothing sent: 12 searches, 121 results, 14 different jobs left after the
   title, date and city filters, all 9 opened gave an answer. **Also tried in other apps** with a made-up user, job search only, at most 2 searches a site:
   - **Antigravity web (Gemini), single-folder package attached to a chat:** all three sites answered (20, 21 and 13 jobs); after the fixes below the tracker rows were right.

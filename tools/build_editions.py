@@ -82,7 +82,17 @@ Newest last. **Step** means the update skill runs it with the user; **Note** mea
 
 ## 0.2.68
 - Note: three free job sites are searched three times a day: HiringCafe, GullyHire and Workfinds. They need no sign-in. The same job found on two sites is added once.
+
+## 0.2.69
+- Note: JOBSOR now has an icon and a privacy policy. Nothing in how it works has changed.
 """
+# What a marketplace shows. These apps may only draft, so the text does not promise sending.
+SHOWN = "Built to get you interviews. Finds jobs in India that fit you, writes to the people who are hiring, and keeps your follow-ups ready."
+REPO = "https://github.com/Varun20002/jobsor-plugin"
+PRIVACY = REPO + "/blob/main/PRIVACY.md"
+PROMPTS = ["Start JOBSOR", "Set up JOBSOR with my resume", "Run the JOBSOR round"]
+GMAIL = {"antigravity": "**Gmail**, from Antigravity's own Marketplace. Without it, JOBSOR saves each message as a text file for you to paste."}
+NO_GMAIL = "**Gmail** is optional and you add it yourself. Without it, JOBSOR saves each message as a text file for you to paste."
 MCP = {"exa": "https://mcp.exa.ai/mcp", "firecrawl": "https://mcp.firecrawl.dev/v2/mcp-search",
        "apify": "https://mcp.apify.com?tools=actors,storage,apify/web-fetch,curious_coder/linkedin-jobs-scraper",
        "hiringcafe": "https://hiringcafe.com/api/mcp", "gullyhire": "https://gullyhire.in/jobs-mcp", "workfinds": "https://workfinds.app/mcp",
@@ -116,16 +126,17 @@ def swap(s, start, end, new, where):
 
 def manifest(host, base):
     m = {k: base[k] for k in ("name", "displayName", "version", "description", "author", "license", "keywords")}
+    m.update(homepage=REPO, repository=REPO)
     if host == "antigravity":
         return ".antigravity-plugin", dict({"$schema": "https://antigravity.google/schemas/v1/plugin.json"}, **m,
-                                           suggestedPrompts=["Start JOBSOR", "Set up JOBSOR with my resume", "Run the JOBSOR round"])
+                                           logo="assets/logo.png", suggestedPrompts=PROMPTS)
     if host == "chatgpt":
         name = m.pop("displayName")
         return ".codex-plugin", dict(m, skills="./skills/", mcpServers="./.mcp.json", hooks="./hooks/hooks.json", interface={
             "displayName": name, "shortDescription": "Finds jobs in India and the person to write to", "longDescription": m["description"],
             "developerName": "JOBSOR", "category": "Productivity", "capabilities": ["Interactive", "Write"],
-            "defaultPrompt": ["Start JOBSOR", "Set up JOBSOR with my resume", "Run the JOBSOR round"]})
-    return ".cursor-plugin", dict(m, hooks="./hooks/hooks.json", mcpServers="./mcp.json")
+            "defaultPrompt": PROMPTS, "websiteURL": REPO, "privacyPolicyURL": PRIVACY})
+    return ".cursor-plugin", dict(m, logo="assets/logo.png", hooks="./hooks/hooks.json", mcpServers="./mcp.json")
 
 
 def hooks(host):
@@ -146,16 +157,19 @@ def package(host, out, base):
     if host == "openclaw":
         dump(os.path.join(out, "openclaw.plugin.json"), {
             "id": "jobsor", "name": base["displayName"], "version": base["version"], "description": base["description"],
+            "homepage": REPO, "privacyPolicyUrl": PRIVACY, "categories": ["productivity"], "recommendedPrompts": PROMPTS,
             "activation": {"onStartup": True}, "skills": ["./skills"],
             "configSchema": {"type": "object", "additionalProperties": False, "properties": {}},
             "mcpServers": {k: {"transport": "streamable-http", "url": v} for k, v in MCP.items()}})
         dump(os.path.join(out, "package.json"), {"name": "jobsor", "version": base["version"], "type": "module", "license": base["license"],
-                                                 "openclaw": {"extensions": ["./index.js"]}})
+                                                 "repository": {"type": "git", "url": REPO}, "openclaw": {
+            "extensions": ["./index.js"], "compat": {"pluginApi": ">=2026.5.18"}, "build": {"openclawVersion": "2026.5.18"}}})
         shutil.copy(os.path.join(PARTS, "openclaw-index.js"), os.path.join(out, "index.js"))
     if host == "copilot":
-        spec = "https://agent-plugins.org/schemas/1.0.0/"
+        spec = "https://agent-plugins.org/schemas/1.1.0/"
         dump(os.path.join(out, "plugin.json"), dict({"$schema": spec + "plugin.schema.json"}, **{
-            k: base[k] for k in ("name", "version", "description", "author", "license", "keywords")}))
+            k: base[k] for k in ("name", "displayName", "version", "description", "author", "license")}, homepage=REPO, repository=REPO,
+            privacyPolicyUrl=PRIVACY, keywords=[k.replace(" ", "-") for k in base["keywords"]]))
         dump(os.path.join(out, "mcp.json"), {"$schema": spec + "mcp.schema.json",
                                              "mcpServers": {k: {"type": "streamable-http", "url": v} for k, v in MCP.items()}})
         dump(os.path.join(out, "com.github.copilot", "hooks", "hooks.json"), {"version": 1, "hooks": {"PreToolUse": [{
@@ -170,10 +184,17 @@ def build(host, top):
     app, one = APPS[host], host in ONE
     out = os.path.join(top, ONE[host]) if one else top
     base = json.loads(read(os.path.join(SRC, ".claude-plugin", "plugin.json")))
+    base["description"] = SHOWN
     skip = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store", "test_*.py", "evals")
     for d in ("skills", "scripts"):
         shutil.copytree(os.path.join(SRC, d), os.path.join(out, d), ignore=skip)
     shutil.copy(os.path.join(SRC, "LICENSE"), top)
+    if host not in CLOUD and host != "chatgpt":  # what a marketplace page shows
+        os.makedirs(os.path.join(top, "assets"))
+        for pic in ("icon.png", "logo.png"):
+            shutil.copy(os.path.join(TOP, "assets", pic), os.path.join(top, "assets"))
+        write(os.path.join(top, "README.md"), read(os.path.join(PARTS, "package-readme.md")).replace("@APP@", app).replace("@HOST@", host)
+              .replace("@GMAIL@", GMAIL.get(host, NO_GMAIL)))
     if host in CLOUD:
         shutil.rmtree(os.path.join(out, "scripts"))  # the hooks: nothing runs them there
     else:

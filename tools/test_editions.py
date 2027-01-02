@@ -162,6 +162,14 @@ for page in ["README.md"] + [f"editions/{h}/README.md" for h in list(MANIFEST) +
 for h in list(MANIFEST) + ["claude"]:
     ok("main README links to the guide for " + h, f"(editions/{h}/README.md)" in open(os.path.join(TOP, "README.md")).read())
 mk = json.load(open(os.path.join(TOP, ".github/plugin/marketplace.json")))["plugins"][0]
+cmk = json.load(open(os.path.join(TOP, ".cursor-plugin/marketplace.json")))["plugins"][0]
+ok("Cursor's marketplace points to its version", os.path.exists(os.path.join(TOP, cmk["source"], ".cursor-plugin/plugin.json")))
+ok("there is a privacy policy", "jobsor" in open(os.path.join(TOP, "PRIVACY.md")).read().lower())
+for h in ("antigravity", "cursor", "openclaw", "copilot"):
+    d = os.path.join(TOP, "editions", h, "jobsor")
+    readme = open(os.path.join(d, "README.md")).read()
+    ok(h + " has its page and pictures", all(os.path.exists(os.path.join(d, "assets", x)) for x in ("icon.png", "logo.png")))
+    ok(h + "'s page has nothing left to fill in and links the privacy policy", "@" not in readme and "PRIVACY.md" in readme)
 ok("Copilot's marketplace points to its version", mk["version"] == VERSION and os.path.exists(os.path.join(TOP, mk["source"], "plugin.json")))
 with tempfile.TemporaryDirectory() as box:
     for name in ("mcp_gmail_send_message", "gmail-send_message", "my-mail-send_email"):

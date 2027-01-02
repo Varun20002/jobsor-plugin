@@ -341,3 +341,6 @@ A profile with no "Plugin version" line was made before 0.2.8: treat it as 0.2.7
   sign-in)." Do not wait for an answer: JOBSOR works without them.
 - Note: these sites are searched three times a day (morning, afternoon, night), for your roles and cities, jobs from the last 3 days only. The same job found on two
   sites is added once. LinkedIn jobs still come through Apify, and nothing else changed.
+
+## 0.2.69
+- Note: JOBSOR now has an icon and a privacy policy. Nothing in how it works has changed.

@@ -16,3 +16,6 @@ Newest last. **Step** means the update skill runs it with the user; **Note** mea
 
 ## 0.2.68
 - Note: three free job sites are searched three times a day: HiringCafe, GullyHire and Workfinds. They need no sign-in. The same job found on two sites is added once.
+
+## 0.2.69
+- Note: JOBSOR now has an icon and a privacy policy. Nothing in how it works has changed.

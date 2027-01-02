@@ -14,7 +14,7 @@ You give it your resume once. After that it runs every hour from 9 AM to midnigh
 
 **It works even when your laptop is closed**, if you use it on claude.ai.
 
-Current version: **0.2.68**. It is free and open source (MIT licence).
+Current version: **0.2.69**. It is free and open source (MIT licence).
 
 ## See how it works
 
@@ -104,7 +104,7 @@ You need the first three. The rest are up to you.
 
 JOBSOR has no server, and nothing comes to us. Your profile and tracker stay in your Claude account or your Google Drive. If you use another app, they stay on your computer, or in Grok Bot's own workspace. Your mails stay in your Gmail. The tracker does not store what is written in your mails.
 
-To search, it sends things like a company name, a role or a person's name to Exa and Firecrawl. Other connectors get only what they need for their work, and only if you connect them.
+To search, it sends things like a company name, a role or a person's name to Exa and Firecrawl. Other connectors get only what they need for their work, and only if you connect them. Read the full [privacy policy](PRIVACY.md).
 
 ## For developers
 
